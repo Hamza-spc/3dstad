@@ -65,8 +65,11 @@
 
 ## Gate-to-seat walkthrough
 - Started from state-1. Adding a "naviguate" action in the seat preview. The stadium has modeled tiers, aisle gaps and rails but no spectator gate inventory, so the approach uses a simulated section gate with a path derived from chair coordinates. This is a visual demo, not verified venue routing.
-- Remaining checks include the path for all seats, visual inspection of the 3D route, playback controls, booking regression tests and publication.
 - Built a procedural entrance with section lettering, scanner lanes, ceiling lights and wayfinding. Each route follows a straight or curved aisle, approaches a highlighted seat, and transitions into the original eye position. Playback supports pause, resume, seeking, skipping and replay.
 - Inspected representative renders for sections 114, 115, 211, 543, 600, 801 and 820. Long routes initially showed distant proxy boxes near the gate. Updated chair detail to follow the camera and rechecked the renders. Saved a 24 fps software-rendered example in renders/walkthrough/gate-to-seat.mp4.
 - All 30,000 gate-to-seat paths passed pose and motion checks, including curved rows. A React integration run exercised playback through automatic arrival, replay, skipping, a group seat change, booking two seats and reopening the saved ticket with the local test database.
 - TypeScript, section checks and the production build passed. Published the updated site source 8d1ecab to the existing private URL. Verified the root website tree matches the published source and the state-1 tag is unchanged. Direct browser access was unavailable, so visual QA used the software renderer, including a portrait preview. Live WebGL playback still needs a browser check.
+
+## State 2 checkpoint
+- The owner tested and approved the gate-to-seat walkthrough. The annotated tag `state-2` preserves the approved website from feature commit `2d54430`, the route tests and the example video. The website tree matches the deployed source at `8d1ecab`.
+- The earlier `state-1` tag remains at `e727ac0`. Both restore points are documented in AGENTS.md. No changes to the running site or booking database were needed for this checkpoint.

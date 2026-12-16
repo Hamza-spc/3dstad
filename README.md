@@ -6,9 +6,11 @@ The [website](website/README.md) opens an interactive 3D stadium. Hover over one
 
 Select **naviguate** beside the seat details to walk through a simulated gate to your chosen chair. [Watch an example from Section 114](renders/walkthrough/gate-to-seat.mp4). The demo uses the stadium model for its routes. Use official venue directions at real events.
 
-## State 1
+## Saved versions
 
-The annotated Git tag [state-1](https://github.com/Hamza-spc/3dstad/tree/state-1) preserves the first working section-to-seat booking flow and the CGI production files. To open a separate copy without changing current work, run the following from the project root.
+[State 2](https://github.com/Hamza-spc/3dstad/tree/state-2) adds the approved **naviguate** walkthrough and playback controls. Use `state-2` in the commands below to open that version.
+
+The annotated Git tag [state-1](https://github.com/Hamza-spc/3dstad/tree/state-1) preserves the section-to-seat booking flow before the walkthrough and the CGI production files. To open a separate copy without changing current work, run the following from the project root.
 
 ```sh
 git fetch origin tag state-1
