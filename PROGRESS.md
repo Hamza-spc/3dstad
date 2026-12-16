@@ -1,0 +1,64 @@
+# 3DSTAD production log
+## Intake
+- Workspace contained vd.mp4, no prior progress log or commits. Full build required.
+- Apple M1 Air, 8 GB, 7 GPU cores, Metal available in Blender 5.2.2 LTS. FFmpeg 9.1, Python 3.14.7. No Cinema 4D installation found. Approximately 9.5 GiB free at intake. Use instancing and compressed plates.
+- Extracted 1 s contact sheets and detail crops in renders/reference. The 35.20 s, 30 fps reference is a 4:3 monitor presentation with a 16:9 app. Warm pools on a dark plaza, twisting perforated metal skin, high rounded corners, red LED fascia, white banks of floodlights, striped green turf. Neutral seats turn cobalt. Glass controls, white grotesk type, slim blue actions, moving pointer and ticket perforations. Reference labels disagree between stands and rows. Keep ticket, layout and view consistent.
+## Production plan and pending work
+1. Generate rounded rectangular bowl, stepped tiers, aisles, rails, pitch, benches, goal nets, lights, facade and district. Index real seats and instance molded shells from points with Geometry Nodes. Use procedural PBR surfaces. Check evaluated instance count and ID transforms.
+2. Camera timeline in seconds: 0–5 reveal and match carousel, 5–7 rise, 7–9 stand, 9–10.6 push in, 10.6–13 block labels, 13–15 isolate, 15–22 seat map and selection, 22–24 dive, 24–28 seated pan, 28–35.2 confirmation and QR. Use the reference soundtrack. Deliver 16:9 with full-size interface.
+3. Benchmark Cycles Metal, inspect stills and tune light, scale, sightlines and camera. Cache repeated plates. Composite in screen space with projected labels and seat positions.
+4. Encode 1080p via FFmpeg, inspect and correct frames, verify scene and metadata, document reproduction.
+## First build
+- Created scripts/build.py, motion.py and render.py. Blender saved assets/stadium.blend with 30,000 unique seat records, instanced shell + pedestal, animated materials, 25 fps camera keys, procedural textures, district, facade and field.
+- Current work: render and calibrate Cycles Metal test angles. Remaining: final plates, interface, encoding, visual and numerical QA, documentation.
+## Look development and performance
+- Dependency graph counted exactly 30,000 evaluated instances. The camera at frame 601 matched B114-R12-S10 + 1.19 m to Blender float precision. All point coordinates, angles and identifiers checked against the JSON.
+- Initial CPU previews exposed overlit seats, missing tunnel cover and cropped building. Retuned spotlights, camera distance and sky, moved the near tunnel off the sightline, closed the canopy edges and repositioned end screens. Inspected revised 1080p reveal.
+- First Metal shader compilation took about 4 minutes. Continued CPU look development concurrently. Production renders in progress, 12 samples at full HD for holds, smaller internal motion plates and native HD graphics. Travel script supports a slower native option with NATIVE=1.
+## Composite and audit
+- Modeled and rendered studio monitor opening. Generated supporting badges and the QR, which decodes to a non-redeemable demo record. Composited the projected stand and block labels, glass cards, cursor and animated two-seat checkout. The isolated picker renders the Block 114 seat instances using their availability attribute.
+- Switched away from concurrent full-scene CPU/GPU rendering due to swapping. The CPU rendered the first high-resolution plate. Metal renders the rest. Approximate shutter blur on rapid moves, projected camera rotation during seated sweep. Reduced green bloom and introduced a small optical push during the sweep to cover lens boundaries.
+- Reopened the revised file. All 30,000 evaluated instance transforms matched the metadata. Keyed camera poses matched sampled timeline values. Row 12 eye offset error 0.0 m. Center rays hit the playing surface or apron after 61.51, 92.45 and 61.51 m across the three seat angles.
+- Pending: finish remaining Cycles plates, composite movie and verify encoded stream and final stills.
+
+## Delivery and final verification
+- **Delivered** output/final_video.mp4, assets/stadium.blend, assets/studio.blend, assets/availability.png, crests and QR, procedural source scripts, seat and camera metadata, 167 stadium plates, presentation stills, contact sheet and README.
+- Tested the reopened stadium across all 880 timeline frames. The camera matched the planned positions, angles and focal lengths. No file textures were missing. All 30,000 seat positions are unique. Evaluated transforms and forward sightlines passed. See data/scene-check.txt.
+- Encoded with FFmpeg and decoded the whole 1920 × 1080 H.264 movie. Audio and picture both last 35.20 s. Checked 26 contact-sheet timestamps against the extracted reference including the entry, lookup, motion, seat view and ticket. The seated sweep has zero uncovered pixels. OpenCV decoded the finished QR as the demo pair for €360. See data/qa.json.
+- Formatted the Python sources, compiled them and reran the expanded Blender audit. No production steps remain for this master.
+
+## Differences and limits
+- Cinema 4D was unavailable. The editable geometry, animation and monitor scene are in Blender. Finishing graphics and compositing are in Python.
+- This is a visual reconstruction with original geometry, simplified surroundings, stylized lighting and regenerated UI. It moves from the monitor to full frame sooner and uses a consistent West Stand selection. The reference's audio is reused. This is a demonstration with simulated inventory.
+- The 1080p master uses 25 fps. Fast motion uses lower-resolution internal renders, so fine detail can soften or shimmer during the dives. The seated rotation is reprojected from three same-position Cycles renders. README explains the native motion and optional UHD source settings. Neither an additional 4K master nor a Cinema 4D file was generated.
+
+## Interactive booking website
+- Built website/ as an independent Vinext project with a Cloudflare D1 booking ledger and published privately at https://tifo-stadium-3d.hamza-simou-0756.chatgpt.site. Deployment succeeded. The separate local test database does not affect hosted inventory.
+- scripts/site_media.py exports clean film transitions from the Cycles plates. scripts/site_model.py exports compact meshes and all 30,000 seat records from the Blender scene. The Three.js camera is positioned from the selected seat. All demo fixtures use the same virtual arena. WebGL fallback shows sample stills.
+- Type checks, build, local HTTP and React component tests passed. Two simultaneous overlapping reservations produced one success and one conflict with no partial booking. Checked wallet isolation and price verification. Tested two selected seats and subsequent ticket retrieval on remount.
+- Browser access unavailable for visual or WebGL verification. Site is owner-only. Simulated fixtures and QR tickets do not connect to an official venue or payment gateway. See website/README.md.
+
+## Direct seat-to-POV revision
+- Replaced the stand, block, selection review and intermediate animation sequence with one continuous seat map and immediate camera selection. Returning preserves the camera centre and zoom of the map. Added a stadium overview, wheel/pinch zoom, keyboard preview and an optional Add seat action.
+- Preloaded the mesh data. Replaced the former fixed sample fallback with a CPU rendering path using the selected position and actual meshes.
+- Inspected full, close and phone-scale canvas output plus five seat perspectives. Verified mapping at 1,035 sample points. Component tests simulated taps that opened the matching POV, returned to the map and booked a pair, then retrieved the ticket on remount. Type checks, production build and concurrent booking tests passed. These tests exercised the CPU renderer without a live browser.
+
+## Interactive 3D stadium instead of the seat grid
+- Removed the two-dimensional seat grid, numbered overlays, map panel and prompts. Get tickets opens the whole 3D bowl with a small back control and camera controls. Drag to orbit, zoom to inspect seats, pan when zoomed. A click intersects the physical chair and opens its POV. An unavailable chair can be previewed, with booking disabled.
+- Exported open.bin and exterior.bin from the stadium scene using scripts/site_model.py. Added lib/stadium.ts for the orbit camera, instancing and perspective picking. The CPU fallback now also supports the live zoom camera.
+- Checked the whole stadium and zoomed seating renders through the software renderer, including portrait framing. The React integration test clicked actual projected seat positions, previewed a taken seat, checked the pair booking flow, and recovered the saved ticket. Type checks and the production build passed. A browser WebGL session was unavailable for direct inspection.
+- Deployment succeeded on the existing owner-only URL with commit 12ed953.
+
+## Section selection in the 3D stadium
+- Requested revision in progress. Use the 88 existing seat groups across three tiers. Keep the rendered stadium on screen, highlight sections on hover, frame the chosen section on click, and open the physical chair POV on the next click.
+- Remaining work includes section outlines, camera controls, test renders, interaction checks and deployment.
+- Implemented in-scene section outlines, hover feedback, an availability and price badge, focused camera, a dimmed perimeter, and direct chair picking within the chosen group. Back and Escape return to the overview. The selected section survives POV visits.
+- Inspected software renders of straight, split corner and club-level sections at 1000×640 and 390×750. Local React tests switched sections, previewed an unavailable seat, returned to the same section, booked two available seats and retrieved the saved ticket.
+- Improved the animation by keeping the center of the section on screen as the camera rotates. Added automatic refitting after a resize and support for tapping without first hovering. Verified the rotated phone view, keyboard navigation and return controls.
+- TypeScript and the new tests/sections.ts checks passed for 30,000 unique seat IDs in 88 sections on four viewport sizes, including 21 transition samples per section and all seat center picks. The local component booking test passed again after the camera changes.
+- Production build and existing private site deployment succeeded for commit 2934852 at https://tifo-stadium-3d.hamza-simou-0756.chatgpt.site. Saved representative CPU renderer frames in renders/sections. Browser control was unavailable, so verification used the projected geometry, rendered frames, local HTTP and component tests. The live WebGL presentation remains unverified in a browser.
+
+## State 1 checkpoint
+- The project baseline is the annotated tag `state-1` in Hamza-spc/3dstad. Future changes can proceed on main. The rollback convention is documented in AGENTS.md.
+- Included the 128 tracked website files as normal files. Their tree matches the source of the private deployment at 2934852. The root project also contains the Blender scenes, scripts, seat records, rendered plates, previews and finished film.
+- The supplied video and extracted reference frames remain local. A separate archive of all 16 inputs was checked against the originals in the production workspace. The snapshot excludes credentials, local databases and generated dependency directories.

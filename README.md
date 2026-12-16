@@ -1,0 +1,94 @@
+# 3DSTAD
+
+## Interactive stadium
+
+The [website](website/README.md) opens an interactive 3D stadium. Hover over one of 88 sections to see its price and availability, select it to zoom in, then pick a seat to see its view. The demo includes 30,000 chairs, simulated fixtures and a reservation ledger. Start in `website/` for setup and tests.
+
+## State 1
+
+The annotated Git tag [state-1](https://github.com/Hamza-spc/3dstad/tree/state-1) preserves the first working section-to-seat booking flow and the CGI production files. To open a separate copy without changing current work, run the following from the project root.
+
+```sh
+git fetch origin tag state-1
+git worktree add --detach ../3dstad-state-1 refs/tags/state-1
+```
+
+The snapshot includes the website source, public assets, seat inventory, database schema, tests, Blender scenes, scripts, rendered plates and final film. Live reservations, credentials and local build caches stay outside Git. The original reference video and its frame extracts are local production inputs. Running the website does not require them.
+
+## CGI production
+
+Watch [the finished booking journey](output/final_video.mp4) or [review the sequence at a glance](renders/contact.jpg). The movie is a 35.20 second CGI product demonstration with an animated pointer. The fixture, prices, inventory and non-redeemable ticket are illustrative.
+
+## Open the project
+
+Open [stadium.blend](assets/stadium.blend) in Blender 5.2.2. The active camera is **Journey**. Use the timeline markers to inspect each stage. The model uses metres, Z up and the field centre as the origin. The stadium is an original interpretation of the supplied visualization, with a 105 × 68 m pitch. The labels refer to the example fixture. The model is not a survey of the Allianz Arena.
+
+| Frame | View |
+| ---: | --- |
+| 1 | Three-quarter stadium and surrounding district |
+| 176 | Vertical plan and West Stand |
+| 268 | Stand with hospitality gallery and two main decks |
+| 367 | Block 114 |
+| 601, 642, 683 | Left, centre and right views from Row 12, Seat 10 |
+
+The stadium file includes all geometry, the camera track, animated seat color, lights and procedural materials. **The screen graphics are a separate compositing pass.** The silver monitor has its own [studio scene](assets/studio.blend). The UI, projection, atmosphere, motion effects and ticket timing live in [film.py](scripts/film.py). The film starts inside a monitor presentation and pushes to full-screen 16:9. The supplied 4:3 video keeps its monitor visible for longer.
+
+### Seat editing
+
+- In collection 03, inspect the Geometry Nodes modifier on **Reserved seating**. The source mesh has one vertex per seat. Each point carries block, row, seat and yaw. The two hidden source objects are the editable molded shell and steel pedestal. Edit these to change all seats. Avoid realizing all instances on the 8 GB machine.
+- [seats.json](data/seats.json) follows the point order. Each record gives a unique ID, block, row, seat, floor position in metres, yaw in radians about Z and pre-selection availability. The chair faces local −Y. The West Stand lies along positive Y.
+- The example pair is B114-R12-S10 and B114-R12-S11. The eye point is (6.3675, 51.5, 6.43), 1.19 m above seat 10's floor anchor. A fixed eye pans across the pitch. The ticket uses €180 per seat, €360 total.
+- [motion.py](scripts/motion.py) writes the camera keys, [camera.json](data/camera.json) and [screen.json](data/screen.json). The latter holds projected coordinates for labels and seat highlights. Keep the camera and projection data together if changing the framing. [map.py](scripts/map.py) isolates 504 real instances for the availability pass and reads their status from JSON.
+- The concrete, metal, grass and seat finishes use built-in Blender materials. No third-party texture pack or remote assets are required.
+
+## Reproduce on macOS
+
+Run commands from this folder. This build used the M1 Metal device in Blender 5.2.2 LTS, Python 3.14, the macOS Helvetica Neue family and FFmpeg 9.1 with libx264. The original vd.mp4 supplies the AAC soundtrack and four small supporting crest crops. The primary pair of badges is drawn in [badges.py](scripts/badges.py). Keep the source video in place for sound and badge extraction. Review permissions for the supplied audio and branding before external distribution.
+
+```bash
+cd ~/Desktop/3dstad
+python3 -m venv .venv
+.venv/bin/python -m pip install -r scripts/requirements.txt
+BLENDER=/Applications/Blender.app/Contents/MacOS/Blender
+```
+
+### Recompose from included plates
+
+```bash
+.venv/bin/python scripts/film.py 1.5 12 19 27.5 33
+bash scripts/finish.sh
+```
+
+The first command writes individual PNGs at times in seconds. The second rebuilds the MP4, verifies it and exports full-size stills. The compositor streams RGB frames directly to FFmpeg. The final stream uses 1920 × 1080, 25 fps, BT.709 and H.264. The source runs at 30 fps. Both have the same duration.
+
+### Regenerate the editable scenes and plates
+
+Use a working copy if you have manual edits. Rebuilding writes the generated scenes, metadata and assets again. The plate queue resumes by file name. Move the previous plate directory aside when changing geometry, light, camera or quality.
+
+```bash
+bash scripts/build.sh
+.venv/bin/python scripts/badges.py
+"$BLENDER" -b --factory-startup --python-exit-code 1 -P scripts/studio.py
+"$BLENDER" -b --factory-startup assets/stadium.blend --python-exit-code 1 -P scripts/check.py
+# Only when invalidating an existing cache
+mv renders/plates "renders/plates-$(date +%Y%m%d-%H%M%S)"
+bash scripts/plates.sh
+bash scripts/finish.sh
+```
+
+The travel queue uses 167 unique Cycles plates. It holds native HD views at 12 samples and uses 52% or 65% linear resolution with 3–4 samples for moving shots. Denoising and a short projected shutter reduce motion noise. The ease-in and ease-out use short reprojections of the adjacent hero views. For the seated rotation the compositor transforms three camera plates from the same eye using lens and rotation matrices, feathers their overlap and applies a small zoom to fill the frame. The availability layer expands into the picker and contracts back to the selected seats. All stadium imagery comes from the generated scene.
+
+Use `NATIVE=1 SPP=12 bash scripts/plates.sh` with an empty plate folder to render the motion plates at native HD. Set `CPU=1` to force CPU rendering. First-time Metal kernel compilation can take several minutes. Keep the rendering jobs sequential on 8 GB machines.
+
+### Optional UHD stills or source plates
+
+```bash
+mkdir -p renders/uhd
+UHD=1 SCALE=100 SPP=16 DEST=renders/uhd "$BLENDER" -b --factory-startup assets/stadium.blend --python-exit-code 1 -P scripts/render.py -- 1 683
+```
+
+This sets the 3D render to 3840 × 2160. The included interface and movie master are designed at 1080p. For a fast test use `SCALE=40 SPP=4` without UHD.
+
+## Verification
+
+[Scene audit](data/scene-check.txt) records direct transform checks and sightline ray casts. [Movie audit](data/qa.json) records the decoded QR, sampling times and coverage checks. Run `.venv/bin/python scripts/qa.py` to decode the complete film and regenerate the [contact sheet](renders/contact.jpg). The [production log](PROGRESS.md) tracks iterations and limitations. Initial look tests are in renders/development and reference extractions are in renders/reference.

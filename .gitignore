@@ -1,0 +1,19 @@
+.venv/
+*.blend1
+__pycache__/
+.cache/
+.DS_Store
+.env
+.env.*
+!.env.example
+.dev.vars*
+*.pem
+*.key
+*.sqlite*
+node_modules/
+.wrangler/
+.sites-runtime/
+
+# Keep the supplied reference material local to the production workspace.
+/vd.mp4
+/renders/reference/

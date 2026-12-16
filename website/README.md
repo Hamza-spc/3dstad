@@ -1,0 +1,30 @@
+# Tifo
+
+A working reservation demo with shared inventory for five illustrative fixtures. All fixtures use the same original 30,000-seat stadium as a virtual seating model. Dates, prices and allocations are simulated. No payments or official entry credentials are issued.
+
+Use Node 22.13+ and run from this directory.
+
+~~~sh
+npm run install:ci
+npm run build
+node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0000_booking.sql
+npm run dev -- --port 5189
+~~~
+
+Apply the SQL once per local database. Hosted deployments use the Sites D1 migration. The local database is separate from the deployed one. Run node tests/reservations.mjs against the local server to exercise concurrent booking. This reserves two seats in the local database.
+
+The interface lives in app/page.tsx and app/globals.css. Fixture labels, pricing, geography and tier mapping are in lib/model.ts. The GET and POST handler in app/api/reservations validates allocations server-side and inserts the entire group in a single database statement. Hosted tickets follow the authenticated visitor ID. Local guests use a random per-browser key. The wallet reloads tickets on each visit. A QR contains a demo reference, not a secure admission credential.
+
+Public WebP and H.264 files are original Cycles shots. The companion production folder includes scripts/site_media.py and scripts/site_model.py for exporting them and the instanced Blender geometry. The seat preview is interactive Three.js with simplified distant chairs. Devices without WebGL2 use a CPU depth buffer to project the same model from the chosen seat. Seat positions are in public/seats.json, with each row represented by row number, chair number, x, y, z, yaw and availability. The server verifies choices against lib/inventory.json.
+
+Team crest images sourced from ESPN CDN at https://a.espncdn.com/i/teamlogos/soccer/500/ with filenames 132.png, 124.png, 382.png, 363.png, 359.png, 86.png and 83.png. Club names and marks belong to their respective owners. Confirm usage rights and connect authorized live inventory and payment processing before a commercial launch.
+
+## Choosing a section and seat
+
+Get tickets opens the full 3D stadium. Hover over a section to see its outline, price and availability. Click or tap it to move into the section. Neighboring seats dim. Hover on a chair to check its row and seat number, then click to enter its POV. A taken seat still has a preview, with booking disabled.
+
+Drag to orbit, scroll or pinch to zoom, and drag to pan when zoomed in. Back from a POV returns to the selected section. Back again returns to the overview. Reset restores the whole stadium. Keyboard users can focus the stadium, use the arrows to highlight a section, press Enter and repeat for a seat. Escape goes back. Reduced motion and CPU rendering use an immediate camera change.
+
+The open bowl and facade in public/open.bin and public/exterior.bin come from the companion Blender stadium. The scene uses instancing, detailed shells up close and a reduced chair mesh at distance. lib/sections.ts traces the 88 sections along the actual rows and projects the outlines for hover and focus feedback. lib/stadium.ts frames the section in the current aspect ratio and uses perspective ray picking on its chairs with a small tolerance for touch. The POV camera is placed 1.19 m above the selected floor point. Add seat supports nearby seats in the same section. Starting a different section replaces the group on seat selection. Booking only takes place on confirmation.
+
+Run `node_modules/.bin/jiti tests/sections.ts` to check every section and seat projection, camera framing during transitions, and hit testing across desktop and mobile sizes. These checks do not modify reservations.
