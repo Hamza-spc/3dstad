@@ -37,14 +37,29 @@ import type { ViewControls, WalkProgress } from "../lib/view";
 import type { Spot, Pose } from "../lib/stadium";
 const nextIndex = (i: number) => (i + matches.length) % matches.length;
 const money = (p: number) => "€" + p;
-function Crest({ id }: { id: number }) {
-  return <img alt="" draggable={false} src={"/" + id + ".png"} />;
+const flags = {
+  Morocco: "ma",
+  Brazil: "br",
+  France: "fr",
+  Spain: "es",
+  Argentina: "ar",
+  Japan: "jp",
+};
+function Flag({ team }: { team: keyof typeof flags }) {
+  return (
+    <img
+      className="flag"
+      alt=""
+      draggable={false}
+      src={"/flags/" + flags[team] + ".png"}
+    />
+  );
 }
 function Pair({ m }: { m: number }) {
   return (
     <span className="pair">
-      <Crest id={matches[m].a} />
-      <Crest id={matches[m].b} />
+      <Flag team={matches[m].home} />
+      <Flag team={matches[m].away} />
     </span>
   );
 }
@@ -233,9 +248,9 @@ function Pass({ order }: { order: Order }) {
           <em>№ {order.booking.slice(0, 8).toUpperCase()}</em>
         </div>
         <h2>
-          <Crest id={m.a} />
+          <Flag team={m.home} />
           <Match m={order.fixture} />
-          <Crest id={m.b} />
+          <Flag team={m.away} />
         </h2>
         <p>
           {m.day}, 2027 · {m.time} · {m.place}, {m.city}

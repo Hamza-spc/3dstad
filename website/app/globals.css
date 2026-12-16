@@ -323,15 +323,16 @@ h2 {
   display: flex;
   align-items: center;
   flex: none;
+  gap: 6px;
+}
+.flag {
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px #ffffff38, 0 2px 6px #0004;
 }
 .pair img {
   width: clamp(35px, 4.9vh, 54px);
-  aspect-ratio: 1;
-  object-fit: contain;
-  filter: drop-shadow(0 1px 4px #0004);
-}
-.pair img + img {
-  margin-left: -9px;
 }
 .cardtop > span + span {
   font-size: 0.82rem;

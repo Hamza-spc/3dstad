@@ -1,9 +1,7 @@
 export const matches = [
   {
-    a: 132,
-    b: 124,
-    home: "Bayern",
-    away: "Dortmund",
+    home: "Morocco",
+    away: "Brazil",
     day: "Sat, Jan 16",
     time: "20:45",
     place: "Allianz Arena",
@@ -11,10 +9,8 @@ export const matches = [
     base: 65,
   },
   {
-    a: 382,
-    b: 363,
-    home: "Man City",
-    away: "Chelsea",
+    home: "Morocco",
+    away: "France",
     day: "Sun, Jan 24",
     time: "17:30",
     place: "Etihad Stadium",
@@ -22,10 +18,8 @@ export const matches = [
     base: 70,
   },
   {
-    a: 359,
-    b: 382,
-    home: "Arsenal",
-    away: "Man City",
+    home: "Morocco",
+    away: "Spain",
     day: "Sat, Feb 6",
     time: "18:30",
     place: "Emirates Stadium",
@@ -33,10 +27,8 @@ export const matches = [
     base: 80,
   },
   {
-    a: 132,
-    b: 83,
-    home: "Bayern",
-    away: "Barcelona",
+    home: "Morocco",
+    away: "Argentina",
     day: "Wed, Feb 17",
     time: "21:00",
     place: "Allianz Arena",
@@ -44,17 +36,15 @@ export const matches = [
     base: 95,
   },
   {
-    a: 86,
-    b: 83,
-    home: "Real Madrid",
-    away: "Barcelona",
+    home: "Morocco",
+    away: "Japan",
     day: "Sun, Feb 28",
     time: "21:00",
     place: "Bernabéu",
     city: "Madrid",
     base: 110,
   },
-];
+] as const;
 export type Seat = [number, number, number, number, number, number, number];
 export type Blocks = Record<number, Seat[]>;
 export const regions = [

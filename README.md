@@ -12,11 +12,11 @@ Switch matches to change stadiums. Choose **Get tickets → Exterior** to orbit 
 
 | Match | Palette | Architecture | Editable scene |
 | --- | --- | --- | --- |
-| Bayern vs Dortmund | Red and white | Diamond facade and rounded rim | [Quilt](assets/venues/quilt.blend) |
-| Man City vs Chelsea | Blue and white | Suspended wave roof and vertical fins | [Sail](assets/venues/sail.blend) |
-| Arsenal vs Man City | Yellow and black | Steel trusses and corner floodlights | [Forge](assets/venues/forge.blend) |
-| Bayern vs Barcelona | Green and white | Stepped terraces and scalloped canopy | [Grove](assets/venues/grove.blend) |
-| Real Madrid vs Barcelona | Red and green | Woven ribbons, twin arches and palms | [Arc](assets/venues/arc.blend) |
+| Morocco vs Brazil | Red and white | Diamond facade and rounded rim | [Quilt](assets/venues/quilt.blend) |
+| Morocco vs France | Blue and white | Suspended wave roof and vertical fins | [Sail](assets/venues/sail.blend) |
+| Morocco vs Spain | Yellow and black | Steel trusses and corner floodlights | [Forge](assets/venues/forge.blend) |
+| Morocco vs Argentina | Green and white | Stepped terraces and scalloped canopy | [Grove](assets/venues/grove.blend) |
+| Morocco vs Japan | Red and green | Woven ribbons, twin arches and palms | [Arc](assets/venues/arc.blend) |
 
 The [palettes](website/lib/venues.json) follow match order. To regenerate the browser meshes, Blender scenes and 1080p fixture previews on the Mac, run these commands from the project root with Blender and `cwebp` installed. The scripts overwrite generated variants and leave the original animated film scene intact.
 

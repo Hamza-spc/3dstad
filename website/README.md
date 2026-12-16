@@ -17,7 +17,7 @@ The interface lives in app/page.tsx and app/globals.css. Fixture labels, pricing
 
 Public WebP and H.264 files are original Cycles shots. The companion production folder includes scripts/site_media.py and scripts/site_model.py for exporting them and the instanced Blender geometry. The seat preview is interactive Three.js with simplified distant chairs. Devices without WebGL2 use a CPU depth buffer to project the same model from the chosen seat. Seat positions are in public/seats.json, with each row represented by row number, chair number, x, y, z, yaw and availability. The server verifies choices against lib/inventory.json.
 
-Team crest images sourced from ESPN CDN at https://a.espncdn.com/i/teamlogos/soccer/500/ with filenames 132.png, 124.png, 382.png, 363.png, 359.png, 86.png and 83.png. Club names and marks belong to their respective owners. Confirm usage rights and connect authorized live inventory and payment processing before a commercial launch.
+Morocco plays Brazil, France, Spain, Argentina and Japan in that order. The carousel, wallet and tickets share the same fixture list. Bookings store the fixture index, so renaming a fixture changes its label on existing demo tickets. Keep the order aligned with the stadium designs. National flags are local PNGs in `public/flags/` from [Flagpedia via FlagCDN](https://flagpedia.net/download/api) at 160 pixels wide. The previous club crest assets came from [ESPN](https://www.espn.com/). Confirm usage rights and connect authorized live inventory and payment processing before a commercial launch.
 
 ## Exploring the five stadiums
 
