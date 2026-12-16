@@ -62,6 +62,11 @@ main {
   isolation: isolate;
   background: #050509;
 }
+main.step0 {
+  height: auto;
+  min-height: 100dvh;
+  overflow: clip;
+}
 .theater,
 .shade,
 .backdrop,
@@ -426,6 +431,150 @@ small {
 .dots .on:before {
   background: white;
   width: 17px;
+}
+.step0 .theater,
+.step0 .shade {
+  position: fixed;
+  height: 100dvh;
+  pointer-events: none;
+}
+.step0 .content {
+  position: relative;
+  height: auto;
+  min-height: 100dvh;
+  animation: none;
+}
+.step0 .home {
+  position: relative;
+  bottom: auto;
+  min-height: 100dvh;
+  padding-top: clamp(270px, 43vh, 470px);
+  padding-bottom: 28px;
+}
+.moroccoStory {
+  position: relative;
+  z-index: 1;
+  padding: clamp(66px, 9vw, 128px) var(--edge) 30px;
+  background:
+    radial-gradient(ellipse at 5% 0, #cf25301a, transparent 38%),
+    radial-gradient(ellipse at 95% 14%, #067b5522, transparent 32%),
+    linear-gradient(180deg, #080b13 0%, #10141f 50%, #080b13 100%);
+  border-top: 1px solid #ffffff17;
+}
+.storyIntro {
+  max-width: 800px;
+  margin: 0 auto clamp(42px, 6vw, 76px);
+  text-align: center;
+}
+.storyEyebrow,
+.storyNumber {
+  color: #ef8b79;
+  font-size: 0.78rem;
+  font-weight: 650;
+  letter-spacing: 0.16em;
+}
+.storyIntro h2 {
+  margin-top: 19px;
+  font-size: clamp(2.4rem, 6vw, 5.8rem);
+  line-height: 0.99;
+  letter-spacing: -0.06em;
+}
+.storyIntro p {
+  max-width: 570px;
+  margin: 21px auto 0;
+  color: #c3c7d2;
+  font-size: clamp(1rem, 1.6vw, 1.2rem);
+  line-height: 1.7;
+}
+.storyGrid {
+  display: grid;
+  grid-template-columns: 1.25fr 0.9fr 0.9fr;
+  gap: 14px;
+  width: min(1320px, 100%);
+  margin: 0 auto;
+}
+.storyCard {
+  position: relative;
+  display: flex;
+  min-height: 300px;
+  flex-direction: column;
+  align-items: flex-start;
+  overflow: hidden;
+  padding: clamp(22px, 3vw, 38px);
+  border: 1px solid #ffffff20;
+  border-radius: 20px;
+  background: linear-gradient(145deg, #ffffff12, #ffffff04 62%), #101521cc;
+  box-shadow: inset 0 1px #ffffff12;
+}
+.storyCard h3 {
+  margin-top: 27px;
+  font-size: clamp(1.45rem, 2.5vw, 2.25rem);
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+}
+.storyCard p {
+  margin-top: 13px;
+  max-width: 45ch;
+  color: #c4c9d5;
+  font-size: 0.96rem;
+  line-height: 1.65;
+}
+.cityChips,
+.storyFlags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 22px;
+}
+.cityChips span {
+  padding: 8px 11px;
+  border: 1px solid #ffffff20;
+  border-radius: 999px;
+  color: #f0f1f6;
+  font-size: 0.82rem;
+}
+.storyStadium {
+  background:
+    linear-gradient(0deg, #080b11ef, #080b1144 75%),
+    center / cover url(/venues/quilt.webp);
+}
+.storySpirit {
+  background:
+    radial-gradient(ellipse at 100% 0, #14765238, transparent 58%),
+    linear-gradient(145deg, #ffffff0e, #ffffff02), #111522;
+}
+.storyFlags {
+  align-items: center;
+}
+.storyFlags img {
+  width: 40px;
+  height: 27px;
+}
+.storyLink {
+  margin-top: auto;
+  padding-top: 24px;
+  color: #f3b1a4;
+  font-weight: 550;
+}
+.storyLink svg {
+  transition: transform 0.2s;
+}
+.storyLink:hover svg {
+  transform: translateX(3px);
+}
+.storyFooter {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  width: min(1320px, 100%);
+  margin: 33px auto 0;
+  color: #a8adbb;
+  font-size: 0.82rem;
+}
+.storyFooter i {
+  color: #ee8876;
+  font-style: normal;
 }
 .skip {
   position: absolute;
@@ -1798,4 +1947,32 @@ small {
 }
 .venueMode svg {
   color: color-mix(in srgb, var(--club) 48%, white);
+}
+@media (max-width: 800px) {
+  .step0 .home {
+    padding-top: clamp(265px, 40vh, 380px);
+  }
+  .storyGrid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .storyCities {
+    grid-column: 1 / -1;
+  }
+  .storyFooter {
+    flex-direction: column;
+  }
+}
+@media (max-width: 520px) {
+  .storyGrid {
+    grid-template-columns: 1fr;
+  }
+  .storyCities {
+    grid-column: auto;
+  }
+  .storyCard {
+    min-height: 248px;
+  }
+  .storyFooter {
+    font-size: 0.77rem;
+  }
 }

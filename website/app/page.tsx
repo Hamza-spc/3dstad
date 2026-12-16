@@ -514,6 +514,7 @@ export default function Page() {
       {
         <section className="content" key={"panel" + stage}>
           {stage === 0 && (
+            <>
             <div
               className="home"
               onTouchStart={(e) => (touch.current = e.touches[0].clientX)}
@@ -603,6 +604,73 @@ export default function Page() {
                 ))}
               </div>
             </div>
+            <section className="moroccoStory" aria-labelledby="story-title">
+              <div className="storyIntro">
+                <span className="storyEyebrow">THE JOURNEY STARTS HERE</span>
+                <h2 id="story-title">
+                  More than a match.
+                  <br />A whole country in play.
+                </h2>
+                <p>
+                  From the first whistle to the last train home, discover a
+                  football journey shaped by Morocco and shared with the world.
+                </p>
+              </div>
+              <div className="storyGrid">
+                <article className="storyCard storyCities">
+                  <span className="storyNumber">01 / THE HOST</span>
+                  <h3>One welcome.<br />Many ways to feel it.</h3>
+                  <p>
+                    Ocean air in Tangier. Old city walls in Rabat. The rhythm
+                    of Casablanca and the warm evening light of Marrakech.
+                    Five match days, a country of its own.
+                  </p>
+                  <div className="cityChips" aria-label="Morocco host cities">
+                    {[
+                      "Tangier",
+                      "Rabat",
+                      "Casablanca",
+                      "Marrakech",
+                      "Agadir",
+                    ].map((city) => (
+                      <span key={city}>{city}</span>
+                    ))}
+                  </div>
+                </article>
+                <article className="storyCard storyStadium">
+                  <span className="storyNumber">02 / YOUR SEAT</span>
+                  <h3>Get closer<br />before kickoff.</h3>
+                  <p>
+                    Explore every section in 3D, preview the view from a seat,
+                    then follow its route from the gate to your row.
+                  </p>
+                  <button
+                    className="storyLink"
+                    onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+                  >
+                    Find your seat <ChevronRight size={17} />
+                  </button>
+                </article>
+                <article className="storyCard storySpirit">
+                  <span className="storyNumber">03 / THE SPIRIT</span>
+                  <h3>Football brings<br />the world together.</h3>
+                  <p>
+                    New colours in the stands. New stories in the streets.
+                    One shared love of the beautiful game.
+                  </p>
+                  <div className="storyFlags" aria-hidden="true">
+                    {(["Morocco", "Brazil", "France", "Spain", "Argentina", "Japan"] as const).map((team) => (
+                      <Flag key={team} team={team} />
+                    ))}
+                  </div>
+                </article>
+              </div>
+              <footer className="storyFooter">
+                <span>TIFO <i>·</i> A fan-first vision for Morocco 2030</span>
+                <span>Independent concept demo <i>·</i> Not an official ticketing service</span>
+              </footer>
+            </section>
+            </>
           )}
           {stage === 1 && (
             <Stadium
