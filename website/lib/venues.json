@@ -1,0 +1,32 @@
+[
+  {
+    "id": "quilt",
+    "primary": "#ed1639",
+    "secondary": "#fff9f3",
+    "trim": "#ff4756"
+  },
+  {
+    "id": "sail",
+    "primary": "#217af5",
+    "secondary": "#f5fcff",
+    "trim": "#48c8ff"
+  },
+  {
+    "id": "forge",
+    "primary": "#ffce17",
+    "secondary": "#191920",
+    "trim": "#ffb000"
+  },
+  {
+    "id": "grove",
+    "primary": "#00ae64",
+    "secondary": "#f2fff8",
+    "trim": "#57ee9d"
+  },
+  {
+    "id": "arc",
+    "primary": "#ee2038",
+    "secondary": "#00a963",
+    "trim": "#36ea91"
+  }
+]

@@ -4,28 +4,8 @@ import { software } from "./software";
 import * as T from "three";
 import type { Blocks, Seat } from "./model";
 
-// Decode compact triangle lists exported from Blender in stadium metres.
-export async function geometry(name: string, scale: number) {
-  const res = await fetch("/" + name + ".bin");
-  if (!res.ok) throw Error("Geometry failed to load");
-  const buf = await new Response(
-    res.body!.pipeThrough(new DecompressionStream("gzip")),
-  ).arrayBuffer();
-  const v = new DataView(buf),
-    positions = new Float32Array(v.byteLength / 3),
-    colors = new Float32Array(positions.length);
-  for (let i = 0, j = 0; i < v.byteLength; i += 9) {
-    for (let k = 0; k < 3; k++, j++) {
-      positions[j] = v.getInt16(i + k * 2, true) / scale;
-      colors[j] = v.getUint8(i + 6 + k) / 255;
-    }
-  }
-  const geo = new T.BufferGeometry();
-  geo.setAttribute("position", new T.BufferAttribute(positions, 3));
-  geo.setAttribute("color", new T.BufferAttribute(colors, 3));
-  geo.computeVertexNormals();
-  return geo;
-}
+import themes from "./venues.json";
+import { geometry, accent, recolor, interior, venueMeshes } from "./venues";
 let pending: Promise<[T.BufferGeometry, T.BufferGeometry]> | undefined;
 export function preload() {
   if (!pending)
@@ -53,9 +33,15 @@ export async function viewer(
   blocks: Blocks,
   abort: AbortSignal,
   marker?: HTMLElement | null,
+  fixture = 0,
 ): Promise<ViewControls | undefined> {
-  const [bowl, chair] = await preload();
+  const [[base, chair], [, roof]] = await Promise.all([
+    preload(),
+    venueMeshes(fixture),
+  ]);
   if (abort.aborted) return;
+  const theme = themes[fixture],
+    bowl = interior(base, theme);
   const context = canvas.getContext("webgl2", {
     antialias: true,
     alpha: false,
@@ -111,10 +97,16 @@ export async function viewer(
  }`,
   });
   const stands = new T.Mesh(bowl, shade);
-  scene.add(stands);
-  const seats = Object.values(blocks)
-    .flat()
-    .filter((q) => Math.hypot(q[2] - seat[2], q[3] - seat[3]) > 0.1);
+  scene.add(stands, new T.Mesh(roof, shade));
+  const seats: Seat[] = [];
+  const accents: number[] = [];
+  for (const [block, list] of Object.entries(blocks)) {
+    for (const q of list) {
+      if (Math.hypot(q[2] - seat[2], q[3] - seat[3]) < 0.1) continue;
+      seats.push(q);
+      accents.push(Number(accent(fixture, Number(block), q)));
+    }
+  }
   const proxy = new T.BoxGeometry(0.435, 0.24, 0.55).translate(0, 0.05, 0.62);
   const colors = new Float32Array(proxy.attributes.position.count * 3);
   for (let i = 0; i < colors.length; i += 3) colors.set([0.16, 0.36, 0.72], i);
@@ -127,8 +119,13 @@ export async function viewer(
   }
   // Follow the moving eye with the detailed chair meshes. Use precomputed
   // transforms to avoid rebuilding the entire stadium on each frame.
-  const full = add(chair, seats.length),
-    distant = add(proxy, seats.length);
+  const groups = [theme.primary, theme.secondary].map((color, k) => {
+    const count = accents.filter((v) => v === k).length;
+    return {
+      full: add(recolor(chair, { 0x2454aa: color }), count),
+      distant: add(recolor(proxy, { 0x295cb8: color }), count),
+    };
+  });
   const transforms = new Float32Array(seats.length * 16);
   const matrix = new T.Matrix4();
   for (const [i, q] of seats.entries()) {
@@ -144,17 +141,20 @@ export async function viewer(
       return;
     detailCenter.copy(at);
     previousRadius = radius;
-    full.count = distant.count = 0;
+    for (const { full, distant } of groups) full.count = distant.count = 0;
     for (let i = 0; i < seats.length; i++) {
       const q = seats[i];
       const dx = q[2] - at.x,
         dy = q[3] - at.y;
+      const { full, distant } = groups[accents[i]];
       const batch = dx * dx + dy * dy < radius * radius ? full : distant;
       const offset = batch.count++ * 16;
       const dest = batch.instanceMatrix.array;
       for (let k = 0; k < 16; k++) dest[offset + k] = transforms[i * 16 + k];
     }
-    full.instanceMatrix.needsUpdate = distant.instanceMatrix.needsUpdate = true;
+    for (const { full, distant } of groups)
+      full.instanceMatrix.needsUpdate =
+        distant.instanceMatrix.needsUpdate = true;
   }
   const centeredYaw = Math.atan2(-eye.x, -eye.y),
     centeredTilt = -Math.atan2(eye.z, Math.hypot(eye.x, eye.y));
@@ -280,7 +280,7 @@ export async function viewer(
     if (path || abort.aborted) return;
     pointer = false;
     const route = createWalk(block, seat);
-    const portal = new T.Mesh(entrance(route), shade);
+    const portal = new T.Mesh(entrance(route, theme), shade);
     const cut = openGate(bowl, route);
     const selected = chair.clone();
     const color = selected.attributes.color;
@@ -370,7 +370,11 @@ export async function viewer(
       canvas.onkeydown =
         null;
     resize.disconnect();
-    [bowl, proxy, chair].forEach((g) => g.dispose());
+    [bowl, proxy, roof].forEach((g) => g.dispose());
+    for (const { full, distant } of groups) {
+      full.geometry.dispose();
+      distant.geometry.dispose();
+    }
     shade.dispose();
     scene.traverse((o) => {
       if (o instanceof T.InstancedMesh) o.dispose();

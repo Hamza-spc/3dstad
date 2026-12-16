@@ -32,6 +32,7 @@ import {
 } from "../lib/model";
 
 import Stadium from "./stadium";
+import themes from "../lib/venues.json";
 import type { ViewControls, WalkProgress } from "../lib/view";
 import type { Spot, Pose } from "../lib/stadium";
 const nextIndex = (i: number) => (i + matches.length) % matches.length;
@@ -86,11 +87,13 @@ async function getStock(m: number) {
   return res.json() as Promise<{ sold: string[]; tickets: Order[] }>;
 }
 function Scene({
+  fixture,
   seat,
   blocks,
   walking,
   ready,
 }: {
+  fixture: number;
   seat: Seat;
   blocks: Blocks;
   walking: boolean;
@@ -112,6 +115,7 @@ function Scene({
             blocks,
             controller.signal,
             marker.current,
+            fixture,
           );
           if (!controller.signal.aborted && controls) {
             setMode("live");
@@ -126,7 +130,7 @@ function Scene({
       controller.abort();
       ready(null);
     };
-  }, [seat, blocks, ready]);
+  }, [seat, blocks, ready, fixture]);
   if (mode === "fallback")
     return (
       <div className="help">
@@ -378,6 +382,14 @@ export default function Page() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
+  const theme = themes[m];
+  useEffect(() => {
+    if (stage !== 0) return;
+    for (const i of [nextIndex(m + 1), nextIndex(m - 1)]) {
+      const preview = new Image();
+      preview.src = "/venues/" + themes[i].id + ".webp";
+    }
+  }, [stage, m]);
   const subtotal = cost(m, block) * selected.length;
   const unavailable = selected.some(
     (id) =>
@@ -416,20 +428,28 @@ export default function Page() {
     }
   }
   return (
-    <main className={"step" + stage + (walk ? " walking" : "")}>
+    <main
+      className={"step" + stage + (walk ? " walking" : "")}
+      style={
+        {
+          "--venue-image": "url(/venues/" + theme.id + ".webp)",
+          "--club": theme.primary,
+          "--accent": theme.secondary,
+        } as React.CSSProperties
+      }
+    >
       <div className="theater">
         {stage !== 4 && stage !== 1 && (
           <div
+            key={theme.id}
             className="backdrop"
-            style={{
-              backgroundImage:
-                stage === 0 ? "url(/arena.webp)" : "url(/right.webp)",
-            }}
+            style={{ backgroundImage: "var(--venue-image)" }}
           />
         )}
         {stage === 4 && chosen && (
           <Scene
-            key={block + "-" + code(chosen)}
+            key={m + "-" + block + "-" + code(chosen)}
+            fixture={m}
             seat={chosen}
             blocks={blocks}
             walking={!!walk}

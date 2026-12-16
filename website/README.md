@@ -1,6 +1,6 @@
 # Tifo
 
-A working reservation demo with shared inventory for five illustrative fixtures. All fixtures use the same original 30,000-seat stadium as a virtual seating model. Dates, prices and allocations are simulated. No payments or official entry credentials are issued.
+A working reservation demo with shared inventory for five illustrative fixtures. Five original stadium designs share a 30,000-seat layout. Dates, prices and allocations are simulated. No payments or official entry credentials are issued.
 
 Use Node 22.13+ and run from this directory.
 
@@ -19,13 +19,21 @@ Public WebP and H.264 files are original Cycles shots. The companion production 
 
 Team crest images sourced from ESPN CDN at https://a.espncdn.com/i/teamlogos/soccer/500/ with filenames 132.png, 124.png, 382.png, 363.png, 359.png, 86.png and 83.png. Club names and marks belong to their respective owners. Confirm usage rights and connect authorized live inventory and payment processing before a commercial launch.
 
+## Exploring the five stadiums
+
+Switch match cards to change the architecture, surroundings and seating pattern. In **Get tickets**, choose **Exterior** to see the facade and roof. Drag or use the arrow keys on the stadium to orbit, and zoom to see the paths, planting and streets. **Seats**, Back or Escape returns to the seating view. The roof lifts out of the selection view to leave the seats visible.
+
+The palettes in `lib/venues.json` follow the fixture order in `lib/model.ts`. Each ID has a Cycles preview and three compressed meshes in `public/venues/` for the shell, district and roof. The companion `scripts/venues.py` generates these assets and the editable Blender scenes. Keep the seat patterns in that script and `lib/venues.ts` in sync. Two fixtures are listed at Allianz Arena, so each match has its own interpretation of the venue.
+
+Run `node_modules/.bin/jiti tests/venues.ts` to check mesh and preview uniqueness, seating patterns and the visibility of representative back-row chairs on desktop and mobile.
+
 ## Choosing a section and seat
 
 Get tickets opens the full 3D stadium. Hover over a section to see its outline, price and availability. Click or tap it to move into the section. Neighboring seats dim. Hover on a chair to check its row and seat number, then click to enter its POV. A taken seat still has a preview, with booking disabled.
 
 Drag to orbit, scroll or pinch to zoom, and drag to pan when zoomed in. Back from a POV returns to the selected section. Back again returns to the overview. Reset restores the whole stadium. Keyboard users can focus the stadium, use the arrows to highlight a section, press Enter and repeat for a seat. Escape goes back. Reduced motion and CPU rendering use an immediate camera change.
 
-The open bowl and facade in public/open.bin and public/exterior.bin come from the companion Blender stadium. The scene uses instancing, detailed shells up close and a reduced chair mesh at distance. lib/sections.ts traces the 88 sections along the actual rows and projects the outlines for hover and focus feedback. lib/stadium.ts frames the section in the current aspect ratio and uses perspective ray picking on its chairs with a small tolerance for touch. The POV camera is placed 1.19 m above the selected floor point. Add seat supports nearby seats in the same section. Starting a different section replaces the group on seat selection. Booking only takes place on confirmation.
+The open bowl in public/open.bin comes from the companion Blender stadium. The scene uses instancing, detailed shells up close and a reduced chair mesh at distance. lib/sections.ts traces the 88 sections along the actual rows and projects the outlines for hover and focus feedback. lib/stadium.ts frames the section in the current aspect ratio and uses perspective ray picking on its chairs with a small tolerance for touch. The POV camera is placed 1.19 m above the selected floor point. Add seat supports nearby seats in the same section. Starting a different section replaces the group on seat selection. Booking only takes place on confirmation.
 
 Run `node_modules/.bin/jiti tests/sections.ts` to check every section and seat projection, camera framing during transitions, and hit testing across desktop and mobile sizes. These checks do not modify reservations.
 

@@ -1,6 +1,14 @@
 "use client";
 import { useEffect, useRef, useState, type MutableRefObject } from "react";
-import { ChevronLeft, Minus, Plus, Scan, LoaderCircle } from "lucide-react";
+import {
+  Building2,
+  Armchair,
+  ChevronLeft,
+  Minus,
+  Plus,
+  Scan,
+  LoaderCircle,
+} from "lucide-react";
 import { cost, type Blocks } from "../lib/model";
 import type { Pose, Spot, Selection } from "../lib/stadium";
 
@@ -29,15 +37,21 @@ export default function Stadium({
     | {
         zoom: (factor: number) => void;
         reset: () => void;
+        exterior: () => void;
         overview: () => void;
       }
     | undefined
   >(undefined);
   const [status, setStatus] = useState("loading");
+  const [outside, setOutside] = useState(!!view.current?.exterior);
   const [info, setInfo] = useState<Selection | null>(null);
   useEffect(() => {
     const escape = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && view.current?.focus && controls.current) {
+      if (
+        e.key === "Escape" &&
+        (view.current?.focus || view.current?.exterior) &&
+        controls.current
+      ) {
         e.stopPropagation();
         controls.current.overview();
       }
@@ -78,6 +92,8 @@ export default function Stadium({
           },
           layer,
           setInfo,
+          fixture,
+          setOutside,
         );
         if (!abort.signal.aborted) {
           controls.current = api;
@@ -91,7 +107,7 @@ export default function Stadium({
       abort.abort();
       controls.current = undefined;
     };
-  }, [blocks, sold, ids, view]);
+  }, [blocks, sold, ids, view, fixture]);
   return (
     <div className="stadium">
       <canvas
@@ -99,11 +115,13 @@ export default function Stadium({
         ref={canvas}
         tabIndex={0}
         aria-label={
-          info?.focused
-            ? "Section " +
-              info.b +
-              ". Select a seat for its view. Arrow keys move between seats, Enter previews and Escape returns to all sections."
-            : "3D stadium. Select a section to see its seats. Drag to rotate, scroll or pinch to zoom. Use arrow keys and Enter to select a section."
+          outside
+            ? "Exterior. Drag or use the arrows to orbit. Return to seats to choose a section."
+            : info?.focused
+              ? "Section " +
+                info.b +
+                ". Select a seat for its view. Arrow keys move between seats, Enter previews and Escape returns to all sections."
+              : "3D stadium. Select a section to see its seats. Drag to rotate, scroll or pinch to zoom. Use arrow keys and Enter to select a section."
         }
       />
       <canvas ref={overlay} aria-hidden="true" className="sectionOutline" />
@@ -121,10 +139,16 @@ export default function Stadium({
       )}
       <button
         className="returnToMatch round glass"
-        aria-label={info?.focused ? "Back to all sections" : "Back"}
-        title={info?.focused ? "All sections" : "Back"}
+        aria-label={
+          outside
+            ? "Return to stadium seats"
+            : info?.focused
+              ? "Back to all sections"
+              : "Back"
+        }
+        title={outside ? "Seats" : info?.focused ? "All sections" : "Back"}
         onClick={() =>
-          view.current?.focus && controls.current
+          (view.current?.focus || view.current?.exterior) && controls.current
             ? controls.current.overview()
             : back()
         }
@@ -157,6 +181,27 @@ export default function Stadium({
           </>
         )}
       </div>
+      {status === "ready" && !info?.focused && (
+        <button
+          className="venueMode glass"
+          onClick={() => controls.current?.exterior()}
+          aria-label={
+            outside ? "Show seating sections" : "Explore stadium exterior"
+          }
+        >
+          {outside ? (
+            <>
+              <Armchair size={17} />
+              Seats
+            </>
+          ) : (
+            <>
+              <Building2 size={17} />
+              Exterior
+            </>
+          )}
+        </button>
+      )}
       <div className="cameraTools glass">
         <button
           aria-label="Zoom out"

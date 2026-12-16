@@ -300,8 +300,16 @@ h2 {
   height: 100%;
   border-color: #ffffff72;
   background:
-    radial-gradient(ellipse at 5% 0, #ad243b6e, transparent 52%),
-    radial-gradient(ellipse at 98% 1%, #d09b324a, transparent 53%),
+    radial-gradient(
+      ellipse at 5% 0,
+      color-mix(in srgb, var(--club) 39%, transparent),
+      transparent 52%
+    ),
+    radial-gradient(
+      ellipse at 98% 1%,
+      color-mix(in srgb, var(--accent) 14%, transparent),
+      transparent 53%
+    ),
     linear-gradient(147deg, #ffffff21, #ffffff04 80%), #151620b8;
 }
 .cardtop,
@@ -940,7 +948,7 @@ small {
   content: "";
   position: absolute;
   inset: 0;
-  background: center/cover url(/arena.webp);
+  background: center/cover var(--venue-image);
   filter: blur(24px) brightness(0.38);
   transform: scale(1.08);
 }
@@ -1773,4 +1781,20 @@ small {
     bottom: 10px;
     padding: 5px 10px;
   }
+}
+
+.venueMode {
+  position: absolute;
+  left: max(20px, env(safe-area-inset-left));
+  bottom: max(20px, env(safe-area-inset-bottom));
+  z-index: 2;
+  height: 50px;
+  padding: 0 18px;
+  font-size: 0.9rem;
+  font-weight: 550;
+  gap: 8px;
+  background-color: #0a0f1bdf;
+}
+.venueMode svg {
+  color: color-mix(in srgb, var(--club) 48%, white);
 }

@@ -109,18 +109,26 @@ export function software(canvas: HTMLCanvasElement) {
             g = color[offset + 1],
             blue = color[offset + 2];
           const light =
-            r > 0.88
+            !group && r > 0.88 && g > 0.7
               ? 1
               : !group && pos[offset + 2] < 0.02 && g > r
                 ? 0.97
                 : 0.56 +
                   0.36 * Math.abs(norm[offset + 2]) +
                   0.09 * Math.abs(norm[offset]);
+          const distance = group
+            ? 0
+            : Math.max(
+                Math.abs(pos[offset]) - 54,
+                Math.abs(pos[offset + 1]) - 34,
+              );
+          const fog = Math.max(0, Math.min(0.98, (distance - 85) / 160));
+          const brightness = 255 * light * (1 - fog);
           const col =
             0xff000000 |
-            Math.floor(255 * r * light) |
-            (Math.floor(255 * g * light) << 8) |
-            (Math.floor(255 * blue * light) << 16);
+            Math.floor(brightness * r + 9 * fog) |
+            (Math.floor(brightness * g + 13 * fog) << 8) |
+            (Math.floor(brightness * blue + 26 * fog) << 16);
           if (a.z > near) clipped(a, b, c, col);
           else if (b.z > near) clipped(b, c, a, col);
           else if (c.z > near) clipped(c, a, b, col);

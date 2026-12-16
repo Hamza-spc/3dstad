@@ -163,7 +163,13 @@ export function sectionOverlay(
     ctx.shadowBlur = 0;
   }
   return {
-    update(camera: T.PerspectiveCamera, w: number, h: number, focus?: number) {
+    update(
+      camera: T.PerspectiveCamera,
+      w: number,
+      h: number,
+      focus: number | undefined,
+      chairs: { s: Spot; x: number; y: number; scale: number }[],
+    ) {
       if (width !== w || height !== h) {
         width = w;
         height = h;
@@ -178,6 +184,21 @@ export function sectionOverlay(
           paths.set(section.b, projectBoundary(section, camera, w, h));
       }
       paint(focus);
+      if (!focus) return;
+      // A shape as well as a color distinguishes unavailable chairs, including
+      // the dark seats in the yellow and black stands.
+      ctx.beginPath();
+      for (const { s, x, y, scale } of chairs) {
+        if (s.open) continue;
+        const r = T.MathUtils.clamp(scale * 0.091, 1.5, 4.2);
+        ctx.moveTo(x - r, y - r);
+        ctx.lineTo(x + r, y + r);
+        ctx.moveTo(x + r, y - r);
+        ctx.lineTo(x - r, y + r);
+      }
+      ctx.lineWidth = 1.15;
+      ctx.strokeStyle = "#e3edfacc";
+      ctx.stroke();
     },
     sectionAt(x: number, y: number) {
       for (const [b, path] of paths) if (contains(path, x, y)) return b;

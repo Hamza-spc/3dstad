@@ -4,6 +4,7 @@ import {
   type FontData,
 } from "three/examples/jsm/loaders/FontLoader.js";
 import helvetiker from "three/examples/fonts/helvetiker_bold.typeface.json";
+import type { Venue } from "./venues";
 import type { Walk } from "./walk";
 import { levels } from "./model";
 
@@ -11,7 +12,7 @@ const font = new FontLoader().parse(helvetiker as unknown as FontData);
 
 // Construct one vertex-colored mesh in the chosen aisle's coordinate system.
 // x runs to the visitor's right, y is forward, and the threshold is y = 0.
-export function entrance(route: Walk) {
+export function entrance(route: Walk, theme: Venue) {
   const { right, out, gate, gateName, level } = route;
   const positions: number[] = [],
     colors: number[] = [];
@@ -74,8 +75,9 @@ export function entrance(route: Walk) {
   const black = 0x111a2a,
     steel = 0x465468,
     white = 0xf3faff,
-    blue = 0x187eea,
-    cyan = 0x75efff;
+    color = parseInt(theme.primary.slice(1), 16),
+    trim = parseInt(theme.trim.slice(1), 16),
+    contrast = parseInt(theme.secondary.slice(1), 16);
   box(0x41495b, 0, -11.65, -0.07, 18, 7.5, 0.16);
   box(0x535e70, 0, -4, 0.005, 3.62, 8.35, 0.04);
   box(black, 0, -4.05, 2.79, 3.7, 8.25, 0.16);
@@ -84,16 +86,16 @@ export function entrance(route: Walk) {
     box(0x1d293e, side * 5.34, -8.08, 2.4, 7.24, 0.36, 4.8);
     for (let i = 0; i < 28; i++)
       box(0x374760, side * (1.91 + i * 0.24), -8.3, 2.2, 0.044, 0.16, 4.4);
-    box(steel, side * 1.77, -8.21, 1.85, 0.36, 0.62, 3.7);
-    box(blue, side * 1.74, -8.54, 1.8, 0.26, 0.045, 3.6);
-    box(cyan, side * 1.59, -8.52, 1.4, 0.035, 0.08, 2.8);
+    box(contrast, side * 1.77, -8.21, 1.85, 0.36, 0.62, 3.7);
+    box(color, side * 1.74, -8.54, 1.8, 0.26, 0.045, 3.6);
+    box(trim, side * 1.59, -8.52, 1.4, 0.035, 0.08, 2.8);
     box(black, side * 0.83, -8.66, 0.51, 0.44, 1.4, 1.02);
     box(steel, side * 0.83, -8.66, 1, 0.45, 1.45, 0.14);
     box(black, side * 0.83, -9.06, 1.11, 0.28, 0.39, 0.11);
     box(0x51ffc1, side * 0.83, -9.37, 0.82, 0.25, 0.03, 0.055);
     box(0x60fdd4, side * 0.83, -9.06, 1.173, 0.17, 0.22, 0.016);
-    box(blue, side * 0.57, -8.68, 0.53, 0.035, 1.29, 0.78);
-    box(cyan, side * 0.55, -8.68, 0.93, 0.04, 1.29, 0.021);
+    box(color, side * 0.57, -8.68, 0.53, 0.035, 1.29, 0.78);
+    box(trim, side * 0.55, -8.68, 0.93, 0.04, 1.29, 0.021);
     for (let i = 0; i < 4; i++)
       box(0x768397, side * (0.64 + 1.3 * i), -11, 0.014, 0.012, 5.4, 0.006);
     // Segmented wall panels, kick lights and handrails.
@@ -102,24 +104,24 @@ export function entrance(route: Walk) {
       box(i % 2 ? 0x353f55 : 0x39465d, side * 1.75, y, 1.36, 0.13, 0.99, 2.71);
       box(black, side * 1.66, y, 0.44, 0.12, 0.98, 0.88);
       box(steel, side * 1.59, y, 1.17, 0.12, 0.065, 0.24);
-      box(blue, side * 1.67, y, 1.69, 0.06, 0.99, 0.29);
-      box(0x93b5dc, side * 1.66, y, 1.45, 0.035, 0.98, 0.018);
+      box(color, side * 1.67, y, 1.69, 0.06, 0.99, 0.29);
+      box(contrast, side * 1.66, y, 1.45, 0.035, 0.98, 0.018);
       box(white, side * 1.57, y, 0.24, 0.06, 0.85, 0.035);
       box(steel, side * 1.57, y + 0.5, 1.41, 0.15, 0.054, 2.78);
     }
     box(0xaab8ca, side * 1.45, -4, 0.99, 0.063, 8, 0.068);
-    box(cyan, side * 0.54, -4.05, 0.032, 0.038, 8.1, 0.012);
+    box(trim, side * 0.54, -4.05, 0.032, 0.038, 8.1, 0.012);
     box(white, side * 1.27, -4, 2.68, 0.07, 8.05, 0.046);
     for (let i = 0; i < 3; i++) {
       box(0x293447, side * (2.4 + i * 1.45), -9.8, 0.64, 0.18, 0.18, 1.28);
-      box(cyan, side * (2.4 + i * 1.45), -9.8, 1.14, 0.19, 0.19, 0.08);
+      box(trim, side * (2.4 + i * 1.45), -9.8, 1.14, 0.19, 0.19, 0.08);
     }
   }
   box(black, 0, -8.19, 3.73, 3.8, 0.58, 2.1);
-  box(0x162a4a, 0, -8.56, 3.14, 3.73, 0.08, 0.94);
-  box(cyan, 0, -8.61, 2.65, 3.73, 0.04, 0.032);
+  box(0x101521, 0, -8.56, 3.14, 3.73, 0.08, 0.94);
+  box(trim, 0, -8.61, 2.65, 3.73, 0.04, 0.032);
   text("GATE " + gateName, -8.62, 3.14, 2.7, white);
-  text(levels[level].toUpperCase(), -8.535, 3.94, 1.9, cyan);
+  text(levels[level].toUpperCase(), -8.535, 3.94, 1.9, white);
   for (let i = 0; i < 8; i++) {
     box(0x242e43, 0, -7.5 + i, 2.68, 3.14, 0.092, 0.084);
     box(0x2b364e, 0, -7.5 + i, 0.028, 3.4, 0.016, 0.004);
@@ -128,7 +130,7 @@ export function entrance(route: Walk) {
   for (let i = 0; i < 6; i++) {
     for (const side of [-1, 1])
       box(
-        cyan,
+        trim,
         side * 0.126,
         -10.45 + i * 1.84,
         0.044,

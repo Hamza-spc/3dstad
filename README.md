@@ -6,6 +6,32 @@ The [website](website/README.md) opens an interactive 3D stadium. Hover over one
 
 Select **naviguate** beside the seat details to walk through a simulated gate to your chosen chair. [Watch an example from Section 114](renders/walkthrough/gate-to-seat.mp4). The demo uses the stadium model for its routes. Use official venue directions at real events.
 
+### Five stadium designs
+
+Switch matches to change stadiums. Choose **Get tickets → Exterior** to orbit the building and the surrounding streets. Choose **Seats** to return to section selection. [Compare the match render, seat overview and exterior for each design](renders/venues/comparison.jpg) or [see the sections, entrances and seat views](renders/venues/interiors.jpg). The two Allianz Arena fixtures have different interpretations of the same venue. All designs share the original 88 sections, seat IDs and walking routes.
+
+| Match | Palette | Architecture | Editable scene |
+| --- | --- | --- | --- |
+| Bayern vs Dortmund | Red and white | Diamond facade and rounded rim | [Quilt](assets/venues/quilt.blend) |
+| Man City vs Chelsea | Blue and white | Suspended wave roof and vertical fins | [Sail](assets/venues/sail.blend) |
+| Arsenal vs Man City | Yellow and black | Steel trusses and corner floodlights | [Forge](assets/venues/forge.blend) |
+| Bayern vs Barcelona | Green and white | Stepped terraces and scalloped canopy | [Grove](assets/venues/grove.blend) |
+| Real Madrid vs Barcelona | Red and green | Woven ribbons, twin arches and palms | [Arc](assets/venues/arc.blend) |
+
+The [palettes](website/lib/venues.json) follow match order. To regenerate the browser meshes, Blender scenes and 1080p fixture previews on the Mac, run these commands from the project root with Blender and `cwebp` installed. The scripts overwrite generated variants and leave the original animated film scene intact.
+
+```sh
+BLENDER=/Applications/Blender.app/Contents/MacOS/Blender
+python3 scripts/venues.py
+SAVE=1 SCALE=100 SPP=14 "$BLENDER" -b -t 4 --python-exit-code 1 -P scripts/venues.py
+"$BLENDER" -b --python-exit-code 1 -P scripts/check_venues.py
+for id in quilt sail forge grove arc; do
+  cwebp -quiet -q 93 "renders/venues/$id.png" -o "website/public/venues/$id.webp"
+done
+```
+
+Use `VENUES=0,2` on either generation command to rebuild just the first and third designs. The Blender check reopens all five files and compares each chair's identifier, position and orientation with the inventory. See the [website tests](website/README.md) for the browser assets and seat picking.
+
 ## Saved versions
 
 [State 2](https://github.com/Hamza-spc/3dstad/tree/state-2) adds the approved **naviguate** walkthrough and playback controls. Use `state-2` in the commands below to open that version.

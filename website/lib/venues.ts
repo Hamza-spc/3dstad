@@ -1,0 +1,101 @@
+import * as T from "three";
+import type { Seat } from "./model";
+import themes from "./venues.json";
+
+// Decode compact triangle lists exported from Blender in stadium metres.
+export async function geometry(name: string, scale: number) {
+  const res = await fetch("/" + name + ".bin");
+  if (!res.ok) throw Error("Geometry failed to load");
+  const buf = await new Response(
+    res.body!.pipeThrough(new DecompressionStream("gzip")),
+  ).arrayBuffer();
+  return decodeGeometry(buf, scale);
+}
+export function decodeGeometry(buf: ArrayBuffer, scale: number) {
+  const v = new DataView(buf),
+    positions = new Float32Array(v.byteLength / 3),
+    colors = new Float32Array(positions.length);
+  for (let i = 0, j = 0; i < v.byteLength; i += 9) {
+    for (let k = 0; k < 3; k++, j++) {
+      positions[j] = v.getInt16(i + k * 2, true) / scale;
+      colors[j] = v.getUint8(i + 6 + k) / 255;
+    }
+  }
+  const geo = new T.BufferGeometry();
+  geo.setAttribute("position", new T.BufferAttribute(positions, 3));
+  geo.setAttribute("color", new T.BufferAttribute(colors, 3));
+  geo.computeVertexNormals();
+  return geo;
+}
+
+export type Venue = (typeof themes)[number];
+export function rgb(hex: string) {
+  const code = parseInt(hex.slice(1), 16);
+  return [(code >> 16) / 255, ((code >> 8) & 255) / 255, (code & 255) / 255];
+}
+
+// Same parametric upholstery masks as scripts/venues.py. Keep row and seat
+// identities independent of material, picking and the reservation ledger.
+export function accent(fixture: number, b: number, q: Seat) {
+  const [r, n] = q;
+  switch (fixture) {
+    case 0:
+      return r === 4 || r === 13 || r === 14 || (n + r) % 28 < 2;
+    case 1:
+      return (n + 2 * r) % 22 < 5;
+    case 2:
+      return (Math.floor((n - 1) / 5) + Math.floor((r - 1) / 5)) % 3 === 0;
+    case 3:
+      return r === 3 || r === 4 || r === 9 || r === 15;
+    default:
+      return (b + Math.floor((n - 1) / 8)) % 2 === 0;
+  }
+}
+
+export function recolor(
+  source: T.BufferGeometry,
+  replacements: Record<number, string>,
+) {
+  const mesh = source.clone(),
+    c = mesh.attributes.color;
+  const palette = new Map(
+    Object.entries(replacements).map(([from, to]) => [Number(from), rgb(to)]),
+  );
+  for (let i = 0; i < c.count; i++) {
+    const id =
+      (Math.round(c.getX(i) * 255) << 16) |
+      (Math.round(c.getY(i) * 255) << 8) |
+      Math.round(c.getZ(i) * 255);
+    const color = palette.get(id);
+    if (color) c.setXYZ(i, color[0], color[1], color[2]);
+  }
+  return mesh;
+}
+export function interior(source: T.BufferGeometry, theme: Venue) {
+  return recolor(source, {
+    0xeb1834: theme.primary,
+    0xff213d: theme.primary,
+    0xb30b28: theme.secondary,
+    0xb3a696: "#85838a",
+    0xbd7051: "#4c4755",
+  });
+}
+
+// Hold one district at a time. The browser can reuse the compressed assets
+// after a match switch without retaining five full sets of GPU buffers.
+let current: { index: number; meshes: Promise<T.BufferGeometry[]> } | undefined;
+export function venueMeshes(fixture: number) {
+  if (!current || current.index !== fixture) {
+    const id = themes[fixture].id;
+    const meshes = Promise.all(
+      ["shell", "roof", "district"].map((part) =>
+        geometry("venues/" + id + "-" + part, 100),
+      ),
+    );
+    current = { index: fixture, meshes };
+    meshes.catch(() => {
+      if (current?.meshes === meshes) current = undefined;
+    });
+  }
+  return current.meshes;
+}

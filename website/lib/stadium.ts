@@ -1,5 +1,6 @@
 import * as T from "three";
-import { geometry } from "./view";
+import { geometry, venueMeshes, interior, accent, rgb } from "./venues";
+import themes from "./venues.json";
 import {
   groupSections,
   projectBoundary,
@@ -17,6 +18,7 @@ type CameraPose = {
   y: number;
 };
 export type Pose = CameraPose & {
+  exterior?: boolean;
   focus?: number;
   overview?: CameraPose;
   aspect?: number;
@@ -39,11 +41,7 @@ const clamp = T.MathUtils.clamp;
 let cached: Promise<T.BufferGeometry[]> | undefined;
 export function prepare() {
   if (!cached)
-    cached = Promise.all([
-      geometry("open", 280),
-      geometry("exterior", 280),
-      geometry("chair", 10000),
-    ]);
+    cached = Promise.all([geometry("open", 280), geometry("chair", 10000)]);
   cached.catch(() => {
     cached = undefined;
   });
@@ -112,11 +110,16 @@ function material() {
  float pool=pow(max(0.,cos(atan(p.y,p.x)*7.+.4)),4.);
  c=vec3(.035,.046,.081)+a*(.18+.82*pool)*exp(-.041*max(0.,r-55.))*vec3(.53,.386,.27);
  c+=.025*grain+.035*ring;
+ }else if(r>45. || p.z>31.){
+ float lamp=.48+.52*pow(max(0.,cos(atan(p.y,p.x)*12.+.4)),4.);
+ float lit=smoothstep(.82,1.,max(max(c.r,c.g),c.b));
+ c*=mix(.43+.42*n+.36*lamp,.98+.14*n,lit);
+ c+=.014*grain;
+ if(p.z<.08)c*=.74+.32*lamp;
+ float fog=smoothstep(81.,175.,r);
+ c=mix(c,vec3(.036,.055,.10),fog*.74);
  }else if(p.z<.02&&c.g>c.r){
  c*=.83+.22*exp(-.00058*dot(p.xy,p.xy));c+=.042*grain;
- }else if(r>46.){
- float lamp=.4+.6*pow(max(0.,cos(atan(p.y,p.x)*7.+.4)),4.);
- c*=vec3(.44,.57,.82)*.67+vec3(.87,.75,.57)*lamp*(.7+.3*n);
  }else if(c.r>.9&&c.g<.24){c*=vec3(1.,.68,1.);}
  else if(c.r<.94){c*=.30+.28*n;c+=.018*grain;
     float bank=cos(p.x*.32)*cos(p.y*.28);
@@ -133,7 +136,12 @@ function material() {
   });
 }
 
-export function stadiumCamera(p: Pose, w: number, h: number) {
+export function stadiumCamera(
+  p: Pose,
+  w: number,
+  h: number,
+  exteriorMix = Number(!!p.exterior),
+) {
   const camera = new T.PerspectiveCamera(40, w / h, 100, 1200);
   camera.up.set(0, 0, 1);
   const radius = 375,
@@ -151,7 +159,9 @@ export function stadiumCamera(p: Pose, w: number, h: number) {
   const halfWidth = 54 * cx + 34 * sx + 56,
     halfDepth =
       (34 * cx + 54 * sx + 56) * Math.cos(p.tilt) + 19 * Math.sin(p.tilt);
-  const span = (w < h ? 1.18 : 1.11) * Math.max(halfDepth, (halfWidth * h) / w);
+  const span =
+    T.MathUtils.lerp(w < h ? 1.18 : 1.11, 1.47, exteriorMix) *
+    Math.max(halfDepth, (halfWidth * h) / w);
   camera.fov = (2 * Math.atan(span / radius) * 180) / Math.PI;
   camera.setViewOffset(
     w,
@@ -290,9 +300,16 @@ export async function stadium(
   highlight: (x: number, y: number, size: number, open: boolean) => void,
   layer: HTMLCanvasElement,
   describe: (selection: Selection | null) => void,
+  fixture = 0,
+  setExterior: (v: boolean) => void = () => {},
 ) {
-  const [bowl, shell, chair] = await prepare();
+  const [[base, chair], [shell, roof, district]] = await Promise.all([
+    prepare(),
+    venueMeshes(fixture),
+  ]);
   if (signal.aborted) return;
+  const theme = themes[fixture],
+    bowl = interior(base, theme);
   const sections = groupSections(spots);
   const overlay = sectionOverlay(layer, sections);
   const context = canvas.getContext("webgl2", {
@@ -310,7 +327,13 @@ export async function stadium(
     new T.PlaneGeometry(1500, 1500).translate(0, 0, -0.52),
     [0.063, 0.073, 0.106],
   );
-  scene.add(...[plaza, shell, bowl].map((g) => new T.Mesh(g, shade)));
+  const canopy = new T.Mesh(roof, shade),
+    surroundings = new T.Mesh(district, shade);
+  scene.add(
+    ...[plaza, shell, bowl].map((g) => new T.Mesh(g, shade)),
+    surroundings,
+    canopy,
+  );
   const picked = new Set(selected);
   const matrix = new T.Matrix4();
   function batch(source: T.BufferGeometry, color: number[], seats: Spot[]) {
@@ -328,19 +351,27 @@ export async function stadium(
     return mesh;
   }
   const simple = distant();
+  // Color and availability are independent. Each chair belongs to exactly
+  // one rendering batch, even when picked or unavailable.
+  const buckets: Spot[][] = [[], [], [], []];
+  const bucket = new Map<Spot, number>();
+  for (const s of spots) {
+    const index = picked.has(s.id)
+      ? 3
+      : !s.open
+        ? 2
+        : Number(accent(fixture, s.b, s.q));
+    buckets[index].push(s);
+    bucket.set(s, index);
+  }
   const groups = [
-    {
-      seats: spots.filter((s) => s.open && !picked.has(s.id)),
-      color: [0.15, 0.39, 0.85],
-    },
-    {
-      seats: spots.filter((s) => !s.open && !picked.has(s.id)),
-      color: [0.12, 0.19, 0.34],
-    },
-    { seats: spots.filter((s) => picked.has(s.id)), color: [0.15, 0.96, 1] },
-  ].map(({ seats, color }) => ({
-    small: batch(simple, color, seats),
-    full: batch(chair, color, seats),
+    theme.primary,
+    theme.secondary,
+    fixture === 2 ? "#55596b" : "#232839",
+    "#30faff",
+  ].map((hex, i) => ({
+    small: batch(simple, rgb(hex), buckets[i]),
+    full: batch(chair, rgb(hex), buckets[i]),
   }));
   // Detailed geometry is instanced only for visible seats at close range.
   let width = 0,
@@ -355,6 +386,7 @@ export async function stadium(
   const ray = new T.Raycaster();
   const probe = new T.Mesh(simple, shade);
   function chairAt(x: number, y: number) {
+    if (pose.exterior) return;
     const center = pick(visible, x, y);
     if (!pose.focus) {
       if (center) return center;
@@ -392,7 +424,7 @@ export async function stadium(
     if (!force && (pose.focus ? previous === hit : previous?.s.b === hit?.s.b))
       return;
     const b = pose.focus ?? hit?.s.b;
-    if (!pose.focus) overlay.hover(b);
+    if (!pose.focus && !pose.exterior) overlay.hover(b);
     if (pose.focus && hit)
       highlight(hit.x, hit.y, Math.max(10, hit.scale * 0.63), hit.s.open);
     else highlight(0, 0, 0, true);
@@ -407,13 +439,19 @@ export async function stadium(
         : null,
     );
   }
+  let exteriorMix = Number(!!pose.exterior);
   function draw() {
     raf = 0;
-    const cam = (camera = stadiumCamera(pose, width, height));
-    const all = projectChairs(cam, spots, width, height);
+    if (!flight) exteriorMix = Number(!!pose.exterior);
+    const cam = (camera = stadiumCamera(pose, width, height, exteriorMix));
+    canopy.visible = exteriorMix > 0.3;
+    surroundings.visible = !pose.focus || !!flight;
+    const all = pose.exterior ? [] : projectChairs(cam, spots, width, height);
     visible = pose.focus ? all.filter((p) => p.s.b === pose.focus) : all;
     const close = (closeRange =
-      all.length < (context ? 3700 : pose.focus ? 2400 : 650) && pose.zoom > 3);
+      !pose.exterior &&
+      all.length < (context ? 3700 : pose.focus ? 2400 : 650) &&
+      pose.zoom > 3);
     for (const group of groups) {
       group.small.visible = !close;
       group.full.visible = close;
@@ -421,7 +459,7 @@ export async function stadium(
     }
     if (close) {
       for (const { s } of all) {
-        const mesh = groups[picked.has(s.id) ? 2 : s.open ? 0 : 1].full,
+        const mesh = groups[bucket.get(s)!].full,
           q = s.q;
         mesh.setMatrixAt(
           mesh.count++,
@@ -431,7 +469,8 @@ export async function stadium(
       for (const group of groups) group.full.instanceMatrix.needsUpdate = true;
     }
     renderer.render(scene, cam);
-    if (!flight) overlay.update(cam, width, height, pose.focus);
+    if (!flight && !pose.exterior)
+      overlay.update(cam, width, height, pose.focus, visible);
   }
   function schedule() {
     mark();
@@ -474,7 +513,8 @@ export async function stadium(
     }
     destination = target;
     const path = cameraPath({ ...pose }, target, section, width, height);
-    const start = performance.now();
+    const start = performance.now(),
+      startMix = exteriorMix;
     function frame(time: number) {
       const t = clamp((time - start) / 600, 0, 1);
       if (t >= 1) {
@@ -482,6 +522,11 @@ export async function stadium(
         return;
       }
       Object.assign(pose, path(t));
+      exteriorMix = T.MathUtils.lerp(
+        startMix,
+        Number(!!pose.exterior),
+        t * t * (3 - 2 * t),
+      );
       draw();
       flight = requestAnimationFrame(frame);
     }
@@ -500,7 +545,23 @@ export async function stadium(
     fitted = sectionPose(sections.get(pose.focus)!, width, height);
     moveTo(fitted, sections.get(pose.focus));
   }
+  function exterior() {
+    if (pose.focus || flight) return;
+    if (pose.exterior) {
+      overview();
+      return;
+    }
+    const { x, y, angle, tilt, zoom } = pose;
+    pose.overview = { x, y, angle, tilt, zoom };
+    pose.exterior = true;
+    setExterior(true);
+    moveTo({ angle, tilt: 1.05, x: 0, y: 0, zoom: 1 });
+  }
   function overview(reset = false) {
+    if (pose.exterior) {
+      delete pose.exterior;
+      setExterior(false);
+    }
     const target = (!reset && pose.overview) || initial(width < height);
     const section = pose.focus ? sections.get(pose.focus) : undefined;
     delete pose.focus;
@@ -545,7 +606,11 @@ export async function stadium(
     if (flight) return;
     const z = pose.zoom,
       min = fitted?.zoom ?? 1;
-    pose.zoom = clamp(z * factor, min, Math.max(38, 11000 / width, min * 3));
+    pose.zoom = clamp(
+      z * factor,
+      min,
+      pose.exterior ? 3 : Math.max(38, 11000 / width, min * 3),
+    );
     pose.x += (x / width - 0.5) * (1 / z - 1 / pose.zoom);
     pose.y += (y / height - 0.5) * (1 / z - 1 / pose.zoom);
     if (pose.zoom === 1) pose.x = pose.y = 0;
@@ -594,7 +659,11 @@ export async function stadium(
       );
     } else if (pose.zoom === 1) {
       pose.angle -= dx * 0.006;
-      pose.tilt = clamp(pose.tilt + dy * 0.004, 0.02, 0.79);
+      pose.tilt = clamp(
+        pose.tilt + dy * 0.004,
+        0.02,
+        pose.exterior ? 1.29 : 0.79,
+      );
     } else {
       pose.x -= dx / width / pose.zoom;
       pose.y -= dy / height / pose.zoom;
@@ -632,6 +701,12 @@ export async function stadium(
     e.preventDefault();
     const dx = Number(e.key === "ArrowRight") - Number(e.key === "ArrowLeft"),
       dy = Number(e.key === "ArrowDown") - Number(e.key === "ArrowUp");
+    if (pose.exterior) {
+      pose.angle -= dx * 0.16;
+      pose.tilt = clamp(pose.tilt + dy * 0.1, 0.02, 1.29);
+      schedule();
+      return;
+    }
     const x = pointed?.x ?? width / 2,
       y = pointed?.y ?? height / 2;
     let best = Infinity,
@@ -669,7 +744,7 @@ export async function stadium(
       }
     simple.dispose();
     shade.dispose();
-    plaza.dispose();
+    for (const g of [plaza, bowl, shell, roof, district]) g.dispose();
     renderer.dispose();
   });
   return {
@@ -677,6 +752,7 @@ export async function stadium(
       if (fitted && factor < 1 && pose.zoom <= fitted.zoom) overview();
       else zoom(factor);
     },
+    exterior,
     overview: () => overview(),
     reset: () => overview(true),
   };
