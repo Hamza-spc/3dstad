@@ -10,6 +10,10 @@ import {
   X,
   MapPin,
   Rotate3D,
+  Navigation,
+  Pause,
+  Play,
+  SkipForward,
   Printer,
   AlertCircle,
   LoaderCircle,
@@ -28,6 +32,7 @@ import {
 } from "../lib/model";
 
 import Stadium from "./stadium";
+import type { ViewControls, WalkProgress } from "../lib/view";
 import type { Spot, Pose } from "../lib/stadium";
 const nextIndex = (i: number) => (i + matches.length) % matches.length;
 const money = (p: number) => "€" + p;
@@ -80,7 +85,18 @@ async function getStock(m: number) {
   if (!res.ok) throw Error("Unable to reach the ticket office.");
   return res.json() as Promise<{ sold: string[]; tickets: Order[] }>;
 }
-function Scene({ seat, blocks }: { seat: Seat; blocks: Blocks }) {
+function Scene({
+  seat,
+  blocks,
+  walking,
+  ready,
+}: {
+  seat: Seat;
+  blocks: Blocks;
+  walking: boolean;
+  ready: (controls: ViewControls | null) => void;
+}) {
+  const marker = useRef<HTMLDivElement>(null);
   const ref = useRef<HTMLCanvasElement>(null);
   const [mode, setMode] = useState("loading");
 
@@ -90,15 +106,27 @@ function Scene({ seat, blocks }: { seat: Seat; blocks: Blocks }) {
     import("../lib/view")
       .then(async ({ viewer }) => {
         if (ref.current && !controller.signal.aborted) {
-          await viewer(ref.current, seat, blocks, controller.signal);
-          if (!controller.signal.aborted) setMode("live");
+          const controls = await viewer(
+            ref.current,
+            seat,
+            blocks,
+            controller.signal,
+            marker.current,
+          );
+          if (!controller.signal.aborted && controls) {
+            setMode("live");
+            ready(controls);
+          }
         }
       })
       .catch(() => {
         if (!controller.signal.aborted) setMode("fallback");
       });
-    return () => controller.abort();
-  }, [seat, blocks]);
+    return () => {
+      controller.abort();
+      ready(null);
+    };
+  }, [seat, blocks, ready]);
   if (mode === "fallback")
     return (
       <div className="help">
@@ -109,24 +137,86 @@ function Scene({ seat, blocks }: { seat: Seat; blocks: Blocks }) {
     <>
       <canvas
         ref={ref}
-        tabIndex={0}
-        aria-label="View from seat. Drag or use arrow keys to look around."
+        tabIndex={walking ? -1 : 0}
+        aria-label={
+          walking
+            ? "Animated route from the gate to your seat"
+            : "View from seat. Drag or use arrow keys to look around."
+        }
         className={"live " + mode}
       />
-      <div className="help">
-        {mode === "loading" ? (
-          <>
-            <LoaderCircle className="spin" />
-            Loading seat view
-          </>
-        ) : (
-          <>
-            <Rotate3D />
-            Drag to look around
-          </>
-        )}
+      <div ref={marker} className="walkMarker" aria-hidden="true">
+        Seat {seat[1]}
       </div>
+      {!walking && (
+        <div className="help">
+          {mode === "loading" ? (
+            <>
+              <LoaderCircle className="spin" />
+              Loading seat view
+            </>
+          ) : (
+            <>
+              <Rotate3D />
+              Drag to look around
+            </>
+          )}
+        </div>
+      )}
     </>
+  );
+}
+function WalkPlayer({
+  state,
+  api,
+  block,
+  seat,
+}: {
+  state: WalkProgress;
+  api: ViewControls;
+  block: number;
+  seat: Seat;
+}) {
+  const { seconds, duration, paused, phase } = state;
+  return (
+    <div className="walkPlayer">
+      <div className="walkDestination glass">
+        <Navigation size={17} aria-hidden="true" />
+        Section {block} · Row {seat[0]} · Seat {seat[1]}
+      </div>
+      <footer className="walkBar glass">
+        <button
+          autoFocus
+          className="round glass"
+          aria-label={paused ? "Resume walkthrough" : "Pause walkthrough"}
+          onClick={api.toggle}
+        >
+          {paused ? <Play /> : <Pause />}
+        </button>
+        <div className="walkTimeline">
+          <div>
+            <strong aria-live="polite">{phase}</strong>
+            <small>{Math.ceil(duration - seconds)}s</small>
+          </div>
+          <input
+            aria-label="Walkthrough progress"
+            type="range"
+            min={0}
+            max={duration}
+            step="any"
+            value={seconds}
+            onChange={(e) => api.seek(e.currentTarget.valueAsNumber)}
+          />
+        </div>
+        <button
+          className="walkSkip"
+          onClick={api.finish}
+          aria-label="Skip to seat"
+        >
+          Skip <SkipForward size={16} />
+        </button>
+      </footer>
+    </div>
   );
 }
 function Pass({ order }: { order: Order }) {
@@ -198,6 +288,8 @@ export default function Page() {
     [selected, select] = useState<number[]>([]),
     [preview, look] = useState(0);
   const [adding, add] = useState(false);
+  const [controls, setControls] = useState<ViewControls | null>(null);
+  const [walk, setWalk] = useState<WalkProgress | null>(null);
   const stadiumView = useRef<Pose | null>(null);
   const [tickets, setTickets] = useState<Order[]>([]),
     [order, setOrder] = useState<Order | null>(null);
@@ -271,7 +363,8 @@ export default function Page() {
     };
   }, []);
   function back() {
-    if (wallet) showWallet(false);
+    if (walk && controls) controls.finish();
+    else if (wallet) showWallet(false);
     else if (adding) change(4);
     else change(stage === 4 ? 1 : 0);
   }
@@ -323,7 +416,7 @@ export default function Page() {
     }
   }
   return (
-    <main className={"step" + stage}>
+    <main className={"step" + stage + (walk ? " walking" : "")}>
       <div className="theater">
         {stage !== 4 && stage !== 1 && (
           <div
@@ -339,11 +432,13 @@ export default function Page() {
             key={block + "-" + code(chosen)}
             seat={chosen}
             blocks={blocks}
+            walking={!!walk}
+            ready={setControls}
           />
         )}
       </div>
       <div className="shade" />
-      {stage !== 1 && (
+      {stage !== 1 && !walk && (
         <header>
           <button
             className="brand"
@@ -485,7 +580,15 @@ export default function Page() {
               back={back}
             />
           )}
-          {stage === 4 && chosen && (
+          {stage === 4 && chosen && walk && controls && (
+            <WalkPlayer
+              state={walk}
+              api={controls}
+              block={block}
+              seat={chosen}
+            />
+          )}
+          {stage === 4 && chosen && !walk && (
             <>
               <footer className="pointDock glass">
                 <div className="pointIdentity">
@@ -504,6 +607,15 @@ export default function Page() {
                       Section {block} · €{cost(m, block)} per seat
                     </small>
                   </div>
+                  <button
+                    className="walkStart"
+                    title="Walk from the gate to this seat"
+                    disabled={busy || !controls}
+                    onClick={() => controls?.start(block, setWalk)}
+                  >
+                    <Navigation size={16} aria-hidden="true" />
+                    naviguate
+                  </button>
                 </div>
                 {selected.length > 1 && (
                   <div className="previewButtons">

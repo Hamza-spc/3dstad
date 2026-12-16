@@ -28,3 +28,11 @@ Drag to orbit, scroll or pinch to zoom, and drag to pan when zoomed in. Back fro
 The open bowl and facade in public/open.bin and public/exterior.bin come from the companion Blender stadium. The scene uses instancing, detailed shells up close and a reduced chair mesh at distance. lib/sections.ts traces the 88 sections along the actual rows and projects the outlines for hover and focus feedback. lib/stadium.ts frames the section in the current aspect ratio and uses perspective ray picking on its chairs with a small tolerance for touch. The POV camera is placed 1.19 m above the selected floor point. Add seat supports nearby seats in the same section. Starting a different section replaces the group on seat selection. Booking only takes place on confirmation.
 
 Run `node_modules/.bin/jiti tests/sections.ts` to check every section and seat projection, camera framing during transitions, and hit testing across desktop and mobile sizes. These checks do not modify reservations.
+
+## Gate-to-seat walkthrough
+
+Select a section and a chair, then press **naviguate** in the seat view. The walkthrough starts at a simulated gate, follows the aisle, turns into the row and highlights the chosen chair in turquoise. It ends in the draggable seat view. You can pause, scrub, resume, skip with Escape or the Skip button, and replay. For a group, the route follows the currently previewed seat. Playback does not hold a seat or change a reservation.
+
+The gate names and entry passages are illustrative. The routes are based on the geometry of this demo model and are unsuitable for live stadium directions. In lib/walk.ts the aisle calculation uses the tier heights, straight stand widths, split corner arcs and lower-tier tunnel gaps from the Blender scripts. The ending camera uses the same seat coordinates and eye height as the regular POV. lib/entrance.ts builds the portal and signs, using Three.js Helvetiker with its license in public/helvetiker-license.txt. lib/view.ts handles playback and instanced geometry.
+
+Run `node_modules/.bin/jiti tests/walk.ts` to verify start and finish poses, route phases and motion continuity for all 30,000 seats.

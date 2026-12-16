@@ -1,0 +1,175 @@
+import * as T from "three";
+import {
+  FontLoader,
+  type FontData,
+} from "three/examples/jsm/loaders/FontLoader.js";
+import helvetiker from "three/examples/fonts/helvetiker_bold.typeface.json";
+import type { Walk } from "./walk";
+import { levels } from "./model";
+
+const font = new FontLoader().parse(helvetiker as unknown as FontData);
+
+// Construct one vertex-colored mesh in the chosen aisle's coordinate system.
+// x runs to the visitor's right, y is forward, and the threshold is y = 0.
+export function entrance(route: Walk) {
+  const { right, out, gate, gateName, level } = route;
+  const positions: number[] = [],
+    colors: number[] = [];
+  const cube = new T.BoxGeometry().toNonIndexed();
+  const position = new T.Vector3();
+  const basis = new T.Matrix4()
+    .makeBasis(right, out.clone().negate(), new T.Vector3(0, 0, 1))
+    .setPosition(gate);
+  function append(shape: T.BufferGeometry, hex: number, transform: T.Matrix4) {
+    const p = shape.attributes.position,
+      indices = shape.index;
+    const matrix = new T.Matrix4().multiplyMatrices(basis, transform);
+    const c = [(hex >> 16) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255];
+    for (let i = 0; i < (indices?.count ?? p.count); i++) {
+      position
+        .fromBufferAttribute(p, indices ? indices.getX(i) : i)
+        .applyMatrix4(matrix);
+      positions.push(position.x, position.y, position.z);
+      colors.push(c[0], c[1], c[2]);
+    }
+  }
+  function box(
+    col: number,
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    d: number,
+    h: number,
+    angle = 0,
+  ) {
+    const m = new T.Matrix4()
+      .makeRotationZ(angle)
+      .scale(new T.Vector3(w, d, h))
+      .setPosition(x, y, z);
+    append(cube, col, m);
+  }
+  function text(
+    str: string,
+    y: number,
+    z: number,
+    width: number,
+    color: number,
+  ) {
+    const geo = new T.ShapeGeometry(font.generateShapes(str, 1), 4);
+    geo.computeBoundingBox();
+    const size = geo.boundingBox!.getSize(new T.Vector3());
+    geo.center();
+    const scale = width / size.x;
+    append(
+      geo,
+      color,
+      new T.Matrix4()
+        .makeRotationX(Math.PI / 2)
+        .scale(new T.Vector3(scale, scale, scale))
+        .setPosition(0, y, z),
+    );
+    geo.dispose();
+  }
+  const black = 0x111a2a,
+    steel = 0x465468,
+    white = 0xf3faff,
+    blue = 0x187eea,
+    cyan = 0x75efff;
+  box(0x41495b, 0, -11.65, -0.07, 18, 7.5, 0.16);
+  box(0x535e70, 0, -4, 0.005, 3.62, 8.35, 0.04);
+  box(black, 0, -4.05, 2.79, 3.7, 8.25, 0.16);
+  // Entry arch, illuminated lane markers and flanking scanners.
+  for (const side of [-1, 1]) {
+    box(0x1d293e, side * 5.34, -8.08, 2.4, 7.24, 0.36, 4.8);
+    for (let i = 0; i < 28; i++)
+      box(0x374760, side * (1.91 + i * 0.24), -8.3, 2.2, 0.044, 0.16, 4.4);
+    box(steel, side * 1.77, -8.21, 1.85, 0.36, 0.62, 3.7);
+    box(blue, side * 1.74, -8.54, 1.8, 0.26, 0.045, 3.6);
+    box(cyan, side * 1.59, -8.52, 1.4, 0.035, 0.08, 2.8);
+    box(black, side * 0.83, -8.66, 0.51, 0.44, 1.4, 1.02);
+    box(steel, side * 0.83, -8.66, 1, 0.45, 1.45, 0.14);
+    box(black, side * 0.83, -9.06, 1.11, 0.28, 0.39, 0.11);
+    box(0x51ffc1, side * 0.83, -9.37, 0.82, 0.25, 0.03, 0.055);
+    box(0x60fdd4, side * 0.83, -9.06, 1.173, 0.17, 0.22, 0.016);
+    box(blue, side * 0.57, -8.68, 0.53, 0.035, 1.29, 0.78);
+    box(cyan, side * 0.55, -8.68, 0.93, 0.04, 1.29, 0.021);
+    for (let i = 0; i < 4; i++)
+      box(0x768397, side * (0.64 + 1.3 * i), -11, 0.014, 0.012, 5.4, 0.006);
+    // Segmented wall panels, kick lights and handrails.
+    for (let i = 0; i < 8; i++) {
+      const y = -7.5 + i;
+      box(i % 2 ? 0x353f55 : 0x39465d, side * 1.75, y, 1.36, 0.13, 0.99, 2.71);
+      box(black, side * 1.66, y, 0.44, 0.12, 0.98, 0.88);
+      box(steel, side * 1.59, y, 1.17, 0.12, 0.065, 0.24);
+      box(blue, side * 1.67, y, 1.69, 0.06, 0.99, 0.29);
+      box(0x93b5dc, side * 1.66, y, 1.45, 0.035, 0.98, 0.018);
+      box(white, side * 1.57, y, 0.24, 0.06, 0.85, 0.035);
+      box(steel, side * 1.57, y + 0.5, 1.41, 0.15, 0.054, 2.78);
+    }
+    box(0xaab8ca, side * 1.45, -4, 0.99, 0.063, 8, 0.068);
+    box(cyan, side * 0.54, -4.05, 0.032, 0.038, 8.1, 0.012);
+    box(white, side * 1.27, -4, 2.68, 0.07, 8.05, 0.046);
+    for (let i = 0; i < 3; i++) {
+      box(0x293447, side * (2.4 + i * 1.45), -9.8, 0.64, 0.18, 0.18, 1.28);
+      box(cyan, side * (2.4 + i * 1.45), -9.8, 1.14, 0.19, 0.19, 0.08);
+    }
+  }
+  box(black, 0, -8.19, 3.73, 3.8, 0.58, 2.1);
+  box(0x162a4a, 0, -8.56, 3.14, 3.73, 0.08, 0.94);
+  box(cyan, 0, -8.61, 2.65, 3.73, 0.04, 0.032);
+  text("GATE " + gateName, -8.62, 3.14, 2.7, white);
+  text(levels[level].toUpperCase(), -8.535, 3.94, 1.9, cyan);
+  for (let i = 0; i < 8; i++) {
+    box(0x242e43, 0, -7.5 + i, 2.68, 3.14, 0.092, 0.084);
+    box(0x2b364e, 0, -7.5 + i, 0.028, 3.4, 0.016, 0.004);
+    if (i % 2 === 0) box(white, 0, -7.5 + i, 2.625, 1.37, 0.23, 0.052);
+  }
+  for (let i = 0; i < 6; i++) {
+    for (const side of [-1, 1])
+      box(
+        cyan,
+        side * 0.126,
+        -10.45 + i * 1.84,
+        0.044,
+        0.33,
+        0.06,
+        0.01,
+        -side * 0.58,
+      );
+  }
+  box(black, 0, -1.4, 2.46, 2.62, 0.13, 0.42);
+  text("SECTION " + route.block, -1.48, 2.45, 1.75, white);
+  cube.dispose();
+  const mesh = new T.BufferGeometry();
+  mesh.setAttribute("position", new T.Float32BufferAttribute(positions, 3));
+  mesh.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
+  mesh.computeVertexNormals();
+  return mesh;
+}
+
+// The Blender export has continuous rear walls. Omit the pieces intersecting
+// this temporary access tunnel, leaving the cached seat-view geometry intact.
+export function openGate(bowl: T.BufferGeometry, walk: Walk) {
+  const indices: number[] = [],
+    p = bowl.attributes.position;
+  const q = new T.Vector3();
+  for (let i = 0; i < p.count; i += 3) {
+    let outside = 63;
+    for (let j = 0; j < 3 && outside; j++) {
+      q.fromBufferAttribute(p, i + j).sub(walk.gate);
+      const x = q.dot(walk.right),
+        d = q.dot(walk.out);
+      outside &=
+        (x < -2.4 ? 1 : x > 2.4 ? 2 : 0) |
+        (d < -0.08 ? 4 : d > 15 ? 8 : 0) |
+        (q.z < 0.01 ? 16 : q.z > 3.45 ? 32 : 0);
+    }
+    if (outside) indices.push(i, i + 1, i + 2);
+  }
+  // Independent buffers allow the portal to be disposed without deleting
+  // the GPU attributes still used by the seated view.
+  const g = bowl.clone();
+  g.setIndex(indices);
+  return g;
+}

@@ -1,3 +1,5 @@
+import { createWalk, seatEye, type Walk } from "./walk";
+import { entrance, openGate } from "./entrance";
 import { software } from "./software";
 import * as T from "three";
 import type { Blocks, Seat } from "./model";
@@ -33,12 +35,25 @@ export function preload() {
   });
   return pending;
 }
+export type WalkProgress = {
+  seconds: number;
+  duration: number;
+  phase: string;
+  paused: boolean;
+};
+export type ViewControls = {
+  start: (block: number, report: (state: WalkProgress | null) => void) => void;
+  toggle: () => void;
+  seek: (seconds: number) => void;
+  finish: () => void;
+};
 export async function viewer(
   canvas: HTMLCanvasElement,
   seat: Seat,
   blocks: Blocks,
   abort: AbortSignal,
-) {
+  marker?: HTMLElement | null,
+): Promise<ViewControls | undefined> {
   const [bowl, chair] = await preload();
   if (abort.aborted) return;
   const context = canvas.getContext("webgl2", {
@@ -56,7 +71,7 @@ export async function viewer(
   renderer.setPixelRatio(Math.min(1.55, devicePixelRatio));
   const scene = new T.Scene();
   scene.background = new T.Color(0x080d1b);
-  const eye = new T.Vector3(seat[2], seat[3], seat[4] + 1.19);
+  const eye = seatEye(seat);
   const camera = new T.PerspectiveCamera(55, 1, 0.08, 450);
   camera.up.set(0, 0, 1);
   camera.position.copy(eye);
@@ -95,53 +110,217 @@ export async function viewer(
  gl_FragColor=vec4(c,1.);
  }`,
   });
-  scene.add(new T.Mesh(bowl, shade));
-  const near: Seat[] = [],
-    far: Seat[] = [];
-  for (const q of Object.values(blocks).flat()) {
-    if (Math.hypot(q[2] - seat[2], q[3] - seat[3]) < 0.1) continue;
-    (Math.hypot(q[2] - seat[2], q[3] - seat[3]) < 13 ? near : far).push(q);
-  }
+  const stands = new T.Mesh(bowl, shade);
+  scene.add(stands);
+  const seats = Object.values(blocks)
+    .flat()
+    .filter((q) => Math.hypot(q[2] - seat[2], q[3] - seat[3]) > 0.1);
   const proxy = new T.BoxGeometry(0.435, 0.24, 0.55).translate(0, 0.05, 0.62);
   const colors = new Float32Array(proxy.attributes.position.count * 3);
   for (let i = 0; i < colors.length; i += 3) colors.set([0.16, 0.36, 0.72], i);
   proxy.setAttribute("color", new T.BufferAttribute(colors, 3));
-  function add(geo: T.BufferGeometry, points: Seat[]) {
-    const mesh = new T.InstancedMesh(geo, shade, points.length);
-    points.forEach((q, i) =>
-      mesh.setMatrixAt(
-        i,
-        new T.Matrix4().makeRotationZ(q[5]).setPosition(q[2], q[3], q[4]),
-      ),
-    );
+  function add(geo: T.BufferGeometry, capacity: number) {
+    const mesh = new T.InstancedMesh(geo, shade, capacity);
+    mesh.frustumCulled = false;
     scene.add(mesh);
+    return mesh;
   }
-  add(chair, near);
-  add(proxy, far);
-  let yaw = Math.atan2(-eye.x, -eye.y),
-    tilt = -Math.atan2(eye.z, Math.hypot(eye.x, eye.y)),
+  // Follow the moving eye with the detailed chair meshes. Use precomputed
+  // transforms to avoid rebuilding the entire stadium on each frame.
+  const full = add(chair, seats.length),
+    distant = add(proxy, seats.length);
+  const transforms = new Float32Array(seats.length * 16);
+  const matrix = new T.Matrix4();
+  for (const [i, q] of seats.entries()) {
+    matrix
+      .makeRotationZ(q[5])
+      .setPosition(q[2], q[3], q[4])
+      .toArray(transforms, i * 16);
+  }
+  const detailCenter = new T.Vector3(Infinity, Infinity, Infinity);
+  let previousRadius = 0;
+  function updateDetail(at: T.Vector3, radius: number) {
+    if (radius === previousRadius && at.distanceToSquared(detailCenter) < 1.4)
+      return;
+    detailCenter.copy(at);
+    previousRadius = radius;
+    full.count = distant.count = 0;
+    for (let i = 0; i < seats.length; i++) {
+      const q = seats[i];
+      const dx = q[2] - at.x,
+        dy = q[3] - at.y;
+      const batch = dx * dx + dy * dy < radius * radius ? full : distant;
+      const offset = batch.count++ * 16;
+      const dest = batch.instanceMatrix.array;
+      for (let k = 0; k < 16; k++) dest[offset + k] = transforms[i * 16 + k];
+    }
+    full.instanceMatrix.needsUpdate = distant.instanceMatrix.needsUpdate = true;
+  }
+  const centeredYaw = Math.atan2(-eye.x, -eye.y),
+    centeredTilt = -Math.atan2(eye.z, Math.hypot(eye.x, eye.y));
+  let yaw = centeredYaw,
+    tilt = centeredTilt,
     pointer = false,
     ox = 0,
     oy = 0;
-  const draw = () => {
+  let raf = 0,
+    tick = 0,
+    seconds = 0,
+    last = 0,
+    paused = false,
+    reported = -1;
+  let path: Walk | undefined;
+  let report: (state: WalkProgress | null) => void;
+  let extras:
+    | {
+        portal: T.Mesh;
+        cut: T.BufferGeometry;
+        seat: T.InstancedMesh<T.BufferGeometry>;
+      }
+    | undefined;
+  const projected = new T.Vector3();
+  function draw() {
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
     if (!w || !h) return;
     camera.aspect = w / h;
-    camera.updateProjectionMatrix();
-    camera.lookAt(
-      eye.x + Math.sin(yaw),
-      eye.y + Math.cos(yaw),
-      eye.z + Math.tan(tilt),
-    );
+    if (path && extras) {
+      const frame = path.at(seconds);
+      camera.position.copy(frame.position);
+      camera.fov = T.MathUtils.lerp(w < h ? 87 : 70, 55, frame.settle);
+      camera.lookAt(
+        frame.position.x + Math.cos(frame.heading),
+        frame.position.y + Math.sin(frame.heading),
+        frame.position.z + Math.tan(frame.pitch),
+      );
+      camera.updateProjectionMatrix();
+      camera.updateMatrixWorld();
+      extras.seat.visible = frame.settle < 0.3;
+      if (marker) {
+        projected.copy(path.target);
+        projected.z += 1.03;
+        projected.project(camera);
+        const inView =
+          seconds > path.gateTime - 1 &&
+          seconds < path.chairTime - 0.22 &&
+          Math.abs(projected.x) < 0.8 &&
+          Math.abs(projected.y) < 0.72 &&
+          Math.abs(projected.z) < 1;
+        marker.style.display = inView ? "block" : "none";
+        if (inView) {
+          marker.style.left = (projected.x + 1) * 50 + "%";
+          marker.style.top = (1 - projected.y) * 50 + "%";
+        }
+      }
+      if (Math.abs(seconds - reported) > 0.075) {
+        reported = seconds;
+        report({
+          seconds,
+          duration: path.duration,
+          phase: frame.phase,
+          paused,
+        });
+      }
+    } else {
+      camera.position.copy(eye);
+      camera.fov = 55;
+      camera.updateProjectionMatrix();
+      camera.lookAt(
+        eye.x + Math.sin(yaw),
+        eye.y + Math.cos(yaw),
+        eye.z + Math.tan(tilt),
+      );
+    }
+    updateDetail(camera.position, path && !context ? 7.5 : 13);
     renderer.render(scene, camera);
-  };
-  const resize = new ResizeObserver(() => {
-    renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
+  }
+  function size() {
+    const w = canvas.clientWidth,
+      h = canvas.clientHeight;
+    if (!w || !h) return;
+    const factor = path && !context ? Math.min(1, 670 / w, 710 / h) : 1;
+    renderer.setSize(Math.round(w * factor), Math.round(h * factor), false);
     draw();
-  });
+  }
+  function clearWalk() {
+    cancelAnimationFrame(tick);
+    tick = 0;
+    path = undefined;
+    previousRadius = 0;
+    if (marker) marker.style.display = "none";
+    if (!extras) return;
+    stands.geometry = bowl;
+    scene.remove(extras.portal, extras.seat);
+    extras.portal.geometry.dispose();
+    extras.cut.dispose();
+    extras.seat.geometry.dispose();
+    extras.seat.dispose();
+    extras = undefined;
+  }
+  function finish() {
+    if (!path) return;
+    clearWalk();
+    yaw = centeredYaw;
+    tilt = centeredTilt;
+    size();
+    report(null);
+  }
+  function animate(now: number) {
+    if (!path || paused || abort.aborted) return;
+    seconds += Math.max(0, Math.min((now - last) / 1000, 0.25));
+    last = now;
+    if (seconds >= path.duration) {
+      finish();
+      return;
+    }
+    draw();
+    tick = requestAnimationFrame(animate);
+  }
+  function start(block: number, notify: (state: WalkProgress | null) => void) {
+    if (path || abort.aborted) return;
+    pointer = false;
+    const route = createWalk(block, seat);
+    const portal = new T.Mesh(entrance(route), shade);
+    const cut = openGate(bowl, route);
+    const selected = chair.clone();
+    const color = selected.attributes.color;
+    for (let i = 0; i < color.count; i++) color.setXYZ(i, 0.11, 0.98, 1);
+    extras = { portal, cut, seat: add(selected, 1) };
+    extras.seat.setMatrixAt(
+      0,
+      matrix.makeRotationZ(seat[5]).setPosition(seat[2], seat[3], seat[4]),
+    );
+    stands.geometry = cut;
+    scene.add(portal);
+    path = route;
+    report = notify;
+    seconds = 0;
+    paused = false;
+    reported = -1;
+    size();
+    last = performance.now();
+    tick = requestAnimationFrame(animate);
+  }
+  function toggle() {
+    if (!path) return;
+    paused = !paused;
+    cancelAnimationFrame(tick);
+    reported = -1;
+    draw();
+    if (!paused) {
+      last = performance.now();
+      tick = requestAnimationFrame(animate);
+    }
+  }
+  function seek(time: number) {
+    if (!path) return;
+    seconds = T.MathUtils.clamp(time, 0, path.duration);
+    last = performance.now();
+    reported = -1;
+    draw();
+  }
+  const resize = new ResizeObserver(size);
   resize.observe(canvas);
-  let raf = 0;
   const schedule = () => {
     if (!raf)
       raf = requestAnimationFrame(() => {
@@ -150,6 +329,7 @@ export async function viewer(
       });
   };
   canvas.onpointerdown = (e) => {
+    if (path) return;
     pointer = true;
     ox = e.clientX;
     oy = e.clientY;
@@ -167,6 +347,7 @@ export async function viewer(
     pointer = false;
   };
   canvas.onkeydown = (e) => {
+    if (path) return;
     if (e.key.startsWith("Arrow")) {
       e.preventDefault();
       yaw += e.key === "ArrowLeft" ? -0.15 : e.key === "ArrowRight" ? 0.15 : 0;
@@ -178,10 +359,16 @@ export async function viewer(
       draw();
     }
   };
-  renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
-  draw();
+  size();
   abort.addEventListener("abort", () => {
     cancelAnimationFrame(raf);
+    clearWalk();
+    canvas.onpointerdown =
+      canvas.onpointermove =
+      canvas.onpointerup =
+      canvas.onpointercancel =
+      canvas.onkeydown =
+        null;
     resize.disconnect();
     [bowl, proxy, chair].forEach((g) => g.dispose());
     shade.dispose();
@@ -190,4 +377,5 @@ export async function viewer(
     });
     renderer.dispose();
   });
+  return { start, toggle, seek, finish };
 }
