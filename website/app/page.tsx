@@ -1105,6 +1105,8 @@ export default function Page() {
             panel={panel}
             token={token}
             user={user}
+            googleClientId={session?.googleClientId}
+            googleLinked={session?.googleLinked}
             matches={matches}
             orders={tickets}
             hold={hold}

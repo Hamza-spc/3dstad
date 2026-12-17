@@ -18,6 +18,7 @@ import {
   type Rule,
 } from "../lib/office";
 import { rows, type Order } from "../lib/model";
+import GoogleButton from "./google";
 import "./office.css";
 
 export type Panel =
@@ -33,6 +34,8 @@ export type Panel =
   | "checkout";
 type Props = {
   user?: User;
+  googleClientId?: string;
+  googleLinked?: boolean;
   panel: Panel;
   token: string;
   hold?: Hold;
@@ -235,6 +238,21 @@ export default function Office(props: Props) {
       );
     });
   }
+  const google = props.googleClientId && (
+    <GoogleButton
+      clientId={props.googleClientId}
+      link={p === "profile"}
+      submit={(credential) =>
+        run(async () => {
+          const link = p === "profile";
+          await api("auth/google", { credential, link });
+          await sync();
+          if (link) tell("Google connected. You can sign in either way.");
+          else close();
+        })
+      }
+    />
+  );
   const wide = ["support", "admin", "staff"].includes(p);
   return (
     <dialog
@@ -308,6 +326,11 @@ export default function Office(props: Props) {
             <>
               <div className="officeBox">
                 <strong>{u.email}</strong>
+                {props.googleLinked && (
+                  <span className="timer">
+                    <CheckCircle2 size={16} /> Google connected
+                  </span>
+                )}
                 {u.verified ? (
                   <span className="timer">
                     <CheckCircle2 size={16} /> Verified
@@ -331,6 +354,7 @@ export default function Office(props: Props) {
                   </>
                 )}
               </div>
+              {u.verified && !props.googleLinked && google}
               <form onSubmit={submit(auth)}>
                 <Field label="Display name" name="name" value={u.name} />
                 <button>Save profile</button>
@@ -366,6 +390,7 @@ export default function Office(props: Props) {
             <Admin {...{ matches, run, sync, user: u }} />
           ) : (
             <>
+              {(p === "login" || p === "signup") && google}
               {!(notice && (p === "reset" || p === "verify")) && (
                 <form onSubmit={submit(auth)}>
                   {p === "signup" && (

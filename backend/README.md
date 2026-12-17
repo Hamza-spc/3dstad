@@ -12,6 +12,15 @@ bash backend/start.sh
 
 Open [Tifo](http://127.0.0.1:8080). The script creates a private local database under `backend/.data/pg` on 127.0.0.1 port 55432, installs missing web dependencies, builds the UI and launches the JAR. Use the same address when returning from an email link. The script saves generated local credentials in `backend/.data/local.env`. Keep this directory private. Restart with the same command. Ctrl+C stops Java. To stop the local database separately, run `pg_ctl -D backend/.data/pg stop`.
 
+### Google sign-in
+
+1. In the [Google Auth Platform](https://console.cloud.google.com/auth/clients), choose your project and finish the app branding and audience setup. Choose **External** to support personal accounts. If testing access is restricted, add the appropriate test users.
+2. Create an OAuth client of type **Web application**. Register `http://localhost`, `http://localhost:8080` and `http://127.0.0.1:8080` as authorized JavaScript origins. Register the exact HTTPS website origin when hosting. This flow uses the [Google Identity Services popup](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid) with a JavaScript callback. Leave redirect URIs blank.
+3. Add `export GOOGLE_CLIENT_ID='your-web-client-id.apps.googleusercontent.com'` with the actual public client ID to the ignored `backend/.data/local.env` after the initial local setup. Restart the server with `bash backend/start.sh`. Keep the client secret out of this app. When the ID is absent, Tifo skips the Google SDK and keeps the email forms available.
+4. Open **Sign in → Continue with Google**. A new Gmail or Google Workspace user gets a verified customer account. Returning users see the same wallet. For an existing Tifo email or a Google account using another email provider, sign in with a verified Tifo account first. Open the profile, select **Continue with Google** and choose the matching email. Sign out and sign back in with Google to confirm the wallet is unchanged. Use **Forgot password** to set a password for a Google-only account.
+
+The server [verifies the Google ID token](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token) against Google's signing keys, the configured client ID, issuer, time bounds and a one-use browser challenge. The database links the stable Google subject to the existing user ID. Tifo never saves Google tokens or requests Gmail or Drive permissions. Staff roles stay in the Tifo database.
+
 ### Try the three roles
 
 1. Choose **Sign in → Create account**. Use a password with at least 12 characters. Open the newest text file for that email address in `backend/.data/mail/` and follow the verification link. Choose **Verify email**. The local mail folder also receives reset links, booking receipts and support updates.
@@ -23,7 +32,7 @@ Open [Tifo](http://127.0.0.1:8080). The script creates a private local database 
 
 ## Verification
 
-After a local build, run `bash backend/verify.sh`. It creates a disposable database, starts the packaged service on port 18080, exercises the API, then stops that instance and drops only that temporary database. The script exercises verification, invalid links, password recovery, session revocation, access restrictions, venue and fixture edits, closing sales, hold expiry, simultaneous buyers, booking privacy, support replies, partial cancellation and sales reports. Test email previews and logs are under `backend/.data/qa.*`.
+After a local build, run `bash backend/verify.sh`. It creates a disposable database, runs Google login and linking tests using ephemeral RSA keys, starts the packaged service on port 18080, exercises the API, then stops that instance and drops only that temporary database. The script exercises verification, invalid links, password recovery, session revocation, access restrictions, venue and fixture edits, closing sales, hold expiry, simultaneous buyers, booking privacy, support replies, partial cancellation and sales reports. Test email previews and logs are under `backend/.data/qa.*`. A live popup test requires a registered web client and access to a Google account.
 
 ## Deployment
 
@@ -33,6 +42,7 @@ The repository root Dockerfile builds the frontend and the Java 21 JAR. For a Ja
 | --- | --- |
 | JDBC_URL, DB_USER, DB_PASSWORD | PostgreSQL JDBC connection, username and password. Use the provider's TLS settings. |
 | APP_ORIGIN | Exact HTTPS frontend origin, without a trailing slash. Used for mail links, secure cookies and Stripe returns. |
+| GOOGLE_CLIENT_ID | Optional public OAuth web client ID for the website origin. Enables Google sign-in and account linking on the Spring edition. |
 | ADMIN_EMAIL, ADMIN_PASSWORD | Bootstrap a verified admin only if no administrator exists. Use unique credentials and remove both settings after provisioning. |
 | SMTP_HOST, SMTP_PORT, SMTP_USERNAME, SMTP_PASSWORD, MAIL_FROM | SMTP submission with STARTTLS. Default port 587. Local loopback previews write mail to disk if SMTP_HOST is empty. |
 | STRIPE_TEST_KEY | Optional Stripe sandbox secret. Only sk_test_ credentials are accepted. Omit to use simulated confirmations. |

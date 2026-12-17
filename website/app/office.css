@@ -272,3 +272,28 @@ body:has(.office[open]) {
   font-size: 0.8rem;
   font-weight: 600;
 }
+
+.googleButton {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+}
+.googleButton:empty {
+  height: 0;
+  margin-bottom: -14px;
+}
+.emailDivider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #b2c2dc;
+  font-size: 0.84rem;
+}
+.emailDivider::before,
+.emailDivider::after {
+  content: "";
+  height: 1px;
+  background: var(--line);
+  flex: 1;
+}

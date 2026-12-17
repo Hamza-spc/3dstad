@@ -6,7 +6,13 @@ export type User = {
   role: "ADMIN" | "SUPPORT" | "CUSTOMER";
   verified: boolean;
 };
-export type Session = { spring: boolean; user?: User; csrf?: string };
+export type Session = {
+  spring: boolean;
+  user?: User;
+  csrf?: string;
+  googleClientId?: string;
+  googleLinked?: boolean;
+};
 export type Fixture = {
   id: number;
   home: string;

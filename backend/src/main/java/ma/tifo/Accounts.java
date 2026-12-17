@@ -23,12 +23,14 @@ class Accounts {
   private final JdbcTemplate db;
   private final PasswordEncoder encoder;
   private final Outbox mail;
+  private final GoogleIdentity google;
   private final String dummy;
 
-  Accounts(JdbcTemplate db, PasswordEncoder encoder, Outbox mail) {
+  Accounts(JdbcTemplate db, PasswordEncoder encoder, Outbox mail, GoogleIdentity google) {
     this.db = db;
     this.encoder = encoder;
     this.mail = mail;
+    this.google = google;
     dummy = encoder.encode(secret());
   }
 
@@ -67,6 +69,14 @@ class Accounts {
     result.put("csrf", csrf.getToken());
     result.put("user", user);
     result.put("spring", true);
+    if (!google.clientId().isEmpty()) {
+      result.put("googleClientId", google.clientId());
+      if (user != null)
+        result.put(
+            "googleLinked",
+            db.queryForObject(
+                "select google_sub is not null from users where id=?", Boolean.class, user.id()));
+    }
     return result;
   }
 
@@ -142,24 +152,120 @@ insert into attempts(bucket,n) values(?,1) on conflict(bucket) do update set n=a
     throttle("login" + c.email, 12);
     var rows = db.queryForList("select id,password,enabled from users where email=?", c.email);
     var row = rows.isEmpty() ? Map.of() : rows.getFirst();
-    boolean ok = encoder.matches(c.password, rows.isEmpty() ? dummy : (String) row.get("password"));
+    String password = (String) row.get("password");
+    boolean ok = encoder.matches(c.password, password == null ? dummy : password);
     check(
-        ok && Boolean.TRUE.equals(row.get("enabled")),
+        ok && password != null && Boolean.TRUE.equals(row.get("enabled")),
         401,
         "Email or password is incorrect, or this account is disabled.");
+    startSession((UUID) row.get("id"), password, null, req, response);
+  }
+
+  private void startSession(
+      UUID owner,
+      String password,
+      String subject,
+      HttpServletRequest req,
+      HttpServletResponse response) {
     String token = secret();
     db.update("delete from sessions where digest=?", session(req));
     check(
         db.update(
                 "insert into sessions select ?,id,now()+interval '7 days' from users where id=? and"
-                    + " password=? and enabled",
+                    + " (password=? or google_sub=?) and enabled",
                 digest(token),
-                row.get("id"),
-                row.get("password"))
+                owner,
+                password,
+                subject)
             == 1,
         401,
         "Sign in again.");
     cookie(response, token);
+  }
+
+  record GoogleLogin(@NotBlank @Size(max = 8192) String credential, boolean link) {}
+
+  private String browser(String csrfCookie, HttpServletRequest req) {
+    return digest(csrfCookie + ":" + session(req));
+  }
+
+  @PostMapping("/auth/google/challenge")
+  Map<String, String> googleChallenge(
+      @CookieValue("TIFO-CSRF") String csrfCookie, HttpServletRequest req) {
+    check(!google.clientId().isEmpty(), 503, "Google sign-in is unavailable.");
+    String browser = browser(csrfCookie, req);
+    throttle("google:" + browser, 40);
+    String nonce = secret();
+    db.update(
+        "insert into google_challenges values(?,?,now()+interval '15 minutes')",
+        digest(nonce),
+        browser);
+    return Map.of("nonce", nonce);
+  }
+
+  @PostMapping("/auth/google")
+  @Transactional
+  void googleLogin(
+      @Valid @RequestBody GoogleLogin login,
+      @AuthenticationPrincipal User user,
+      @CookieValue("TIFO-CSRF") String csrfCookie,
+      HttpServletRequest req,
+      HttpServletResponse response) {
+    check(login.link == (user != null), 409, "Your session changed. Refresh and try again.");
+    var identity = google.verify(login.credential);
+    check(
+        db.update(
+                "delete from google_challenges where digest=? and browser=? and expires>now()",
+                digest(identity.nonce()),
+                browser(csrfCookie, req))
+            == 1,
+        401,
+        "Google sign-in expired. Please try again.");
+    UUID owner;
+    if (login.link) {
+      check(
+          user.verified() && user.email().equals(identity.email()),
+          403,
+          "Use the Google account matching your verified Tifo email.");
+      check(
+          db.update(
+                  "update users set google_sub=? where id=? and enabled and google_sub is null",
+                  identity.subject(),
+                  user.id())
+              == 1,
+          409,
+          "Google could not be linked to this account.");
+      owner = user.id();
+      mail.notifyUser(
+          owner,
+          "Google connected to Tifo",
+          "You can now sign in with Google. If this wasn't you, contact support.");
+    } else {
+      var ids =
+          db.queryForList(
+              "select id from users where google_sub=?", UUID.class, identity.subject());
+      if (ids.isEmpty()) {
+        // For third-party addresses Google may have verified ownership only at signup.
+        check(
+            identity.authoritative(),
+            409,
+            "Verify this email with Tifo first, then connect Google in your profile.");
+        ids =
+            db.queryForList(
+                "insert into users(email,name,verified,google_sub) values(?,?,true,?) on conflict"
+                    + " do nothing returning id",
+                UUID.class,
+                identity.email(),
+                identity.name(),
+                identity.subject());
+        check(
+            !ids.isEmpty(),
+            409,
+            "Sign in with your password first, then connect Google in your profile.");
+      }
+      owner = ids.getFirst();
+    }
+    startSession(owner, null, identity.subject(), req, response);
   }
 
   @PostMapping("/auth/logout")
@@ -212,6 +318,7 @@ insert into attempts(bucket,n) values(?,1) on conflict(bucket) do update set n=a
 
   @Scheduled(fixedDelay = 3600000)
   void cleanup() {
+    db.update("delete from google_challenges where expires<=now()");
     db.update("delete from tokens where expires<=now()");
     db.update("delete from sessions where expires<=now()");
     db.update(
