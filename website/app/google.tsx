@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage } from "./language";
 
 import { useEffect, useRef, useState } from "react";
 import { api } from "../lib/office";
@@ -52,6 +53,8 @@ export default function GoogleButton({
   link: boolean;
   submit: (credential: string) => Promise<void>;
 }) {
+  const { tr, lang } = useLanguage();
+
   const target = useRef<HTMLDivElement>(null);
   const handler = useRef(submit);
   useEffect(() => {
@@ -88,6 +91,7 @@ export default function GoogleButton({
         shape: "pill",
         theme: "outline",
         text: "continue_with",
+        locale: lang,
         width: Math.min(400, Math.max(200, el.clientWidth)),
       });
       setState("ready");
@@ -99,25 +103,27 @@ export default function GoogleButton({
       active = false;
       el.replaceChildren();
     };
-  }, [clientId, attempt]);
+  }, [clientId, attempt, lang]);
 
   return (
     <>
       {link && (
-        <small>Connect Google using the same email to sign in next time.</small>
+        <small>
+          {tr("Connect Google using the same email to sign in next time.")}
+        </small>
       )}
       <div
         className="googleButton"
         ref={target}
         aria-busy={state === "loading"}
       ></div>
-      {state === "loading" && <small>Loading Google sign-in…</small>}
+      {state === "loading" && <small>{tr("Loading Google sign-in…")}</small>}
       {state === "failed" && (
         <button type="button" onClick={() => retry((i) => i + 1)}>
-          Retry Google sign-in
+          {tr("Retry Google sign-in")}
         </button>
       )}
-      {!link && <span className="emailDivider">or use email</span>}
+      {!link && <span className="emailDivider">{tr("or use email")}</span>}
     </>
   );
 }

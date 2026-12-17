@@ -18,7 +18,10 @@ class Operations {
   final Outbox mail;
   final Payments payments;
 
-  Operations(JdbcTemplate db, Outbox mail, Payments payments) {
+  final Live live;
+
+  Operations(JdbcTemplate db, Outbox mail, Payments payments, Live live) {
+    this.live = live;
     this.db = db;
     this.mail = mail;
     this.payments = payments;
@@ -61,8 +64,8 @@ where ? or c.owner=? order by c.updated desc
     if (request.booking != null)
       check(
           db.queryForObject(
-              "select exists(select from bookings where id=? and owner=? and confirmed is not"
-                  + " null)",
+              "select exists(select from bookings b join tickets t on t.booking=b.id where b.id=?"
+                  + " and coalesce(t.holder,b.owner)=? and b.confirmed is not null and t.active)",
               Boolean.class,
               request.booking,
               u.id()),
@@ -77,10 +80,16 @@ where ? or c.owner=? order by c.updated desc
             request.subject.strip());
     db.update(
         "insert into messages(thread,author,body) values(?,?,?)", id, u.id(), request.body.strip());
+    live.notice(u.id(), "supportOpened");
+    for (var staff :
+        db.queryForList(
+            "select id from users where role in ('ADMIN','SUPPORT') and enabled and id<>?",
+            UUID.class,
+            u.id())) live.notice(staff, "supportNew");
     mail.notifyUser(
         u.id(),
         "Support request received",
-        "Your message is in the Tifo support inbox. Reference " + id);
+        "Your message is in the WC 2030 MOROCCO support inbox. Reference " + id);
     return Map.of("id", id);
   }
 
@@ -111,22 +120,25 @@ where ? or c.owner=? order by c.updated desc
         u.staff() ? u.id() : c.get("agent"),
         id);
     if (u.staff()) {
+      live.notice((UUID) c.get("owner"), "supportReply");
       audit(u, "Support reply", id + " · " + status);
       mail.notifyUser(
           (UUID) c.get("owner"),
-          "Tifo support replied",
+          "WC 2030 MOROCCO support replied",
           "Open Support to read the reply to " + c.get("subject"));
-    } else if (c.get("agent") != null)
+    } else if (c.get("agent") != null) {
+      live.notice((UUID) c.get("agent"), "supportNew");
       mail.notifyUser((UUID) c.get("agent"), "New customer reply", "Open support request " + id);
+    }
   }
 
   @GetMapping("/staff/bookings")
   Object bookings(@RequestParam(defaultValue = "") String q) {
     return db.queryForList(
         """
-select b.id,b.fixture,b.block,b.price,b.created,b.status,b.owner,u.name,u.email,t.seat,t.active,t.refund_state,
+select b.id,b.fixture,b.block,b.price,b.created,b.status,b.owner,u.name,u.email,t.seat,t.active,t.refund_state,t.admitted,
  f.kickoff-make_interval(hours=>f.cancel_hours)>now() as cancellable
-from bookings b join tickets t on t.booking=b.id join users u on u.id=b.owner join fixtures f on f.id=b.fixture
+from bookings b join tickets t on t.booking=b.id join users u on u.id=coalesce(t.holder,b.owner) join fixtures f on f.id=b.fixture
 where b.confirmed is not null and (?='' or b.id::text ilike ? or u.email ilike ?)
 order by b.created desc,t.seat limit 150
 """,
@@ -143,16 +155,17 @@ order by b.created desc,t.seat limit 150
     var b =
         db.queryForMap(
             """
-            select b.*,t.active,f.kickoff-make_interval(hours=>f.cancel_hours)>now() as allowed
-            from bookings b join tickets t on t.booking=b.id join fixtures f on f.id=b.fixture
-            where b.id=? and t.seat=? for update of b,t
-            """,
+select b.*,t.active,t.admitted,t.holder,f.kickoff-make_interval(hours=>f.cancel_hours)>now() as allowed
+from bookings b join tickets t on t.booking=b.id join fixtures f on f.id=b.fixture
+where b.id=? and t.seat=? for update of b,t
+""",
             req.booking,
             req.seat);
     check(
         (boolean) b.get("active") && "CONFIRMED".equals(b.get("status")),
         409,
         "Ticket is not active.");
+    check(b.get("admitted") == null, 409, "This ticket has already been used.");
     check((boolean) b.get("allowed"), 409, "The cancellation deadline has passed.");
     String refund = null, state = "demo";
     if (b.get("intent") != null) {
@@ -173,10 +186,22 @@ order by b.created desc,t.seat limit 150
             + " booking=? and active)",
         req.booking,
         req.booking);
+    live.stock(b.get("fixture"));
+    live.notice((UUID) b.get("owner"), "cancelled", b.get("fixture"), b.get("block"), req.seat);
+    if (b.get("holder") != null && !b.get("holder").equals(b.get("owner")))
+      live.notice((UUID) b.get("holder"), "cancelled", b.get("fixture"), b.get("block"), req.seat);
+    for (var recipient :
+        db.queryForList(
+            "update transfers set status='CANCELLED',resolved=now() where booking=? and seat=? and"
+                + " status='PENDING' returning recipient",
+            UUID.class,
+            req.booking,
+            req.seat))
+      live.notice(recipient, "revoked", b.get("fixture"), b.get("block"), req.seat);
     audit(u, "Ticket cancelled", req.booking + " · " + req.seat + " · " + req.reason);
     mail.notifyUser(
         (UUID) b.get("owner"),
-        "Tifo ticket cancelled",
+        "WC 2030 MOROCCO ticket cancelled",
         "Booking "
             + req.booking
             + ", row "
@@ -200,13 +225,18 @@ order by b.created desc,t.seat limit 150
         "reports",
         db.queryForList(
             """
-            select f.id,count(distinct b.id) as orders,count(t.seat) filter(where active) as sold,
-              count(t.seat) filter(where not active) as cancelled,
-              coalesce(sum(b.price) filter(where active),0) as revenue,
-              coalesce(sum(b.price) filter(where not active),0) as refunds
-            from fixtures f left join bookings b on b.fixture=f.id and b.confirmed is not null
-            left join tickets t on t.booking=b.id group by f.id order by f.id
-            """),
+select f.id,
+  (select count(*) from tickets h join bookings z on h.booking=z.id where z.status='HOLD' and h.fixture=f.id and h.active) as held,
+  (select count(*) from seats s left join overrides r on r.venue=f.venue and r.block=s.block and r.seat=0
+    left join overrides o on o.venue=f.venue and o.block=s.block and o.seat=s.seat
+    where coalesce(r.available,true) and coalesce(o.available,s.available)) as capacity,
+  count(t.admitted) as admitted, count(distinct b.id) as orders,count(t.seat) filter(where active) as sold,
+  count(t.seat) filter(where not active) as cancelled,
+  coalesce(sum(b.price) filter(where active),0) as revenue,
+  coalesce(sum(b.price) filter(where not active),0) as refunds
+from fixtures f left join bookings b on b.fixture=f.id and b.confirmed is not null
+left join tickets t on t.booking=b.id group by f.id order by f.id
+"""),
         "sections",
         db.queryForList(
             "select block,count(*) as capacity from seats group by block order by block"),
@@ -215,6 +245,10 @@ order by b.created desc,t.seat limit 150
         "users",
         db.queryForList(
             "select id,name,email,role,verified,enabled from users order by created desc"),
+        "openCases",
+        db.queryForObject("select count(*) from cases where status<>'RESOLVED'", Integer.class),
+        "pendingTransfers",
+        db.queryForObject("select count(*) from transfers where status='PENDING'", Integer.class),
         "unsent",
         db.queryForObject("select count(*) from mail where attempts>0", Integer.class));
   }
@@ -264,6 +298,7 @@ order by b.created desc,t.seat limit 150
               == 1,
           404,
           "Stadium missing.");
+    live.catalog();
     audit(u, "Stadium saved", v);
   }
 
@@ -323,6 +358,7 @@ order by b.created desc,t.seat limit 150
               + " where id=?",
           params.toArray());
     }
+    live.catalog();
     audit(u, "Match saved", f);
   }
 
@@ -352,6 +388,7 @@ order by b.created desc,t.seat limit 150
           a.block,
           a.seat,
           a.available);
+    live.catalog();
     audit(u, "Availability changed", a);
   }
 }

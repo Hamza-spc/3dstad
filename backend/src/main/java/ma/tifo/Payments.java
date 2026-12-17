@@ -65,7 +65,7 @@ class Payments {
             "line_items[0][price_data][unit_amount]",
             Integer.toString(amount * 100),
             "line_items[0][price_data][product_data][name]",
-            "Tifo demo seats",
+            "WC 2030 MOROCCO demo seats",
             "line_items[0][quantity]",
             "1",
             "expires_at",

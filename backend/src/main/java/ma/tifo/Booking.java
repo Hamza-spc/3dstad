@@ -22,7 +22,10 @@ class Booking {
   final Payments payments;
   final Outbox mail;
 
-  Booking(JdbcTemplate db, Payments payments, Outbox mail) {
+  final Live live;
+
+  Booking(JdbcTemplate db, Payments payments, Outbox mail, Live live) {
+    this.live = live;
     this.db = db;
     this.payments = payments;
     this.mail = mail;
@@ -54,9 +57,11 @@ class Booking {
             : db.queryForList(
                 """
 select b.id as booking,b.fixture,b.block,(extract(epoch from b.created)*1000)::bigint as created,
- json_agg(t.seat order by t.seat)::text as codes, sum(b.price) as amount
+ json_agg(t.seat order by t.seat)::text as codes, sum(b.price) as amount,
+ json_object_agg(t.seat,json_build_object('code',case when t.admitted is null then t.pass end,
+ 'admitted',t.admitted,'pending',exists(select from transfers x where x.booking=t.booking and x.seat=t.seat and x.status='PENDING')))::text as passes
 from bookings b join tickets t on b.id=t.booking
-where b.owner=? and b.status='CONFIRMED' and t.active group by b.id order by b.created desc
+where coalesce(t.holder,b.owner)=? and b.status='CONFIRMED' and t.active group by b.id order by b.created desc
 """,
                 user.id());
     return Map.of(
@@ -144,6 +149,7 @@ where s.block=? and s.seat=?
       var checkout = payments.checkout(id, total, expires);
       db.update("update bookings set checkout=? where id=?", checkout.required("id").asText(), id);
     }
+    live.stock(s.fixture);
     return current(u);
   }
 
@@ -214,7 +220,9 @@ from bookings where id=? for update
         release = false;
       }
     } else if (user == null && !expired) return;
+    live.stock(b.get("fixture"));
     if (expired || release) {
+      if (expired) live.notice(owner, "expired", b.get("fixture"), b.get("block"), null);
       db.update("update bookings set status=? where id=?", expired ? "EXPIRED" : "CANCELLED", id);
       db.update("update tickets set active=false where booking=?", id);
       check(!expired || user == null || release, 409, "Hold expired. Select your seats again.");
@@ -222,9 +230,10 @@ from bookings where id=? for update
     }
     db.update(
         "update bookings set status='CONFIRMED',confirmed=now(),intent=? where id=?", intent, id);
+    live.notice(owner, "confirmed", b.get("fixture"), b.get("block"), null);
     mail.notifyUser(
         owner,
-        "Tifo booking confirmed",
+        "WC 2030 MOROCCO booking confirmed",
         "Booking " + id + " · Section " + b.get("block") + ". Open My tickets to view your seats.");
   }
 

@@ -30,6 +30,10 @@ async function client() {
     return result ? JSON.parse(result) : null;
   }
   csrf = (await call("session")).csrf;
+  call.connect = () =>
+    new WebSocket(origin.replace("http:", "ws:") + "/api/tifo/live", {
+      headers: { cookie: [...cookies.values()].join("; "), origin },
+    });
   return call;
 }
 async function token(email, action) {
@@ -165,6 +169,119 @@ assert.equal((await owner("stock?fixture=0")).tickets[0].amount, 180);
 const hold = await other("holds", { ...choice, seats: [1002], amount: 180 });
 await other("release", { booking: hold.booking });
 assert.equal((await admin("admin/dashboard")).reports[0].sold, 1);
+const ws = new WebSocket(origin.replace("http:", "ws:") + "/api/tifo/live");
+const events = [];
+ws.onmessage = (event) => events.push(event.data);
+await new Promise((resolve, reject) => {
+  ws.onopen = resolve;
+  ws.onerror = reject;
+  setTimeout(() => reject(Error("WebSocket unavailable")), 4000).unref();
+});
+const liveHold = await owner("holds", {
+  ...choice,
+  seats: [1002],
+  amount: 180,
+});
+await wait(150);
+assert.ok(events.includes("stock:0"));
+assert.ok((await other("stock?fixture=0")).sold.includes("114-1002"));
+await owner("release", { booking: liveHold.booking });
+await wait(150);
+assert.equal(events.filter((x) => x === "stock:0").length, 2);
+assert(!events.includes("inbox"));
+ws.close();
+const recipientSocket = other.connect(),
+  bystander = agent.connect();
+const privateEvents = [],
+  otherEvents = [];
+recipientSocket.onmessage = (e) => privateEvents.push(e.data);
+bystander.onmessage = (e) => otherEvents.push(e.data);
+await Promise.all(
+  [recipientSocket, bystander].map(
+    (socket) =>
+      new Promise((resolve, reject) => {
+        socket.onopen = resolve;
+        socket.onerror = reject;
+        setTimeout(() => reject(Error("Socket unavailable")), 4000).unref();
+      }),
+  ),
+);
+
+const passFor = async (c) =>
+  JSON.parse(
+    (await c("stock?fixture=0")).tickets.find((t) => t.booking === booking)
+      .passes,
+  )["1001"];
+const before = await passFor(owner);
+const invitation = {
+  booking,
+  seat: 1001,
+  email: (await other("session")).user.email,
+};
+const code = before.code;
+await other("transfers", invitation, 404);
+await owner(
+  "transfers",
+  { ...invitation, email: (await owner("session")).user.email },
+  400,
+);
+const offer = await owner("transfers", invitation);
+await wait(150);
+assert.deepEqual(privateEvents, ["inbox"]);
+assert.deepEqual(otherEvents, []);
+recipientSocket.close();
+bystander.close();
+await owner("transfers", invitation, 409);
+assert.equal((await agent("transfers")).length, 0);
+assert.equal((await other("transfers"))[0].id, offer.id);
+assert.equal((await passFor(owner)).pending, true);
+const scan = { fixture: 0, code, admit: true };
+await other("staff/scan", scan, 403);
+await agent("staff/scan", scan, 409);
+await owner("transfers/decision", { ...offer, status: "ACCEPTED" }, 403);
+await agent("transfers/decision", { ...offer, status: "ACCEPTED" }, 404);
+await other("transfers/decision", { ...offer, status: "DECLINED" });
+const revoked = await owner("transfers", invitation);
+await owner("transfers/decision", { ...revoked, status: "REVOKED" });
+await other("transfers/decision", { ...revoked, status: "ACCEPTED" }, 409);
+const accepted = await owner("transfers", invitation);
+await other("transfers/decision", { ...accepted, status: "ACCEPTED" });
+assert.equal((await owner("stock?fixture=0")).tickets.length, 0);
+const received = await passFor(other);
+assert.notEqual(received.code, code);
+await agent("staff/scan", scan, 404);
+scan.code = received.code;
+await agent("staff/scan", { ...scan, fixture: 1 }, 409);
+assert.equal(
+  (await agent("staff/scan", { ...scan, admit: false })).admitted,
+  false,
+);
+const race = await Promise.allSettled([
+  agent("staff/scan", scan),
+  admin("staff/scan", scan),
+]);
+assert.equal(race.filter((x) => x.status === "fulfilled").length, 1);
+assert.match(String(race.find((x) => x.status === "rejected").reason), /409/);
+await agent("staff/scan", scan, 409);
+await agent("staff/cancel", { booking, seat: 1001, reason: "scanned" }, 409);
+await other(
+  "transfers",
+  { ...invitation, email: (await owner("session")).user.email },
+  409,
+);
+assert.equal((await passFor(other)).code, null);
+assert.equal((await admin("admin/dashboard")).reports[0].admitted, 1);
+const notices = await other("notifications");
+assert.equal(notices.items[0].kind, "admitted");
+assert(notices.unread > 0);
+await other("notifications/read", { id: notices.items[0].id });
+assert.equal((await other("notifications")).unread, notices.unread - 1);
+await other("notifications/read", { through: notices.items[0].id });
+assert.equal((await other("notifications")).unread, 0);
+assert((await owner("notifications")).unread > 0);
+console.log(
+  "WebSocket stock, transfer privacy, decline, revocation, QR rotation, concurrent admission and private notices passed.",
+);
 await a("auth/forgot", { email: "alice@example.test" });
 await a("auth/reset", {
   token: await token("alice@example.test", "reset"),

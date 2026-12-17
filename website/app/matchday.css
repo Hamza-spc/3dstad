@@ -1,0 +1,535 @@
+header .brand {
+  padding: 0;
+  transform: none;
+}
+.wcBrand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font:
+    900 23px/0.98 "Helvetica Neue",
+    Arial,
+    sans-serif;
+  letter-spacing: -0.055em;
+  text-align: left;
+  white-space: nowrap;
+  color: white;
+}
+.wcBrand b {
+  display: block;
+  font-size: 0.6em;
+  letter-spacing: 0.205em;
+  margin-top: 4px;
+}
+.wcBrand img {
+  width: 44px;
+  height: 44px;
+  filter: drop-shadow(0 6px 12px #41061c55);
+}
+.passhead .wcBrand {
+  font-size: 18px;
+}
+.passhead .wcBrand img {
+  width: 32px;
+  height: 32px;
+}
+.actions {
+  align-items: center;
+}
+.language {
+  font: 600 0.85rem Arial;
+  color: inherit;
+  height: 42px;
+  padding: 0 10px;
+  cursor: pointer;
+}
+.language option {
+  color: white;
+  background: #111929;
+}
+.bell {
+  position: relative;
+}
+.bell b {
+  position: absolute;
+  inset-block-start: -4px;
+  inset-inline-end: -3px;
+  min-width: 19px;
+  line-height: 19px;
+  font-size: 0.68rem;
+  border-radius: 15px;
+  background: #ce1b3d;
+  box-shadow: 0 0 0 2px #0b101b;
+}
+.stockSignal {
+  pointer-events: none;
+  position: absolute;
+  right: 22px;
+  top: 22px;
+  display: flex;
+  align-items: center;
+  padding: 12px 16px;
+  font-size: 13px;
+  background: #080f1de0;
+  z-index: 3;
+  gap: 9px;
+}
+.stockSignal:before,
+.noticeLine[data-new="true"]:after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #f9b350;
+}
+.stockSignal[data-online="true"]:before {
+  background: #4ee6b2;
+  box-shadow: 0 0 9px #4ee6b2a0;
+}
+.ticketSeats {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.ticketSeats button {
+  border: 1px solid #ffffff40;
+  background: #ffffff12;
+  font-size: 0.82rem;
+  padding: 9px 13px;
+  border-radius: 24px;
+}
+.ticketSeats [aria-pressed="true"] {
+  background: #fff;
+  color: #0d1827;
+}
+.ticketSeats .transferButton {
+  color: #a8d7ff;
+  border-color: #6fbeff88;
+}
+.entryStub {
+  text-align: center;
+  min-width: 195px;
+}
+.entryStub svg {
+  max-width: 100%;
+  height: auto;
+}
+.ticket .manualCode {
+  max-width: 170px;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+  display: block;
+  user-select: all;
+  font: 12px/1.5 monospace;
+  margin-top: 6px;
+}
+.success:has(.entryStub) {
+  max-height: calc(100dvh - 135px);
+  top: 54%;
+  overflow-y: auto;
+  gap: 18px;
+}
+.success:has(.entryStub) > * {
+  flex-shrink: 0;
+}
+.wallet .walletAction + .walletAction {
+  margin-top: 0;
+}
+.office .noticeLine {
+  display: flex;
+  gap: 16px;
+  justify-content: start;
+  text-align: start;
+  align-items: center;
+}
+.office .noticeLine svg {
+  flex-shrink: 0;
+  color: #8ec4ff;
+}
+.noticeLine span {
+  flex: 1;
+  display: grid;
+  gap: 4px;
+}
+.noticeLine time {
+  font-size: 0.76rem;
+  color: #92a6c1;
+}
+.office button.noticeLine[data-new="true"]:not(.round, .primary) {
+  background: #1979e422;
+  border-color: #3689ff66;
+}
+.noticeLine[data-new="true"]:after {
+  background: #6dbaff;
+}
+.scanField {
+  position: relative;
+  display: flex;
+  min-height: 180px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  background: radial-gradient(ellipse at 50% 10%, #104151, #060f19 90%);
+  border: 1px solid #378d9277;
+  border-radius: 18px;
+  overflow: hidden;
+}
+.scanField svg {
+  color: #62ebc0;
+}
+.scanField video {
+  max-height: 42dvh;
+  width: 100%;
+  display: block;
+  object-fit: contain;
+}
+.office label.upload {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-direction: row;
+  border-radius: 12px;
+  padding: 11px 15px;
+  cursor: pointer;
+  background: #ffffff0d;
+  border: 1px solid var(--line);
+  position: relative;
+  overflow: hidden;
+}
+.upload input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.upload:focus-within {
+  outline: 2px solid #79bcff;
+}
+.office.adminShell {
+  width: min(96vw, 1180px);
+  height: min(94dvh, 940px);
+  max-height: 94dvh;
+  background:
+    radial-gradient(ellipse at 70% -50%, #2a4565, transparent 75%), #0c1320;
+}
+.adminShell .officeHead h2 {
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+}
+.adminShell .officeBody {
+  gap: 18px;
+}
+.adminShell .officeNav:first-child {
+  justify-content: flex-start;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 18px;
+}
+.office .adminTabs {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 5px;
+  gap: 4px;
+  background: #03091870;
+}
+.office .adminTabs button:not(.round, .primary) {
+  border-color: transparent;
+  background: none;
+  color: #adbed5;
+}
+.office .adminTabs button[aria-pressed="true"]:not(.round, .primary) {
+  color: #fff;
+  background: #1b6fd5 !important;
+  box-shadow: 0 3px 12px #090e1933;
+}
+.office .filters select {
+  max-width: 410px;
+  margin-inline-end: auto;
+}
+.adminShell .kpiGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+.kpiGrid article,
+.adminShell .officeBox {
+  padding: 20px;
+  background: #141f31;
+  border-radius: 18px;
+  border: 1px solid #9eb9d921;
+}
+.kpiGrid article:first-child {
+  background: linear-gradient(135deg, #163e72, #13253e);
+  border-color: #528bcb88;
+}
+.kpiGrid svg {
+  float: inline-end;
+  color: #7fbfff;
+}
+.kpiGrid article:last-child svg {
+  color: #60eac4;
+}
+.kpiGrid h3 {
+  font-size: clamp(1.5rem, 2.1vw, 2.15rem);
+  margin-top: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.adminSplit {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr);
+  gap: 14px;
+}
+.adminSplit h3 {
+  margin-bottom: 6px;
+}
+.matchBar {
+  padding: 10px 0;
+}
+.matchBar > div:not(.bar),
+.operations article:last-child p {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.matchBar b {
+  font-variant-numeric: tabular-nums;
+  color: #acdcff;
+}
+.matchBar .bar {
+  height: 7px;
+  background: #2b3c55;
+  border-radius: 9px;
+  margin: 12px 0 7px;
+  overflow: hidden;
+}
+.bar i {
+  display: block;
+  height: 100%;
+  border-radius: 9px;
+  background: linear-gradient(90deg, #128cff, #5be5c5);
+  transition: width 0.4s;
+}
+.bar i:not([style*="width: 0%"]) {
+  min-width: 2px;
+}
+.matchBar small {
+  font-size: 0.81rem;
+}
+.operations {
+  display: flex;
+  gap: 14px;
+  flex-direction: column;
+}
+.operations article:first-child {
+  align-items: center;
+  text-align: center;
+  flex: 1;
+}
+.gateDial {
+  width: 136px;
+  height: 136px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  margin: auto;
+}
+.gateDial b {
+  width: 114px;
+  height: 114px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #141f31;
+  font-size: 1.65rem;
+}
+[dir="rtl"] .officeBox,
+[dir="rtl"] .saved,
+[dir="rtl"] .storyCard,
+[dir="rtl"] .messages article {
+  text-align: start;
+}
+[dir="rtl"] .office :is(h2, h3, small),
+[dir="rtl"] .home :is(h1, h2, h3, strong),
+[dir="rtl"] .storyEyebrow,
+[dir="rtl"] .storyIntro h2,
+[dir="rtl"] .storyCard h3 {
+  letter-spacing: normal;
+  line-height: 1.3;
+}
+[dir="rtl"] .passhead em {
+  margin: 0;
+  margin-inline-start: auto;
+}
+[dir="rtl"] .switcher > div,
+[dir="rtl"] .walkTimeline input {
+  direction: ltr;
+}
+[dir="rtl"] .messages .mine {
+  align-self: flex-end;
+}
+[dir="rtl"] .office input[type="email"],
+[dir="rtl"] input[type="datetime-local"] {
+  direction: ltr;
+}
+[lang="fr"] .fixture .primary {
+  padding-inline: 12px;
+}
+@media (max-width: 880px) {
+  .actions .demo {
+    display: none;
+  }
+  .adminSplit {
+    grid-template-columns: 1fr;
+  }
+  .operations {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .adminShell .kpiGrid {
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+  }
+  .office .filters select {
+    max-width: none;
+    flex-basis: 100%;
+  }
+  .stockSignal {
+    top: 75px;
+    padding: 7px 11px;
+    font-size: 11px;
+  }
+}
+@media (max-width: 660px) {
+  header {
+    left: 14px;
+    right: 14px;
+  }
+  .wcBrand {
+    font-size: 16px;
+    gap: 6px;
+  }
+  .wcBrand img {
+    width: 32px;
+    height: 32px;
+  }
+  .actions {
+    gap: 6px;
+  }
+  .actions .round,
+  .actions .accountBtn,
+  .actions .my,
+  .actions .language {
+    min-height: 37px;
+    height: 37px;
+    font-size: 0.81rem;
+    padding: 0 8px;
+  }
+  .actions .accountBtn svg {
+    display: block;
+    flex-shrink: 0;
+  }
+  .actions .accountBtn span,
+  .actions .my svg {
+    display: none;
+  }
+  .actions .accountBtn,
+  .actions .round {
+    width: 37px;
+  }
+  .actions .language {
+    max-width: 58px;
+    padding: 0 5px;
+  }
+  .passhead {
+    gap: 9px;
+    font-size: 0.64rem;
+    letter-spacing: 0;
+    flex-wrap: wrap;
+  }
+  .passhead .wcBrand {
+    font-size: 14px;
+  }
+  .ticket .paper {
+    padding: 17px;
+  }
+  .entryStub {
+    padding: 11px;
+  }
+  .entryStub svg {
+    flex-shrink: 0;
+  }
+  .success:has(.entryStub) {
+    max-height: calc(100dvh - 112px);
+    top: 54%;
+  }
+  .ticket .manualCode {
+    font-size: 11px;
+  }
+  .ticketActions button {
+    padding-inline: 10px;
+    font-size: 0.82rem;
+  }
+  .operations {
+    grid-template-columns: 1fr;
+  }
+  .kpiGrid article {
+    padding: 13px;
+  }
+  .kpiGrid small {
+    font-size: 0.81rem;
+  }
+  .office .officeNav button {
+    flex-basis: 26%;
+    font-size: 0.8rem;
+  }
+  .office.adminShell {
+    border-radius: 18px;
+  }
+  .office .adminTabs button {
+    flex-basis: 30%;
+  }
+  .adminShell .officeInner {
+    padding: 14px;
+  }
+}
+@media (max-width: 420px) {
+  .actions:has(.bell) .my svg {
+    display: block;
+  }
+  .actions:has(.bell) .my {
+    font-size: 0;
+    gap: 0;
+    min-width: 37px;
+    padding: 0 8px;
+  }
+  .actions:has(.bell) .my b {
+    margin-inline-start: 4px;
+  }
+}
+@media (max-width: 350px) {
+  .wcBrand img {
+    display: none;
+  }
+  .actions .my {
+    font-size: 0;
+    gap: 0;
+  }
+  .actions .my svg {
+    display: block;
+  }
+}
+@media print {
+  .ticketSeats,
+  .stockSignal {
+    display: none;
+  }
+  .success:has(.entryStub) {
+    max-height: none;
+    overflow: visible;
+  }
+  .entryStub svg {
+    width: 150px;
+    height: 150px;
+  }
+}

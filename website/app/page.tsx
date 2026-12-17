@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage, LanguageProvider, LanguagePicker } from "./language";
 import {
   createContext,
   useContext,
@@ -9,6 +10,8 @@ import {
   useCallback,
 } from "react";
 import {
+  Bell,
+  ArrowLeftRight,
   UserCircle,
   Ticket,
   ChevronLeft,
@@ -43,6 +46,7 @@ import Stadium from "./stadium";
 import themes from "../lib/venues.json";
 import type { ViewControls, WalkProgress } from "../lib/view";
 import type { Spot, Pose } from "../lib/stadium";
+import { useLive, passes, type SeatRef } from "./matchday";
 import Office, { type Panel } from "./office";
 import {
   api,
@@ -65,6 +69,16 @@ const flags = {
   Argentina: "ar",
   Japan: "jp",
 };
+function Brand() {
+  return (
+    <span className="wcBrand" dir="ltr">
+      <img src="/favicon.svg" alt="" />
+      <span>
+        WC 2030 <b>MOROCCO</b>
+      </span>
+    </span>
+  );
+}
 function Flag({ team }: { team: string }) {
   if (!Object.hasOwn(flags, team))
     return <span className="teamCode">{team.slice(0, 3).toUpperCase()}</span>;
@@ -87,14 +101,19 @@ function Pair({ m }: { m: number }) {
   );
 }
 function Match({ m }: { m: number }) {
+  const { tr } = useLanguage();
+
   const matches = useContext(Catalog);
   return (
     <>
-      {matches[m].home} <span className="vs">vs</span> {matches[m].away}
+      {tr(matches[m].home)} <span className="vs">{tr("vs")}</span>{" "}
+      {tr(matches[m].away)}
     </>
   );
 }
 function Summary({ m }: { m: number }) {
+  const { day } = useLanguage();
+
   const matches = useContext(Catalog);
   return (
     <div className="summary">
@@ -104,7 +123,7 @@ function Summary({ m }: { m: number }) {
           <Match m={m} />
         </strong>
         <small>
-          {matches[m].day} · {matches[m].time}
+          {day(matches[m])} · {matches[m].time}
         </small>
       </div>
     </div>
@@ -139,6 +158,8 @@ function Scene({
   walking: boolean;
   ready: (controls: ViewControls | null) => void;
 }) {
+  const { tr } = useLanguage();
+
   const marker = useRef<HTMLDivElement>(null);
   const ref = useRef<HTMLCanvasElement>(null);
   const [mode, setMode] = useState("loading");
@@ -174,7 +195,7 @@ function Scene({
   if (mode === "fallback")
     return (
       <div className="help">
-        Unable to load this view. Go back and try again.
+        {tr("Unable to load this view. Go back and try again.")}
       </div>
     );
   return (
@@ -184,25 +205,25 @@ function Scene({
         tabIndex={walking ? -1 : 0}
         aria-label={
           walking
-            ? "Animated route from the gate to your seat"
-            : "View from seat. Drag or use arrow keys to look around."
+            ? tr("Animated route from the gate to your seat")
+            : tr("View from seat. Drag or use arrow keys to look around.")
         }
         className={"live " + mode}
       />
       <div ref={marker} className="walkMarker" aria-hidden="true">
-        Seat {seat[1]}
+        {tr("Seat")} {seat[1]}
       </div>
       {!walking && (
         <div className="help">
           {mode === "loading" ? (
             <>
               <LoaderCircle className="spin" />
-              Loading seat view
+              {tr("Loading seat view")}
             </>
           ) : (
             <>
               <Rotate3D />
-              Drag to look around
+              {tr("Drag to look around")}
             </>
           )}
         </div>
@@ -221,29 +242,36 @@ function WalkPlayer({
   block: number;
   seat: Seat;
 }) {
+  const { tr } = useLanguage();
+
   const { seconds, duration, paused, phase } = state;
   return (
     <div className="walkPlayer">
       <div className="walkDestination glass">
         <Navigation size={17} aria-hidden="true" />
-        Section {block} · Row {seat[0]} · Seat {seat[1]}
+        {tr("Section")} {block} {tr("· Row")} {seat[0]} {tr("· Seat")} {seat[1]}
       </div>
       <footer className="walkBar glass">
         <button
           autoFocus
           className="round glass"
-          aria-label={paused ? "Resume walkthrough" : "Pause walkthrough"}
+          aria-label={
+            paused ? tr("Resume walkthrough") : tr("Pause walkthrough")
+          }
           onClick={api.toggle}
         >
           {paused ? <Play /> : <Pause />}
         </button>
         <div className="walkTimeline">
           <div>
-            <strong aria-live="polite">{phase}</strong>
-            <small>{Math.ceil(duration - seconds)}s</small>
+            <strong aria-live="polite">{tr(phase)}</strong>
+            <small>
+              {Math.ceil(duration - seconds)}
+              {tr("s")}
+            </small>
           </div>
           <input
-            aria-label="Walkthrough progress"
+            aria-label={tr("Walkthrough progress")}
             type="range"
             min={0}
             max={duration}
@@ -255,15 +283,26 @@ function WalkPlayer({
         <button
           className="walkSkip"
           onClick={api.finish}
-          aria-label="Skip to seat"
+          aria-label={tr("Skip to seat")}
         >
-          Skip <SkipForward size={16} />
+          {tr("Skip")} <SkipForward size={16} />
         </button>
       </footer>
     </div>
   );
 }
-function Pass({ order }: { order: Order }) {
+function Pass({
+  order,
+  transfer,
+}: {
+  order: Order;
+  transfer: (ref: SeatRef) => void;
+}) {
+  const { tr, locale, day } = useLanguage();
+
+  const [selected, choose] = useState(order.seats[0]);
+  const seat = order.seats.includes(selected) ? selected : order.seats[0];
+  const pass = passes(order)[seat];
   const matches = useContext(Catalog);
   const index = matches.findIndex((f) => f.id === order.fixture);
   const m = matches[index];
@@ -272,7 +311,7 @@ function Pass({ order }: { order: Order }) {
     <article className="ticket">
       <div className="paper">
         <div className="passhead">
-          <i>tifo</i> <span>DEMO TICKET</span>
+          <Brand /> <span>{tr("DEMO TICKET")}</span>
           <em>№ {order.booking.slice(0, 8).toUpperCase()}</em>
         </div>
         <h2>
@@ -281,52 +320,118 @@ function Pass({ order }: { order: Order }) {
           <Flag team={m.away} />
         </h2>
         <p>
-          {m.day}, {m.year} · {m.time} · {m.place}, {m.city}
+          {day(m)}, {m.year} · {m.time} · {m.place}, {tr(m.city)}
         </p>
         <div className="details">
           <div>
-            <small>Stand</small>
-            {regions[section(order.block)]}
+            <small>{tr("Stand")}</small>
+            {tr(regions[section(order.block)])}
           </div>
           <div>
-            <small>Section</small>
+            <small>{tr("Section")}</small>
             {order.block}
           </div>
           <div>
-            <small>Seats</small>
-            {rows(order.seats)}
+            <small>{tr("Seats")}</small>
+            {tr(rows(pass ? [seat] : order.seats))}
           </div>
           <div>
-            <small>Total</small>
-            {money(order.amount)}
+            <small>{pass ? tr("Face value") : tr("Total")}</small>
+            {money(pass ? order.amount / order.seats.length : order.amount)}
           </div>
         </div>
+        {pass && (
+          <div className="ticketSeats">
+            {order.seats.length > 1 &&
+              order.seats.map((n) => (
+                <button
+                  key={n}
+                  aria-pressed={seat === n}
+                  onClick={() => choose(n)}
+                >
+                  {tr(rows([n]))}
+                </button>
+              ))}
+            {!pass.admitted && Date.parse(m.kickoff) > Date.now() && (
+              <button
+                className="transferButton"
+                onClick={() => transfer({ booking: order.booking, seat })}
+              >
+                <ArrowLeftRight size={15} />
+                {pass.pending ? tr("Manage transfer") : tr("Transfer ticket")}
+              </button>
+            )}
+          </div>
+        )}
         <small>
-          Demo reservation only · No payment taken · Not valid for entry
+          {tr("Demo reservation only · No payment taken · Not valid for entry")}
         </small>
       </div>
-      <div className="stub">
-        <strong>Admit {order.seats.length}</strong>
-        <QRCodeSVG
-          value={
-            "TIFO DEMO " +
-            order.booking +
-            " / " +
-            order.fixture +
-            " / " +
-            order.block +
-            " / " +
-            rows(order.seats)
-          }
-          size={132}
-          marginSize={3}
-        />
-        <span>Demo pass</span>
-      </div>
+      {pass ? (
+        <div className="stub entryStub">
+          {pass.admitted ? (
+            <>
+              <Check />
+              <strong>{tr("Entry recorded")}</strong>
+              <small>{new Date(pass.admitted).toLocaleString(locale)}</small>
+            </>
+          ) : pass.pending ? (
+            <strong>{tr("Transfer pending")}</strong>
+          ) : (
+            pass.code && (
+              <>
+                <QRCodeSVG
+                  value={"WC2030:" + pass.code}
+                  size={148}
+                  marginSize={4}
+                  level="M"
+                />
+                <div>
+                  <strong>{tr("Admit 1")}</strong>
+                  <small dir="ltr" className="manualCode">
+                    {pass.code}
+                  </small>
+                </div>
+              </>
+            )
+          )}
+        </div>
+      ) : (
+        <div className="stub">
+          <strong>
+            {tr("Admit")} {order.seats.length}
+          </strong>
+          <QRCodeSVG
+            value={
+              "WC 2030 MOROCCO DEMO " +
+              order.booking +
+              " / " +
+              order.fixture +
+              " / " +
+              order.block +
+              " / " +
+              rows(order.seats)
+            }
+            size={132}
+            marginSize={3}
+          />
+          <span>{tr("Demo pass")}</span>
+        </div>
+      )}
     </article>
   );
 }
 export default function Page() {
+  return (
+    <LanguageProvider>
+      <Home />
+    </LanguageProvider>
+  );
+}
+function Home() {
+  const { tr, day } = useLanguage();
+
+  const [transfer, setTransfer] = useState<SeatRef>();
   const [m, setMatch] = useState(0),
     [stage, go] = useState(0);
   const [block, setBlock] = useState(114),
@@ -447,6 +552,7 @@ export default function Page() {
         fail("Ticket office unavailable. Try reloading.");
     }
   }, [session, active.id, stage, order?.booking]);
+  const live = useLive(spring, user?.id, active.id, refresh, sync);
   useEffect(() => {
     sync()
       .then(() => {
@@ -470,12 +576,12 @@ export default function Page() {
   }, [sync]);
   useEffect(() => {
     refresh();
-    const h = setInterval(refresh, 15000);
+    const h = setInterval(refresh, spring && !live.online ? 5000 : 15000);
     return () => {
       ++latest.current;
       clearInterval(h);
     };
-  }, [refresh]);
+  }, [refresh, live.online, spring]);
   async function finish(booking: string, release: boolean) {
     try {
       await api(release ? "release" : "confirm", { booking });
@@ -640,27 +746,45 @@ export default function Page() {
           <header>
             <button
               className="brand"
-              aria-label="Tifo home"
+              aria-label={tr("WC 2030 MOROCCO home")}
               disabled={busy}
               onClick={() => change(0)}
             >
-              tifo
+              <Brand />
             </button>
 
             <div className="actions">
-              <span className="demo">Demo</span>
+              <span className="demo">{tr("Demo")}</span>
+              <LanguagePicker />
+              {spring && user && (
+                <button
+                  aria-label={tr("Notifications")}
+                  className="round glass bell"
+                  onClick={() => {
+                    void live.load().catch(() => {});
+                    open("notifications");
+                  }}
+                >
+                  <Bell size={18} />
+                  {live.feed.unread > 0 && (
+                    <b>{Math.min(99, live.feed.unread)}</b>
+                  )}
+                </button>
+              )}
               {spring && (
                 <button
                   className="accountBtn glass"
+                  aria-label={user ? user.name : tr("Sign in")}
                   disabled={busy}
                   onClick={() => open(user ? "profile" : "login")}
                 >
                   <UserCircle size={17} />
-                  <span>{user ? user.name : "Sign in"}</span>
+                  <span>{user ? user.name : tr("Sign in")}</span>
                 </button>
               )}
               <button
                 className="glass my"
+                aria-label={tr("My tickets")}
                 disabled={busy}
                 onClick={() => {
                   if (spring && !user) {
@@ -673,11 +797,12 @@ export default function Page() {
                 }}
               >
                 <Ticket size={18} />
-                My tickets{tickets.length > 0 && <b>{tickets.length}</b>}
+                {tr("My tickets")}
+                {tickets.length > 0 && <b>{tickets.length}</b>}
               </button>
               <button
                 className="glass round expand"
-                aria-label={full ? "Exit fullscreen" : "Fullscreen"}
+                aria-label={full ? tr("Exit fullscreen") : tr("Fullscreen")}
                 onClick={() =>
                   full
                     ? document.exitFullscreen()
@@ -703,18 +828,18 @@ export default function Page() {
                   }}
                 >
                   <div className="switcher">
-                    <h1>Select a match</h1>
+                    <h1>{tr("Select a match")}</h1>
                     <div>
                       <button
                         className="round glass"
-                        aria-label="Previous match"
+                        aria-label={tr("Previous match")}
                         onClick={() => setMatch(nextIndex(m - 1))}
                       >
                         <ChevronLeft />
                       </button>
                       <button
                         className="round glass"
-                        aria-label="Next match"
+                        aria-label={tr("Next match")}
                         onClick={() => setMatch(nextIndex(m + 1))}
                       >
                         <ChevronRight />
@@ -738,17 +863,19 @@ export default function Page() {
                             else setMatch(i);
                           }}
                           aria-label={
-                            (offset === 0 ? "Get tickets for " : "Select ") +
-                            item.home +
-                            " vs " +
-                            item.away
+                            (offset === 0
+                              ? tr("Get tickets for ")
+                              : tr("Select ")) +
+                            tr(item.home) +
+                            tr(" vs ") +
+                            tr(item.away)
                           }
                           tabIndex={Math.abs(offset) > 1 ? -1 : 0}
                         >
                           <div className="cardtop">
                             <Pair m={i} />
                             <span>
-                              {item.day}, {item.year} · {item.time}
+                              {day(item)}, {item.year} · {item.time}
                             </span>
                           </div>
                           <strong>
@@ -756,19 +883,21 @@ export default function Page() {
                           </strong>
                           <small>
                             <MapPin size={14} />
-                            {item.place} · {item.city}
+                            {item.place} · {tr(item.city)}
                           </small>
                           <div className="cardfoot">
                             <div>
-                              From <b>{money(item.base)}</b>
+                              {tr("From")} <b>{money(item.base)}</b>
                             </div>
                             {!offset ? (
                               <span className="primary">
                                 <Ticket size={17} />{" "}
-                                {item.open ? "Get tickets" : "Explore stadium"}
+                                {item.open
+                                  ? tr("Get tickets")
+                                  : tr("Explore stadium")}
                               </span>
                             ) : (
-                              <span className="pick">Select match</span>
+                              <span className="pick">{tr("Select match")}</span>
                             )}
                           </div>
                         </button>
@@ -779,7 +908,9 @@ export default function Page() {
                     {matches.map((v, i) => (
                       <button
                         key={i}
-                        aria-label={"Show " + v.home + " vs " + v.away}
+                        aria-label={
+                          tr("Show ") + tr(v.home) + tr(" vs ") + tr(v.away)
+                        }
                         className={i === m ? "on" : ""}
                         onClick={() => setMatch(i)}
                       />
@@ -789,34 +920,33 @@ export default function Page() {
                 <section className="moroccoStory" aria-labelledby="story-title">
                   <div className="storyIntro">
                     <span className="storyEyebrow">
-                      THE JOURNEY STARTS HERE
+                      {tr("THE JOURNEY STARTS HERE")}
                     </span>
                     <h2 id="story-title">
-                      More than a match.
-                      <br />A whole country in play.
+                      {tr("More than a match.")} <br />
+                      {tr("A whole country in play.")}
                     </h2>
                     <p>
-                      From the first whistle to the last train home, discover a
-                      football journey shaped by Morocco and shared with the
-                      world.
+                      {tr(
+                        "From the first whistle to the last train home, discover a football journey shaped by Morocco and shared with the world.",
+                      )}
                     </p>
                   </div>
                   <div className="storyGrid">
                     <article className="storyCard storyCities">
-                      <span className="storyNumber">01 / THE HOST</span>
+                      <span className="storyNumber">{tr("01 / THE HOST")}</span>
                       <h3>
-                        One welcome.
-                        <br />
-                        Many ways to feel it.
+                        {tr("One welcome.")} <br />
+                        {tr("Many ways to feel it.")}
                       </h3>
                       <p>
-                        Ocean air in Tangier. Old city walls in Rabat. The
-                        rhythm of Casablanca and the warm evening light of
-                        Marrakech. Five match days, a country of its own.
+                        {tr(
+                          "Ocean air in Tangier. Old city walls in Rabat. The rhythm of Casablanca and the warm evening light of Marrakech. Five match days, a country of its own.",
+                        )}
                       </p>
                       <div
                         className="cityChips"
-                        aria-label="Morocco host cities"
+                        aria-label={tr("Morocco host cities")}
                       >
                         {[
                           "Tangier",
@@ -825,20 +955,22 @@ export default function Page() {
                           "Marrakech",
                           "Agadir",
                         ].map((city) => (
-                          <span key={city}>{city}</span>
+                          <span key={city}>{tr(city)}</span>
                         ))}
                       </div>
                     </article>
                     <article className="storyCard storyStadium">
-                      <span className="storyNumber">02 / YOUR SEAT</span>
+                      <span className="storyNumber">
+                        {tr("02 / YOUR SEAT")}
+                      </span>
                       <h3>
-                        Get closer
-                        <br />
-                        before kickoff.
+                        {tr("Get closer")} <br />
+                        {tr("before kickoff.")}
                       </h3>
                       <p>
-                        Explore every section in 3D, preview the view from a
-                        seat, then follow its route from the gate to your row.
+                        {tr(
+                          "Explore every section in 3D, preview the view from a seat, then follow its route from the gate to your row.",
+                        )}
                       </p>
                       <button
                         className="storyLink"
@@ -846,19 +978,21 @@ export default function Page() {
                           window.scrollTo({ top: 0, behavior: "smooth" })
                         }
                       >
-                        Find your seat <ChevronRight size={17} />
+                        {tr("Find your seat")} <ChevronRight size={17} />
                       </button>
                     </article>
                     <article className="storyCard storySpirit">
-                      <span className="storyNumber">03 / THE SPIRIT</span>
+                      <span className="storyNumber">
+                        {tr("03 / THE SPIRIT")}
+                      </span>
                       <h3>
-                        Football brings
-                        <br />
-                        the world together.
+                        {tr("Football brings")} <br />
+                        {tr("the world together.")}
                       </h3>
                       <p>
-                        New colours in the stands. New stories in the streets.
-                        One shared love of the beautiful game.
+                        {tr(
+                          "New colours in the stands. New stories in the streets. One shared love of the beautiful game.",
+                        )}
                       </p>
                       <div className="storyFlags" aria-hidden="true">
                         {(
@@ -878,15 +1012,21 @@ export default function Page() {
                   </div>
                   <footer className="storyFooter">
                     <span>
-                      TIFO <i>·</i> A fan-first vision for Morocco 2030
+                      WC 2030 MOROCCO <i>·</i>{" "}
+                      {tr("A fan-first vision for Morocco 2030")}
                     </span>
                     <span>
-                      Independent concept demo <i>·</i> Not an official
-                      ticketing service
+                      {tr("Independent concept demo")} <i>·</i>{" "}
+                      {tr("Not an official ticketing service")}
                     </span>
                   </footer>
                 </section>
               </>
+            )}
+            {stage === 1 && spring && (
+              <span className="stockSignal glass" data-online={live.online}>
+                {live.online ? tr("Live availability") : tr("Refreshing seats")}
+              </span>
             )}
             {stage === 1 && (
               <Stadium
@@ -916,26 +1056,26 @@ export default function Page() {
                       className="round glass"
                       disabled={busy}
                       onClick={back}
-                      aria-label="Back to seats"
-                      title="Back to seats"
+                      aria-label={tr("Back to seats")}
+                      title={tr("Back to seats")}
                     >
                       <ChevronLeft />
                     </button>
                     <div>
-                      <strong>{rows([code(chosen)])}</strong>
+                      <strong>{tr(rows([code(chosen)]))}</strong>
                       <small>
-                        Section {block} · €{cost(m, block, active.base)} per
-                        seat
+                        {tr("Section")} {block} · €{cost(m, block, active.base)}{" "}
+                        {tr("per seat")}
                       </small>
                     </div>
                     <button
                       className="walkStart"
-                      title="Walk from the gate to this seat"
+                      title={tr("Walk from the gate to this seat")}
                       disabled={busy || !controls}
                       onClick={() => controls?.start(block, setWalk)}
                     >
                       <Navigation size={16} aria-hidden="true" />
-                      naviguate
+                      {tr("naviguate")}
                     </button>
                   </div>
                   {selected.length > 1 && (
@@ -946,15 +1086,15 @@ export default function Page() {
                           key={id}
                           className={preview === i ? "here" : ""}
                           onClick={() => look(i)}
-                          aria-label={"Preview " + rows([id])}
+                          aria-label={tr("Preview ") + tr(rows([id]))}
                         >
                           {i + 1}
                         </button>
                       ))}
                       <button
                         disabled={busy}
-                        aria-label="Remove this seat"
-                        title="Remove this seat"
+                        aria-label={tr("Remove this seat")}
+                        title={tr("Remove this seat")}
                         onClick={() => {
                           select(selected.filter((_, i) => i !== preview));
                           look(0);
@@ -974,7 +1114,7 @@ export default function Page() {
                           add(true);
                         }}
                       >
-                        Add seat
+                        {tr("Add seat")}
                       </button>
                     )}
                     <button
@@ -983,15 +1123,15 @@ export default function Page() {
                       onClick={reserve}
                     >
                       {busy
-                        ? "Booking…"
+                        ? tr("Booking…")
                         : !active.open
-                          ? "Sales closed"
+                          ? tr("Sales closed")
                           : unavailable
-                            ? "Seat taken"
-                            : "Book " +
+                            ? tr("Seat taken")
+                            : tr("Book ") +
                               (selected.length > 1
-                                ? selected.length + " seats"
-                                : "seat") +
+                                ? selected.length + tr(" seats")
+                                : tr("seat")) +
                               " · " +
                               money(subtotal)}
                     </button>
@@ -1003,16 +1143,23 @@ export default function Page() {
               <div className="success">
                 <h1>
                   <Check />
-                  Reservation confirmed
+                  {tr("Reservation confirmed")}
                 </h1>
-                <Pass order={order} />
+                <Pass
+                  key={order.booking}
+                  order={order}
+                  transfer={(ref) => {
+                    setTransfer(ref);
+                    open("transfers");
+                  }}
+                />
                 <div className="ticketActions">
                   <button className="glass" onClick={() => change(0)}>
-                    Browse matches
+                    {tr("Browse matches")}
                   </button>
                   <button className="primary" onClick={() => window.print()}>
                     <Printer size={18} />
-                    Print ticket
+                    {tr("Print ticket")}
                   </button>
                 </div>
               </div>
@@ -1025,14 +1172,14 @@ export default function Page() {
               className="wallet glass"
               role="dialog"
               aria-modal="true"
-              aria-label="My tickets"
+              aria-label={tr("My tickets")}
               onClick={(e) => e.stopPropagation()}
             >
               <div className="switcher">
-                <h2>My tickets</h2>
+                <h2>{tr("My tickets")}</h2>
                 <button
                   className="round glass"
-                  aria-label="Close"
+                  aria-label={tr("Close")}
                   onClick={() => showWallet(false)}
                 >
                   <X />
@@ -1046,7 +1193,20 @@ export default function Page() {
                     open("checkout");
                   }}
                 >
-                  Review held seats · €{hold.amount}
+                  {tr("Review held seats · €")}
+                  {hold.amount}
+                </button>
+              )}
+              {spring && user?.verified && (
+                <button
+                  className="glass walletAction"
+                  onClick={() => {
+                    showWallet(false);
+                    setTransfer(undefined);
+                    open("transfers");
+                  }}
+                >
+                  <ArrowLeftRight size={16} /> {tr("Ticket transfers")}
                 </button>
               )}
               {spring && user?.verified && (
@@ -1057,14 +1217,14 @@ export default function Page() {
                     open("support");
                   }}
                 >
-                  Contact support
+                  {tr("Contact support")}
                 </button>
               )}
               {!tickets.length ? (
                 <div className="empty">
                   <Ticket size={40} />
-                  <strong>No tickets yet</strong>
-                  <p>Your demo bookings will appear here.</p>
+                  <strong>{tr("No tickets yet")}</strong>
+                  <p>{tr("Your demo bookings will appear here.")}</p>
                   <button
                     className="primary"
                     onClick={() => {
@@ -1072,7 +1232,7 @@ export default function Page() {
                       change(0);
                     }}
                   >
-                    Browse matches
+                    {tr("Browse matches")}
                   </button>
                 </div>
               ) : (
@@ -1091,7 +1251,7 @@ export default function Page() {
                     >
                       <Summary m={indexFor(t.fixture)} />
                       <small>
-                        Section {t.block} · {rows(t.seats)}
+                        {tr("Section")} {t.block} · {tr(rows(t.seats))}
                       </small>
                     </button>
                   ))
@@ -1103,6 +1263,14 @@ export default function Page() {
           <Office
             key={panel}
             panel={panel}
+            live={live}
+            transfer={transfer}
+            refresh={refresh}
+            wallet={() => {
+              open(undefined);
+              void refresh();
+              showWallet(true);
+            }}
             token={token}
             user={user}
             googleClientId={session?.googleClientId}
@@ -1113,13 +1281,16 @@ export default function Page() {
             finish={finish}
             sync={sync}
             open={open}
-            close={() => open(undefined)}
+            close={() => {
+              setTransfer(undefined);
+              open(undefined);
+            }}
           />
         )}
         {error && (
           <button role="alert" onClick={() => fail("")} className="error">
             <AlertCircle />
-            {error}
+            {tr(error)}
             <X size={15} />
           </button>
         )}

@@ -338,8 +338,14 @@ export async function stadium(
   const matrix = new T.Matrix4();
   function batch(source: T.BufferGeometry, color: number[], seats: Spot[]) {
     const g = tint(source.clone(), color);
-    const mesh = new T.InstancedMesh(g, shade, seats.length);
+    const mesh = new T.InstancedMesh(g, shade, seats.length + 128);
     mesh.frustumCulled = false;
+    fill(mesh, seats);
+    scene.add(mesh);
+    return mesh;
+  }
+  function fill(mesh: T.InstancedMesh, seats: Spot[]) {
+    mesh.count = seats.length;
     for (let i = 0; i < seats.length; i++) {
       const { q } = seats[i];
       mesh.setMatrixAt(
@@ -347,20 +353,22 @@ export async function stadium(
         matrix.makeRotationZ(q[5]).setPosition(q[2], q[3], q[4]),
       );
     }
-    scene.add(mesh);
-    return mesh;
+    mesh.instanceMatrix.needsUpdate = true;
   }
   const simple = distant();
   // Color and availability are independent. Each chair belongs to exactly
   // one rendering batch, even when picked or unavailable.
   const buckets: Spot[][] = [[], [], [], []];
   const bucket = new Map<Spot, number>();
-  for (const s of spots) {
-    const index = picked.has(s.id)
-      ? 3
-      : !s.open
-        ? 2
+  function group(s: Spot) {
+    return !s.open
+      ? 2
+      : picked.has(s.id)
+        ? 3
         : Number(accent(fixture, s.b, s.q));
+  }
+  for (const s of spots) {
+    const index = group(s);
     buckets[index].push(s);
     bucket.set(s, index);
   }
@@ -747,7 +755,54 @@ export async function stadium(
     for (const g of [plaza, bowl, shell, roof, district]) g.dispose();
     renderer.dispose();
   });
+  // A stock event only changes chair colors and section counts. Keep the camera,
+  // renderer, loaded geometry and in-progress gestures alive across updates.
+  function availability(sold: string[]) {
+    const reserved = new Set(sold);
+    const changed = new Set<number>();
+    for (const s of spots) {
+      const open = Boolean(s.q[6] && !reserved.has(s.id));
+      if (open === s.open) continue;
+      changed.add(bucket.get(s)!);
+      s.open = open;
+      sections.get(s.b)!.available += open ? 1 : -1;
+      const next = group(s);
+      bucket.set(s, next);
+      changed.add(next);
+    }
+    if (!changed.size) return;
+    for (const i of changed) buckets[i].length = 0;
+    for (const s of spots) {
+      const i = bucket.get(s)!;
+      if (changed.has(i)) buckets[i].push(s);
+    }
+    for (const index of changed) {
+      const g = groups[index],
+        seats = buckets[index];
+      for (const key of ["small", "full"] as const) {
+        const mesh = g[key];
+        if (mesh.instanceMatrix.count < seats.length) {
+          scene.remove(mesh);
+          mesh.dispose();
+          const larger = new T.InstancedMesh(
+            mesh.geometry,
+            shade,
+            seats.length + 128,
+          );
+          larger.frustumCulled = false;
+          g[key] = larger;
+          scene.add(larger);
+        }
+      }
+      fill(g.small, seats);
+    }
+    if (!flight) {
+      mark(pointed, true);
+      if (!raf) raf = requestAnimationFrame(draw);
+    }
+  }
   return {
+    availability,
     zoom(factor: number) {
       if (fitted && factor < 1 && pose.zoom <= fitted.zoom) overview();
       else zoom(factor);

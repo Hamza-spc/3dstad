@@ -81,6 +81,7 @@ class Security {
             a ->
                 a.requestMatchers(
                         "/api/tifo/session",
+                        "/api/tifo/live",
                         "/api/tifo/catalog",
                         "/api/tifo/stock",
                         "/api/tifo/auth/**")

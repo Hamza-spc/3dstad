@@ -73,7 +73,7 @@ class Start implements ApplicationRunner {
             "select exists(select from users where role='ADMIN')", Boolean.class)) {
       Accounts.passwordRules(pass);
       db.update(
-          "insert into users(email,name,password,role,verified) values(?,'Tifo"
+          "insert into users(email,name,password,role,verified) values(?,'WC 2030 MOROCCO"
               + " Admin',?,'ADMIN',true)",
           email.trim().toLowerCase(Locale.ROOT),
           encoder.encode(pass));

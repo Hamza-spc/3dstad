@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage } from "./language";
 import { useState, useEffect, useRef, type FormEvent } from "react";
 import {
   X,
@@ -9,6 +10,10 @@ import {
   ArrowLeft,
   Ticket,
   CheckCircle2,
+  ScanLine,
+  Wallet,
+  Download,
+  RefreshCw,
 } from "lucide-react";
 import {
   api,
@@ -18,10 +23,21 @@ import {
   type Rule,
 } from "../lib/office";
 import { rows, type Order } from "../lib/model";
+import {
+  Notices,
+  Scanner,
+  Transfers,
+  type SeatRef,
+  type useLive,
+} from "./matchday";
 import GoogleButton from "./google";
 import "./office.css";
+import "./matchday.css";
 
 export type Panel =
+  | "notifications"
+  | "transfers"
+  | "scanner"
   | "login"
   | "signup"
   | "forgot"
@@ -37,6 +53,10 @@ type Props = {
   googleClientId?: string;
   googleLinked?: boolean;
   panel: Panel;
+  live: ReturnType<typeof useLive>;
+  refresh: () => Promise<void>;
+  wallet: () => void;
+  transfer?: SeatRef;
   token: string;
   hold?: Hold;
   matches: Fixture[];
@@ -90,6 +110,9 @@ function Field({
   );
 }
 const titles = {
+  notifications: "Notifications",
+  transfers: "Ticket transfers",
+  scanner: "Gate scanner",
   login: "Welcome back",
   signup: "Create your account",
   forgot: "Reset your password",
@@ -101,15 +124,12 @@ const titles = {
   admin: "Administration",
   checkout: "Review your seats",
 };
-const date = (v: string) =>
-  new Date(v).toLocaleString("en-GB", {
+const date = (locale: string, v: string) =>
+  new Date(v).toLocaleString(locale, {
     dateStyle: "medium",
     timeStyle: "short",
   });
-const match = (list: Fixture[], id: number) => {
-  const m = list.find((f) => f.id === id);
-  return m ? m.home + " vs " + m.away : "Match " + id;
-};
+
 function Checkout({
   hold,
   matches,
@@ -121,6 +141,8 @@ function Checkout({
   finish: Props["finish"];
   run: Run;
 }) {
+  const { tr, teams } = useLanguage();
+
   const [now, tick] = useState(Date.now());
   useEffect(() => {
     const id = setInterval(() => tick(Date.now()), 1000);
@@ -133,22 +155,25 @@ function Checkout({
         <span className="timer">
           <Clock3 size={17} />
           {left
-            ? "Held for " +
+            ? tr("Held for ") +
               Math.floor(left / 60) +
               ":" +
               String(left % 60).padStart(2, "0")
-            : "Hold ended"}
+            : tr("Hold ended")}
         </span>
-        <h3>{match(matches, hold.fixture)}</h3>
+        <h3>{teams(matches.find((f) => f.id === hold.fixture))}</h3>
         <p>
-          Section {hold.block} · {rows(JSON.parse(hold.codes))}
+          {tr("Section")} {hold.block} · {tr(rows(JSON.parse(hold.codes)))}
         </p>
-        <strong>Total €{hold.amount}</strong>
+        <strong>
+          {tr("Total €")}
+          {hold.amount}
+        </strong>
       </div>
       <p>
         {hold.url
-          ? "Stripe test mode. Use a test card only."
-          : "Demo booking. No payment will be taken."}
+          ? tr("Stripe test mode. Use a test card only.")
+          : tr("Demo booking. No payment will be taken.")}
       </p>
       {!!left && (
         <button
@@ -159,16 +184,18 @@ function Checkout({
               : run(() => finish(hold.booking, false))
           }
         >
-          {hold.url ? "Continue to Stripe" : "Confirm booking"}
+          {hold.url ? tr("Continue to Stripe") : tr("Confirm booking")}
         </button>
       )}
       <button onClick={() => run(() => finish(hold.booking, true))}>
-        {left ? "Release seats" : "Return to seats"}
+        {left ? tr("Release seats") : tr("Return to seats")}
       </button>
     </>
   );
 }
 export default function Office(props: Props) {
+  const { tr } = useLanguage();
+
   const {
     panel: p,
     user: u,
@@ -253,11 +280,13 @@ export default function Office(props: Props) {
       }
     />
   );
-  const wide = ["support", "admin", "staff"].includes(p);
+  const wide = ["support", "admin", "staff", "scanner"].includes(p);
   return (
     <dialog
       ref={dialog}
-      className={"office " + (wide ? "wide" : "")}
+      className={
+        "office " + (wide ? "wide" : "") + (p === "admin" ? " adminShell" : "")
+      }
       onCancel={(e) => {
         e.preventDefault();
         if (!busy) close();
@@ -270,33 +299,33 @@ export default function Office(props: Props) {
       <div className="officeInner">
         <div className="officeHead">
           <div>
-            <small>TIFO / {u?.role || "FAN ACCESS"}</small>
-            <h2 id="office-title">{titles[p]}</h2>
+            <small>WC 2030 MOROCCO / {tr(u?.role || "FAN ACCESS")}</small>
+            <h2 id="office-title">{tr(titles[p])}</h2>
           </div>
           <button
             className="round glass"
-            aria-label="Close"
+            aria-label={tr("Close")}
             disabled={busy}
             onClick={close}
           >
             <X size={18} />
           </button>
         </div>
-        {error && <p role="alert">{error}</p>}
-        {notice && <p role="status">{notice}</p>}
+        {error && <p role="alert">{tr(error)}</p>}
+        {notice && <p role="status">{tr(notice)}</p>}
         <fieldset className="officeBody" disabled={busy}>
           {wide && u && (
             <div className="officeNav">
               <button onClick={() => open("profile")}>
                 <UserCircle size={16} />
-                Profile
+                {tr("Profile")}
               </button>
               <button
                 aria-pressed={p === "support"}
                 onClick={() => open("support")}
               >
                 <Headphones size={16} />
-                Support
+                {tr("Support")}
               </button>
               {u.role !== "CUSTOMER" && (
                 <button
@@ -304,7 +333,15 @@ export default function Office(props: Props) {
                   onClick={() => open("staff")}
                 >
                   <Ticket size={16} />
-                  Bookings
+                  {tr("Bookings")}
+                </button>
+              )}
+              {u.role !== "CUSTOMER" && (
+                <button
+                  aria-pressed={p === "scanner"}
+                  onClick={() => open("scanner")}
+                >
+                  {tr("Gate scanner")}
                 </button>
               )}
               {u.role === "ADMIN" && (
@@ -313,13 +350,37 @@ export default function Office(props: Props) {
                   onClick={() => open("admin")}
                 >
                   <ShieldCheck size={16} />
-                  Manage
+                  {tr("Manage")}
                 </button>
               )}
             </div>
           )}
-          {p === "checkout" && !hold ? (
-            <p>This hold has ended. Check My tickets or choose seats again.</p>
+          {p === "scanner" && u && u.role !== "CUSTOMER" ? (
+            <Scanner {...{ matches, run }} />
+          ) : p === "notifications" && u ? (
+            <Notices
+              {...{ matches, run }}
+              feed={props.live.feed}
+              load={props.live.load}
+              navigate={(target) =>
+                target === "wallet" ? props.wallet() : open(target)
+              }
+            />
+          ) : p === "transfers" && u ? (
+            <Transfers
+              {...{ matches, run, orders }}
+              initial={props.transfer}
+              feed={props.live.feed}
+              refresh={async () => {
+                await Promise.all([props.refresh(), props.live.load()]);
+              }}
+            />
+          ) : p === "checkout" && !hold ? (
+            <p>
+              {tr(
+                "This hold has ended. Check My tickets or choose seats again.",
+              )}
+            </p>
           ) : p === "checkout" && hold ? (
             <Checkout hold={hold} matches={matches} finish={finish} run={run} />
           ) : p === "profile" && u ? (
@@ -328,18 +389,19 @@ export default function Office(props: Props) {
                 <strong>{u.email}</strong>
                 {props.googleLinked && (
                   <span className="timer">
-                    <CheckCircle2 size={16} /> Google connected
+                    <CheckCircle2 size={16} /> {tr("Google connected")}
                   </span>
                 )}
                 {u.verified ? (
                   <span className="timer">
-                    <CheckCircle2 size={16} /> Verified
+                    <CheckCircle2 size={16} /> {tr("Verified")}
                   </span>
                 ) : (
                   <>
                     <p>
-                      Check your email to verify your account before booking.
-                      Open the link, then return here and refresh.
+                      {tr(
+                        "Check your email to verify your account before booking. Open the link, then return here and refresh.",
+                      )}
                     </p>
                     <button
                       onClick={() =>
@@ -349,27 +411,38 @@ export default function Office(props: Props) {
                         })
                       }
                     >
-                      Resend verification
+                      {tr("Resend verification")}
                     </button>
                   </>
                 )}
               </div>
               {u.verified && !props.googleLinked && google}
               <form onSubmit={submit(auth)}>
-                <Field label="Display name" name="name" value={u.name} />
-                <button>Save profile</button>
+                <Field label={tr("Display name")} name="name" value={u.name} />
+                <button>{tr("Save profile")}</button>
               </form>
               {u.verified && (
                 <button className="primary" onClick={() => open("support")}>
                   <Headphones size={18} />
-                  {u.role === "CUSTOMER" ? "Contact support" : "Support inbox"}
+                  {u.role === "CUSTOMER"
+                    ? tr("Contact support")
+                    : tr("Support inbox")}
                 </button>
               )}
               {u.role !== "CUSTOMER" && (
-                <button onClick={() => open("staff")}>Manage bookings</button>
+                <button onClick={() => open("scanner")}>
+                  {tr("Gate scanner")}
+                </button>
+              )}
+              {u.role !== "CUSTOMER" && (
+                <button onClick={() => open("staff")}>
+                  {tr("Manage bookings")}
+                </button>
               )}
               {u.role === "ADMIN" && (
-                <button onClick={() => open("admin")}>Admin dashboard</button>
+                <button onClick={() => open("admin")}>
+                  {tr("Admin dashboard")}
+                </button>
               )}
               <button
                 onClick={() =>
@@ -379,7 +452,7 @@ export default function Office(props: Props) {
                   })
                 }
               >
-                Sign out
+                {tr("Sign out")}
               </button>
             </>
           ) : p === "support" && u ? (
@@ -395,14 +468,14 @@ export default function Office(props: Props) {
                 <form onSubmit={submit(auth)}>
                   {p === "signup" && (
                     <Field
-                      label="Display name"
+                      label={tr("Display name")}
                       name="name"
                       autoComplete="name"
                     />
                   )}
                   {["login", "signup", "forgot"].includes(p) && (
                     <Field
-                      label="Email"
+                      label={tr("Email")}
                       name="email"
                       type="email"
                       autoComplete="email"
@@ -410,15 +483,17 @@ export default function Office(props: Props) {
                   )}
                   {p === "verify" && (
                     <p>
-                      Confirm this email address to unlock booking and support.
+                      {tr(
+                        "Confirm this email address to unlock booking and support.",
+                      )}
                     </p>
                   )}
                   {["login", "signup", "reset"].includes(p) && (
                     <Field
                       label={
                         p === "login"
-                          ? "Password"
-                          : "Password · 12 or more characters"
+                          ? tr("Password")
+                          : tr("Password · 12 or more characters")
                       }
                       name="password"
                       type="password"
@@ -429,29 +504,31 @@ export default function Office(props: Props) {
                   )}
                   <button className="primary">
                     {busy
-                      ? "Please wait…"
+                      ? tr("Please wait…")
                       : p === "login"
-                        ? "Sign in"
+                        ? tr("Sign in")
                         : p === "signup"
-                          ? "Sign up"
+                          ? tr("Sign up")
                           : p === "forgot"
-                            ? "Send reset link"
+                            ? tr("Send reset link")
                             : p === "verify"
-                              ? "Verify email"
-                              : "Save password"}
+                              ? tr("Verify email")
+                              : tr("Save password")}
                   </button>
                 </form>
               )}
               {p === "login" ? (
                 <>
-                  <button onClick={() => open("signup")}>Create account</button>
+                  <button onClick={() => open("signup")}>
+                    {tr("Create account")}
+                  </button>
                   <button onClick={() => open("forgot")}>
-                    Forgot password?
+                    {tr("Forgot password?")}
                   </button>
                 </>
               ) : (
                 <button onClick={() => (u ? close() : open("login"))}>
-                  {u ? "Back to matches" : "Back to sign in"}
+                  {u ? tr("Back to matches") : tr("Back to sign in")}
                 </button>
               )}
             </>
@@ -491,6 +568,8 @@ function Inbox({
   user: User;
   run: Run;
 }) {
+  const { tr, teams, locale } = useLanguage();
+
   const [draft, setDraft] = useState("");
   const [list, set] = useState<Thread[]>([]),
     [active, pick] = useState(""),
@@ -539,29 +618,32 @@ function Inbox({
         )}
       >
         <label>
-          Booking
+          {tr("Booking")}{" "}
           <select name="booking">
-            <option value="">General enquiry</option>
+            <option value="">{tr("General enquiry")}</option>
             {orders.map((o) => (
               <option key={o.booking} value={o.booking}>
-                {match(matches, o.fixture)} · {rows(o.seats)}
+                {teams(matches.find((f) => f.id === o.fixture))} ·{" "}
+                {tr(rows(o.seats))}
               </option>
             ))}
           </select>
         </label>
-        <Field label="Subject" name="subject" max={120} />
+        <Field label={tr("Subject")} name="subject" max={120} />
         <label>
-          How can we help?
+          {tr("How can we help?")}{" "}
           <textarea
             name="body"
             required
             maxLength={3000}
-            placeholder="For an extra ticket, include the row and seat you want to cancel."
+            placeholder={tr(
+              "For an extra ticket, include the row and seat you want to cancel.",
+            )}
           />
         </label>
-        <button className="primary">Send message</button>
+        <button className="primary">{tr("Send message")}</button>
         <button type="button" onClick={() => pick("")}>
-          Cancel
+          {tr("Cancel")}
         </button>
       </form>
     );
@@ -577,16 +659,18 @@ function Inbox({
           }}
         >
           <ArrowLeft size={16} />
-          All conversations
+          {tr("All conversations")}
         </button>
         <h3>{current.subject}</h3>
         <small>
-          {current.status} · {current.email}{" "}
+          {tr(current.status)} · {current.email}{" "}
           {current.assignee && " · Assigned to " + current.assignee}
         </small>
         {current.booking && (
           <div className="officeBox">
-            <small>Booking {current.booking}</small>
+            <small>
+              {tr("Booking")} {current.booking}
+            </small>
             {staff && (
               <Desk
                 matches={matches}
@@ -601,7 +685,7 @@ function Inbox({
           {msgs.map((x) => (
             <article className={x.author === user.id ? "mine" : ""} key={x.id}>
               <small>
-                {x.name} · {x.role} · {date(x.created)}
+                {x.name} · {tr(x.role)} · {date(locale, x.created)}
               </small>
               <p>{x.body}</p>
             </article>
@@ -618,7 +702,7 @@ function Inbox({
           )}
         >
           <label>
-            Reply
+            {tr("Reply")}{" "}
             <textarea
               name="body"
               value={draft}
@@ -629,15 +713,15 @@ function Inbox({
           </label>
           {staff && (
             <label>
-              Case status
+              {tr("Case status")}{" "}
               <select name="status" defaultValue="IN_PROGRESS">
-                <option value="IN_PROGRESS">In progress</option>
-                <option value="RESOLVED">Resolved</option>
-                <option value="OPEN">Open</option>
+                <option value="IN_PROGRESS">{tr("In progress")}</option>
+                <option value="RESOLVED">{tr("Resolved")}</option>
+                <option value="OPEN">{tr("Open")}</option>
               </select>
             </label>
           )}
-          <button className="primary">Send reply</button>
+          <button className="primary">{tr("Send reply")}</button>
         </form>
       </>
     );
@@ -645,16 +729,16 @@ function Inbox({
     <>
       <div className="officeTools">
         <input
-          aria-label="Search support"
-          placeholder="Search conversations"
+          aria-label={tr("Search support")}
+          placeholder={tr("Search conversations")}
           value={filter}
           onChange={(e) => search(e.target.value)}
         />
         <button className="primary" onClick={() => pick("new")}>
-          New request
+          {tr("New request")}
         </button>
       </div>
-      {!list.length && <p>Your inbox is empty.</p>}
+      {!list.length && <p>{tr("Your inbox is empty.")}</p>}
       {list
         .filter((x) =>
           [x.subject, x.email, x.status, x.preview]
@@ -665,7 +749,7 @@ function Inbox({
         .map((x) => (
           <button className="officeBox" key={x.id} onClick={() => pick(x.id)}>
             <small>
-              {x.status} · {date(x.updated)} · {x.email}
+              {tr(x.status)} · {date(locale, x.updated)} · {x.email}
             </small>
             <strong>{x.subject}</strong>
             <p>{x.preview.slice(0, 150)}</p>
@@ -684,11 +768,14 @@ type Line = {
   price: number;
   block: number;
   seat: number;
+  admitted?: string;
   cancellable: boolean;
   refund_state: string;
 };
 type Tools = { matches: Fixture[]; run: Run; sync: () => Promise<void> };
 function Desk({ matches, run, sync, booking }: Tools & { booking?: string }) {
+  const { tr, teams } = useLanguage();
+
   const [lines, set] = useState<Line[]>([]),
     [q, search] = useState(booking || ""),
     [selected, choose] = useState("");
@@ -716,23 +803,23 @@ function Desk({ matches, run, sync, booking }: Tools & { booking?: string }) {
         >
           <input
             name="q"
-            aria-label="Search bookings"
-            placeholder="Email or booking number"
+            aria-label={tr("Search bookings")}
+            placeholder={tr("Email or booking number")}
           />
-          <button>Search</button>
+          <button>{tr("Search")}</button>
         </form>
       )}
-      {!lines.length && <p>No bookings found.</p>}
+      {!lines.length && <p>{tr("No bookings found.")}</p>}
       {lines.map((t) => {
         const key = t.id + "-" + t.seat;
         return (
           <div key={key} className="deskLine">
             <div>
               <strong>
-                {match(matches, t.fixture)} · €{t.price}
+                {teams(matches.find((f) => f.id === t.fixture))} · €{t.price}
               </strong>
               <p>
-                Section {t.block} · {rows([t.seat])}
+                {tr("Section")} {t.block} · {tr(rows([t.seat]))}
               </p>
               {!booking && (
                 <small>
@@ -740,12 +827,16 @@ function Desk({ matches, run, sync, booking }: Tools & { booking?: string }) {
                 </small>
               )}
             </div>
-            {!t.active ? (
-              <small>Cancelled · {t.refund_state}</small>
+            {t.admitted ? (
+              <small>{tr("Entry recorded")}</small>
+            ) : !t.active ? (
+              <small>
+                {tr("Cancelled ·")} {t.refund_state}
+              </small>
             ) : !t.cancellable ? (
-              <small>Deadline passed</small>
+              <small>{tr("Deadline passed")}</small>
             ) : selected !== key ? (
-              <button onClick={() => choose(key)}>Cancel ticket</button>
+              <button onClick={() => choose(key)}>{tr("Cancel ticket")}</button>
             ) : (
               <form
                 onSubmit={submit((v) =>
@@ -761,12 +852,13 @@ function Desk({ matches, run, sync, booking }: Tools & { booking?: string }) {
                   }),
                 )}
               >
-                <Field label="Reason for cancellation" name="reason" />
+                <Field label={tr("Reason for cancellation")} name="reason" />
                 <button className="danger">
-                  Confirm cancellation · €{t.price}
+                  {tr("Confirm cancellation · €")}
+                  {t.price}
                 </button>
                 <button type="button" onClick={() => choose("")}>
-                  Keep ticket
+                  {tr("Keep ticket")}
                 </button>
               </form>
             )}
@@ -778,6 +870,9 @@ function Desk({ matches, run, sync, booking }: Tools & { booking?: string }) {
 }
 type Venue = { id: number; name: string; city: string; design: number };
 type Stats = {
+  capacity: number;
+  admitted: number;
+  held: number;
   id: number;
   orders: number;
   sold: number;
@@ -799,6 +894,8 @@ type Dashboard = {
     detail: string;
   }[];
   unsent: number;
+  openCases: number;
+  pendingTransfers: number;
 };
 const localTime = (s?: string) =>
   s
@@ -806,7 +903,166 @@ const localTime = (s?: string) =>
         .toISOString()
         .slice(0, 16)
     : "";
+function Analytics({
+  data,
+  matches,
+  reload,
+}: {
+  data: Dashboard;
+  matches: Fixture[];
+  reload: () => void;
+}) {
+  const { tr, teams, locale, day } = useLanguage();
+
+  const [filter, choose] = useState(-1);
+  const reports = data.reports.filter((r) => filter === -1 || r.id === filter);
+  function sum(k: keyof Stats) {
+    return reports.reduce((n, r) => n + r[k], 0);
+  }
+  const money = (v: number) => "€" + v.toLocaleString(locale);
+  const rate = (a: number, b: number) => (b ? Math.min(100, (100 * a) / b) : 0);
+  const caption = (n: number) =>
+    n > 0 && n < 0.1 ? "<0.1%" : n.toFixed(1) + "%";
+  const percent = rate(sum("admitted"), sum("sold"));
+  const cards = [
+    { label: "Active tickets", value: sum("sold"), Icon: Ticket },
+    { label: "Net bookings", value: money(sum("revenue")), Icon: Wallet },
+    { label: "Seats on hold", value: sum("held"), Icon: Clock3 },
+    { label: "Checked in", value: sum("admitted"), Icon: ScanLine },
+  ];
+  function download() {
+    const columns = [
+      "id",
+      "orders",
+      "capacity",
+      "held",
+      "sold",
+      "admitted",
+      "cancelled",
+      "revenue",
+      "refunds",
+    ] as const;
+    const csv = [
+      columns.join(","),
+      ...reports.map((r) => columns.map((k) => r[k]).join(",")),
+    ].join("\r\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(
+      new Blob([csv], { type: "text/csv;charset=utf-8" }),
+    );
+    a.download = "wc-2030-morocco-report.csv";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  return (
+    <>
+      <div className="filters officeTools">
+        <select
+          value={filter}
+          aria-label={tr("Filter by match")}
+          onChange={(e) => choose(+e.target.value)}
+        >
+          <option value={-1}>{tr("All matches")}</option>
+          {matches.map((m) => (
+            <option key={m.id} value={m.id}>
+              {teams(m)} · {day(m)}
+            </option>
+          ))}
+        </select>
+        <button onClick={reload}>
+          <RefreshCw size={15} /> {tr("Refresh")}
+        </button>
+        <button onClick={download}>
+          <Download size={16} /> {tr("Export CSV")}
+        </button>
+      </div>
+      <div className="kpiGrid">
+        {cards.map(({ label, value, Icon }) => (
+          <article key={label}>
+            <Icon size={19} />
+            <small>{tr(label)}</small>
+            <h3>{value.toLocaleString(locale)}</h3>
+          </article>
+        ))}
+      </div>
+      <div className="adminSplit">
+        <article className="officeBox">
+          <h3>{tr("Ticket sales")}</h3>
+          {reports.map((r) => {
+            const ratio = rate(r.sold, r.capacity);
+            return (
+              <div className="matchBar" key={r.id}>
+                <div>
+                  <strong>{teams(matches.find((f) => f.id === r.id))}</strong>
+                  <b>{money(r.revenue)}</b>
+                </div>
+                <div
+                  className="bar"
+                  role="meter"
+                  aria-label={teams(matches.find((f) => f.id === r.id))}
+                  aria-valuenow={ratio}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                >
+                  <i style={{ width: ratio + "%" }} />
+                </div>
+                <div>
+                  <small>
+                    {r.sold.toLocaleString(locale)} /{" "}
+                    {r.capacity.toLocaleString(locale)} · {caption(ratio)}
+                  </small>
+                  <small>
+                    {r.admitted} {tr("checked in")}
+                  </small>
+                </div>
+              </div>
+            );
+          })}
+          <small>
+            {sum("orders")} {tr("orders ·")} {sum("cancelled")}{" "}
+            {tr("cancelled ·")} {money(sum("refunds"))} {tr("cancelled value")}
+          </small>
+        </article>
+        <aside className="operations">
+          <article className="officeBox">
+            <h3>{tr("Gate activity")}</h3>
+            <div
+              className="gateDial"
+              style={{
+                background:
+                  "conic-gradient(#54e3b1 " + percent + "%, #253550 0)",
+              }}
+            >
+              <b>{caption(percent)}</b>
+            </div>
+            <p>
+              {sum("admitted")} / {sum("sold")} {tr("checked in")}
+            </p>
+          </article>
+          <article className="officeBox">
+            <h3>{tr("Operations")}</h3>
+            <p>
+              {tr("Open requests")} <b>{data.openCases}</b>
+            </p>
+            <p>
+              {tr("Pending transfers")} <b>{data.pendingTransfers}</b>
+            </p>
+            <p>
+              {tr("Delayed emails")} <b>{data.unsent}</b>
+            </p>
+            <p>
+              {tr("Registered users")} <b>{data.users.length}</b>
+            </p>
+          </article>
+        </aside>
+      </div>
+    </>
+  );
+}
+
 function Admin({ user, matches, run, sync }: Tools & { user: User }) {
+  const { tr, teams, locale, day } = useLanguage();
+
   const [d, set] = useState<Dashboard>(),
     [tab, select] = useState("Overview"),
     [id, pick] = useState(-1),
@@ -818,7 +1074,15 @@ function Admin({ user, matches, run, sync }: Tools & { user: User }) {
   useEffect(() => {
     void run(load);
   }, []);
-  if (!d) return <p>Loading dashboard…</p>;
+  useEffect(() => {
+    if (tab !== "Overview") return;
+    const timer = setInterval(
+      () => void load().catch(() => tell("Could not refresh reports.")),
+      15000,
+    );
+    return () => clearInterval(timer);
+  }, [tab]);
+  if (!d) return <p>{tr("Loading dashboard…")}</p>;
   const v = d.venues.find((x) => x.id === id),
     m = matches.find((x) => x.id === id);
   const save = (route: string, data: unknown) =>
@@ -832,12 +1096,12 @@ function Admin({ user, matches, run, sync }: Tools & { user: User }) {
     });
   const venues = d.venues.map((x) => (
     <option key={x.id} value={x.id}>
-      {x.name} · {x.city} / {x.design + 1}
+      {x.name} · {tr(x.city)} / {x.design + 1}
     </option>
   ));
   return (
     <>
-      <div className="officeNav">
+      <div className="officeNav adminTabs">
         {["Overview", "Matches", "Stadiums", "Seats", "Users", "Audit"].map(
           (label) => (
             <button
@@ -849,50 +1113,28 @@ function Admin({ user, matches, run, sync }: Tools & { user: User }) {
                 tell("");
               }}
             >
-              {label}
+              {tr(label)}
             </button>
           ),
         )}
       </div>
-      {message && <p role="status">{message}</p>}
+      {message && <p role="status">{tr(message)}</p>}
       {tab === "Overview" && (
-        <>
-          <div className="metrics">
-            {[
-              ["Users", d.users.length],
-              ["Active tickets", d.reports.reduce((s, x) => s + x.sold, 0)],
-              [
-                "Net bookings",
-                "€" + d.reports.reduce((s, x) => s + x.revenue, 0),
-              ],
-            ].map(([k, n]) => (
-              <div className="officeBox" key={k}>
-                <small>{k}</small>
-                <h3>{n}</h3>
-              </div>
-            ))}
-          </div>
-          <p>Demo totals · {d.unsent} delayed emails</p>
-          {d.reports.map((r) => (
-            <div className="deskLine" key={r.id}>
-              <div>
-                <strong>{match(matches, r.id)}</strong>
-                <p>
-                  {r.orders} orders · {r.sold} active · {r.cancelled} cancelled
-                </p>
-              </div>
-              <div>
-                €{r.revenue} net<small>€{r.refunds} cancelled</small>
-              </div>
-            </div>
-          ))}
-        </>
+        <Analytics
+          matches={matches}
+          data={d}
+          reload={() =>
+            run(async () => {
+              await Promise.all([load(), sync()]);
+            })
+          }
+        />
       )}
       {tab === "Users" && (
         <>
           <input
-            placeholder="Search by email or name"
-            aria-label="Search users"
+            placeholder={tr("Search by email or name")}
+            aria-label={tr("Search users")}
             value={q}
             onChange={(e) => filter(e.target.value)}
           />
@@ -915,17 +1157,21 @@ function Admin({ user, matches, run, sync }: Tools & { user: User }) {
                 <div>
                   <strong>{x.name}</strong>
                   <small>
-                    {x.email} · {x.verified ? "Verified" : "Unverified"}
+                    {x.email} · {x.verified ? tr("Verified") : tr("Unverified")}
                   </small>
                 </div>
                 {x.id === user.id ? (
-                  <small>Your account</small>
+                  <small>{tr("Your account")}</small>
                 ) : (
                   <div className="officeTools">
-                    <select aria-label="Role" name="role" defaultValue={x.role}>
-                      <option>CUSTOMER</option>
-                      <option>SUPPORT</option>
-                      <option>ADMIN</option>
+                    <select
+                      aria-label={tr("Role")}
+                      name="role"
+                      defaultValue={x.role}
+                    >
+                      <option value="CUSTOMER">{tr("CUSTOMER")}</option>
+                      <option value="SUPPORT">{tr("SUPPORT")}</option>
+                      <option value="ADMIN">{tr("ADMIN")}</option>
                     </select>
                     <label>
                       <input
@@ -933,9 +1179,9 @@ function Admin({ user, matches, run, sync }: Tools & { user: User }) {
                         name="enabled"
                         defaultChecked={x.enabled}
                       />
-                      Enabled
+                      {tr("Enabled")}
                     </label>
-                    <button>Save</button>
+                    <button>{tr("Save")}</button>
                   </div>
                 )}
               </form>
@@ -944,13 +1190,13 @@ function Admin({ user, matches, run, sync }: Tools & { user: User }) {
       )}
       {tab === "Audit" && (
         <>
-          {!d.audit.length && <p>No actions recorded yet.</p>}
+          {!d.audit.length && <p>{tr("No actions recorded yet.")}</p>}
           {d.audit.map((x) => (
             <article key={x.id} className="officeBox">
               <small>
-                {date(x.created)} · {x.email}
+                {date(locale, x.created)} · {x.email}
               </small>
-              <strong>{x.action}</strong>
+              <strong>{tr(x.action)}</strong>
               <p>{x.detail}</p>
             </article>
           ))}
@@ -959,9 +1205,9 @@ function Admin({ user, matches, run, sync }: Tools & { user: User }) {
       {tab === "Stadiums" && (
         <>
           <label>
-            Stadium
+            {tr("Stadium")}{" "}
             <select value={id} onChange={(e) => pick(+e.target.value)}>
-              <option value="-1">Add stadium</option>
+              <option value="-1">{tr("Add stadium")}</option>
               {venues}
             </select>
           </label>
@@ -972,11 +1218,11 @@ function Admin({ user, matches, run, sync }: Tools & { user: User }) {
             )}
           >
             <div className="officeFields">
-              <Field label="Name" name="name" value={v?.name} />
-              <Field label="City" name="city" value={v?.city} />
+              <Field label={tr("Name")} name="name" value={v?.name} />
+              <Field label={tr("City")} name="city" value={v?.city} />
             </div>
             <label>
-              Architecture
+              {tr("Architecture")}{" "}
               <select name="design" defaultValue={v?.design}>
                 {[
                   "Quilt · Red and white",
@@ -986,14 +1232,16 @@ function Admin({ user, matches, run, sync }: Tools & { user: User }) {
                   "Arc · Red and green",
                 ].map((t, i) => (
                   <option value={i} key={i}>
-                    {t}
+                    {tr(t)}
                   </option>
                 ))}
               </select>
             </label>
-            <p>Each design uses the same 88 sections and 30,000 seats.</p>
+            <p>
+              {tr("Each design uses the same 88 sections and 30,000 seats.")}
+            </p>
             <button className="primary">
-              {v ? "Save stadium" : "Create stadium"}
+              {v ? tr("Save stadium") : tr("Create stadium")}
             </button>
           </form>
         </>
@@ -1001,12 +1249,12 @@ function Admin({ user, matches, run, sync }: Tools & { user: User }) {
       {tab === "Matches" && (
         <>
           <label>
-            Match
+            {tr("Match")}{" "}
             <select value={id} onChange={(e) => pick(+e.target.value)}>
-              <option value="-1">Add match</option>
+              <option value="-1">{tr("Add match")}</option>
               {matches.map((x) => (
                 <option key={x.id} value={x.id}>
-                  {match(matches, x.id)} · {x.day}
+                  {teams(x)} · {day(x)}
                 </option>
               ))}
             </select>
@@ -1031,34 +1279,34 @@ function Admin({ user, matches, run, sync }: Tools & { user: User }) {
               }),
             )}
           >
-            <Field label="Home" name="home" value={m?.home} />
-            <Field label="Away" name="away" value={m?.away} />
+            <Field label={tr("Home")} name="home" value={m?.home} />
+            <Field label={tr("Away")} name="away" value={m?.away} />
             <label>
-              Stadium
+              {tr("Stadium")}{" "}
               <select name="venue" defaultValue={m?.venue}>
                 {venues}
               </select>
             </label>
             <Field
-              label="Kickoff · local time"
+              label={tr("Kickoff · local time")}
               name="kickoff"
               type="datetime-local"
               value={localTime(m?.kickoff)}
             />
             <Field
-              label="Sales open"
+              label={tr("Sales open")}
               name="opens"
               type="datetime-local"
               value={localTime(m?.opens)}
             />
             <Field
-              label="Sales close"
+              label={tr("Sales close")}
               name="closes"
               type="datetime-local"
               value={localTime(m?.closes)}
             />
             <Field
-              label="Base price (€)"
+              label={tr("Base price (€)")}
               name="base"
               type="number"
               min={1}
@@ -1066,7 +1314,7 @@ function Admin({ user, matches, run, sync }: Tools & { user: User }) {
               value={m?.base}
             />
             <Field
-              label="Cancellation cutoff (hours)"
+              label={tr("Cancellation cutoff (hours)")}
               name="cancelHours"
               type="number"
               min={0}
@@ -1079,10 +1327,10 @@ function Admin({ user, matches, run, sync }: Tools & { user: User }) {
                 type="checkbox"
                 defaultChecked={m?.selling}
               />
-              Enable sales
+              {tr("Enable sales")}
             </label>
             <button className="primary">
-              {m ? "Save match" : "Create match"}
+              {m ? tr("Save match") : tr("Create match")}
             </button>
           </form>
         </>
@@ -1104,34 +1352,35 @@ function Admin({ user, matches, run, sync }: Tools & { user: User }) {
             )}
           >
             <label>
-              Stadium<select name="venue">{venues}</select>
+              {tr("Stadium")}
+              <select name="venue">{venues}</select>
             </label>
             <label>
-              Section
+              {tr("Section")}{" "}
               <select name="block">
                 {d.sections.map((s) => (
                   <option key={s.block} value={s.block}>
-                    {s.block} · {s.capacity} seats
+                    {s.block} · {s.capacity} {tr("seats")}
                   </option>
                 ))}
               </select>
             </label>
             <label>
-              Apply to
+              {tr("Apply to")}{" "}
               <select name="scope">
-                <option value="seat">One seat</option>
-                <option value="section">Whole section</option>
+                <option value="seat">{tr("One seat")}</option>
+                <option value="section">{tr("Whole section")}</option>
               </select>
             </label>
             <label>
-              Availability
+              {tr("Availability")}{" "}
               <select name="available">
-                <option value="closed">Close sales</option>
-                <option value="open">Open sales</option>
+                <option value="closed">{tr("Close sales")}</option>
+                <option value="open">{tr("Open sales")}</option>
               </select>
             </label>
             <Field
-              label="Row"
+              label={tr("Row")}
               name="row"
               type="number"
               value={1}
@@ -1139,18 +1388,19 @@ function Admin({ user, matches, run, sync }: Tools & { user: User }) {
               max={99}
             />
             <Field
-              label="Seat"
+              label={tr("Seat")}
               name="number"
               type="number"
               value={1}
               min={1}
               max={999}
             />
-            <button className="primary">Apply availability</button>
+            <button className="primary">{tr("Apply availability")}</button>
           </form>
           <p>
-            Changes apply to new sales across this venue. A closed section takes
-            priority.
+            {tr(
+              "Changes apply to new sales across this venue. A closed section takes priority.",
+            )}
           </p>
           {d.overrides.map((r) => (
             <div
@@ -1158,14 +1408,15 @@ function Admin({ user, matches, run, sync }: Tools & { user: User }) {
               key={[r.venue, r.block, r.seat].join("-")}
             >
               <span>
-                {d.venues.find((x) => x.id === r.venue)?.name} #{r.venue} ·
-                Section {r.block} · {r.seat ? rows([r.seat]) : "All seats"} ·{" "}
-                {r.available ? "Open" : "Closed"}
+                {d.venues.find((x) => x.id === r.venue)?.name} #{r.venue}{" "}
+                {tr("· Section")} {r.block} ·{" "}
+                {r.seat ? tr(rows([r.seat])) : tr("All seats")} ·{" "}
+                {r.available ? tr("Open") : tr("Closed")}
               </span>
               <button
                 onClick={() => save("availability", { ...r, available: null })}
               >
-                Restore default
+                {tr("Restore default")}
               </button>
             </div>
           ))}

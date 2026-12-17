@@ -1,0 +1,1518 @@
+{
+  "vs": [
+    "contre",
+    "ضد"
+  ],
+  "Unable to load this view. Go back and try again.": [
+    "Vue indisponible. Revenez en arrière et réessayez.",
+    "تعذر تحميل المشهد. ارجع وحاول مجدداً."
+  ],
+  "Seat": [
+    "Place",
+    "المقعد"
+  ],
+  "Loading seat view": [
+    "Chargement de la vue",
+    "جارٍ تحميل المشهد"
+  ],
+  "Drag to look around": [
+    "Faites glisser pour regarder autour de vous",
+    "اسحب للنظر حولك"
+  ],
+  "Section": [
+    "Section",
+    "القسم"
+  ],
+  "· Row": [
+    "· Rang",
+    "· الصف"
+  ],
+  "· Seat": [
+    "· Place",
+    "· المقعد"
+  ],
+  "s": [
+    "s",
+    "ث"
+  ],
+  "Walkthrough progress": [
+    "Progression du parcours",
+    "تقدم المسار"
+  ],
+  "Skip to seat": [
+    "Aller à la place",
+    "الانتقال إلى المقعد"
+  ],
+  "Skip": [
+    "Passer",
+    "تخطي"
+  ],
+  "DEMO TICKET": [
+    "BILLET DÉMO",
+    "تذكرة تجريبية"
+  ],
+  "Stand": [
+    "Tribune",
+    "المدرج"
+  ],
+  "Seats": [
+    "Places",
+    "المقاعد"
+  ],
+  "Demo reservation only · No payment taken · Not valid for entry": [
+    "Réservation de démonstration · Sans paiement · Entrée non autorisée",
+    "حجز تجريبي · بدون دفع · غير صالح للدخول"
+  ],
+  "Entry recorded": [
+    "Entrée enregistrée",
+    "تم تسجيل الدخول للملعب"
+  ],
+  "Transfer pending": [
+    "Transfert en attente",
+    "التحويل قيد الانتظار"
+  ],
+  "Admit 1": [
+    "1 entrée",
+    "دخول شخص واحد"
+  ],
+  "Admit": [
+    "Entrées",
+    "عدد الأشخاص"
+  ],
+  "Demo pass": [
+    "Billet démo",
+    "تذكرة تجريبية"
+  ],
+  "WC 2030 MOROCCO home": [
+    "Accueil WC 2030 MOROCCO",
+    "الرئيسية WC 2030 MOROCCO"
+  ],
+  "Demo": [
+    "Démo",
+    "تجريبي"
+  ],
+  "Notifications": [
+    "Notifications",
+    "الإشعارات"
+  ],
+  "My tickets": [
+    "Mes billets",
+    "تذاكري"
+  ],
+  "Select a match": [
+    "Choisir un match",
+    "اختر مباراة"
+  ],
+  "Previous match": [
+    "Match précédent",
+    "المباراة السابقة"
+  ],
+  "Next match": [
+    "Match suivant",
+    "المباراة التالية"
+  ],
+  "From": [
+    "À partir de",
+    "ابتداءً من"
+  ],
+  "Select match": [
+    "Choisir le match",
+    "اختيار المباراة"
+  ],
+  "THE JOURNEY STARTS HERE": [
+    "LE VOYAGE COMMENCE ICI",
+    "الرحلة تبدأ هنا"
+  ],
+  "More than a match.": [
+    "Plus qu’un match.",
+    "أكثر من مباراة."
+  ],
+  "A whole country in play.": [
+    "Tout un pays en jeu.",
+    "وطن بأكمله في الملعب."
+  ],
+  "From the first whistle to the last train home, discover a football journey shaped by Morocco and shared with the world.": [
+    "Du premier coup de sifflet au dernier train du retour, vivez le football au Maroc et partagez-le avec le monde.",
+    "من صفارة البداية حتى آخر قطار للعودة، استمتع برحلة كروية بروح المغرب يشاركك فيها العالم."
+  ],
+  "01 / THE HOST": [
+    "01 / LE PAYS HÔTE",
+    "01 / البلد المضيف"
+  ],
+  "One welcome.": [
+    "Un même accueil.",
+    "ضيافة واحدة."
+  ],
+  "Many ways to feel it.": [
+    "Mille façons de le vivre.",
+    "بألف طريقة."
+  ],
+  "Ocean air in Tangier. Old city walls in Rabat. The rhythm of Casablanca and the warm evening light of Marrakech. Five match days, a country of its own.": [
+    "L’air marin de Tanger, les remparts de Rabat, le rythme de Casablanca et la lumière du soir à Marrakech. Cinq jours de match au cœur du Maroc.",
+    "نسيم البحر في طنجة، وأسوار الرباط، وإيقاع الدار البيضاء وضوء الغروب في مراكش. خمسة أيام كروية في قلب المغرب."
+  ],
+  "Morocco host cities": [
+    "Villes hôtes marocaines",
+    "المدن المغربية المضيفة"
+  ],
+  "02 / YOUR SEAT": [
+    "02 / VOTRE PLACE",
+    "02 / مقعدك"
+  ],
+  "Get closer": [
+    "Au plus près du terrain",
+    "اقترب من الملعب"
+  ],
+  "before kickoff.": [
+    "avant le coup d’envoi.",
+    "قبل صافرة البداية."
+  ],
+  "Explore every section in 3D, preview the view from a seat, then follow its route from the gate to your row.": [
+    "Explorez les sections en 3D, vérifiez la vue depuis une place et suivez le chemin de la porte à votre rang.",
+    "استكشف الأقسام بتقنية ثلاثية الأبعاد، وشاهد الملعب من مقعدك واتبع الطريق من البوابة حتى صفك."
+  ],
+  "Find your seat": [
+    "Trouver ma place",
+    "ابحث عن مقعدك"
+  ],
+  "03 / THE SPIRIT": [
+    "03 / LA PASSION",
+    "03 / الشغف"
+  ],
+  "Football brings": [
+    "Le football",
+    "كرة القدم"
+  ],
+  "the world together.": [
+    "rassemble le monde.",
+    "تجمع العالم."
+  ],
+  "New colours in the stands. New stories in the streets. One shared love of the beautiful game.": [
+    "De nouvelles couleurs dans les tribunes, de nouvelles histoires dans les rues. Une passion commune pour le football.",
+    "ألوان جديدة في المدرجات وحكايات جديدة في الشوارع وشغف واحد بكرة القدم."
+  ],
+  "A fan-first vision for Morocco 2030": [
+    "Le Maroc 2030 vu par les supporters",
+    "المغرب 2030 بعيون المشجعين"
+  ],
+  "Independent concept demo": [
+    "Concept indépendant",
+    "نموذج تجريبي مستقل"
+  ],
+  "Not an official ticketing service": [
+    "Billetterie non officielle",
+    "خدمة تذاكر غير رسمية"
+  ],
+  "Back to seats": [
+    "Retour aux places",
+    "العودة إلى المقاعد"
+  ],
+  "per seat": [
+    "par place",
+    "للمقعد"
+  ],
+  "Walk from the gate to this seat": [
+    "Marcher de la porte à cette place",
+    "المسار من البوابة إلى المقعد"
+  ],
+  "naviguate": [
+    "Itinéraire",
+    "المسار"
+  ],
+  "Remove this seat": [
+    "Retirer cette place",
+    "حذف هذا المقعد"
+  ],
+  "Add seat": [
+    "Ajouter une place",
+    "أضف مقعداً"
+  ],
+  "Reservation confirmed": [
+    "Réservation confirmée",
+    "تم تأكيد الحجز"
+  ],
+  "Browse matches": [
+    "Voir les matchs",
+    "تصفح المباريات"
+  ],
+  "Print ticket": [
+    "Imprimer le billet",
+    "طباعة التذكرة"
+  ],
+  "Close": [
+    "Fermer",
+    "إغلاق"
+  ],
+  "Review held seats · €": [
+    "Voir la réservation · €",
+    "مراجعة الحجز المؤقت · €"
+  ],
+  "Ticket transfers": [
+    "Transferts de billets",
+    "تحويل التذاكر"
+  ],
+  "Contact support": [
+    "Contacter le support",
+    "تواصل مع الدعم"
+  ],
+  "No tickets yet": [
+    "Aucun billet",
+    "لا توجد تذاكر بعد"
+  ],
+  "Your demo bookings will appear here.": [
+    "Vos réservations de démonstration apparaîtront ici.",
+    "ستظهر حجوزاتك التجريبية هنا."
+  ],
+  "Total €": [
+    "Total €",
+    "المجموع €"
+  ],
+  "Profile": [
+    "Profil",
+    "الملف الشخصي"
+  ],
+  "Support": [
+    "Support",
+    "الدعم"
+  ],
+  "Bookings": [
+    "Réservations",
+    "الحجوزات"
+  ],
+  "Gate scanner": [
+    "Contrôle d’accès",
+    "ماسح التذاكر"
+  ],
+  "Manage": [
+    "Gestion",
+    "الإدارة"
+  ],
+  "This hold has ended. Check My tickets or choose seats again.": [
+    "La réservation a expiré. Consultez Mes billets ou choisissez à nouveau.",
+    "انتهت مهلة الحجز. تحقق من تذاكري أو اختر مقاعد جديدة."
+  ],
+  "Google connected": [
+    "Google connecté",
+    "تم ربط Google"
+  ],
+  "Verified": [
+    "Vérifié",
+    "تم التحقق"
+  ],
+  "Check your email to verify your account before booking. Open the link, then return here and refresh.": [
+    "Vérifiez votre adresse e-mail avant de réserver. Ouvrez le lien reçu puis revenez actualiser cette page.",
+    "تحقق من بريدك قبل الحجز. افتح الرابط ثم عد إلى الصفحة وحدّثها."
+  ],
+  "Resend verification": [
+    "Renvoyer le lien",
+    "إعادة إرسال رابط التحقق"
+  ],
+  "Display name": [
+    "Nom affiché",
+    "اسم العرض"
+  ],
+  "Save profile": [
+    "Enregistrer le profil",
+    "حفظ الملف الشخصي"
+  ],
+  "Manage bookings": [
+    "Gérer les réservations",
+    "إدارة الحجوزات"
+  ],
+  "Admin dashboard": [
+    "Tableau de bord",
+    "لوحة الإدارة"
+  ],
+  "Sign out": [
+    "Se déconnecter",
+    "تسجيل الخروج"
+  ],
+  "Email": [
+    "E-mail",
+    "البريد الإلكتروني"
+  ],
+  "Confirm this email address to unlock booking and support.": [
+    "Confirmez votre adresse pour réserver et contacter le support.",
+    "أكد بريدك للحجز والتواصل مع الدعم."
+  ],
+  "Create account": [
+    "Créer un compte",
+    "إنشاء حساب"
+  ],
+  "Forgot password?": [
+    "Mot de passe oublié ?",
+    "نسيت كلمة المرور؟"
+  ],
+  "Booking": [
+    "Réservation",
+    "الحجز"
+  ],
+  "General enquiry": [
+    "Demande générale",
+    "استفسار عام"
+  ],
+  "Subject": [
+    "Objet",
+    "الموضوع"
+  ],
+  "How can we help?": [
+    "Comment pouvons-nous vous aider ?",
+    "كيف يمكننا مساعدتك؟"
+  ],
+  "For an extra ticket, include the row and seat you want to cancel.": [
+    "Pour annuler un billet en trop, indiquez le rang et la place.",
+    "لإلغاء تذكرة إضافية، اذكر الصف والمقعد."
+  ],
+  "Send message": [
+    "Envoyer",
+    "إرسال الرسالة"
+  ],
+  "Cancel": [
+    "Annuler",
+    "إلغاء"
+  ],
+  "All conversations": [
+    "Toutes les conversations",
+    "جميع المحادثات"
+  ],
+  "Reply": [
+    "Réponse",
+    "رد"
+  ],
+  "Case status": [
+    "État de la demande",
+    "حالة الطلب"
+  ],
+  "In progress": [
+    "En cours",
+    "قيد المعالجة"
+  ],
+  "Resolved": [
+    "Résolu",
+    "تم الحل"
+  ],
+  "Open": [
+    "Ouvert",
+    "مفتوح"
+  ],
+  "Send reply": [
+    "Répondre",
+    "إرسال الرد"
+  ],
+  "Search support": [
+    "Rechercher une demande",
+    "البحث في الدعم"
+  ],
+  "Search conversations": [
+    "Rechercher une conversation",
+    "البحث في المحادثات"
+  ],
+  "New request": [
+    "Nouvelle demande",
+    "طلب جديد"
+  ],
+  "Your inbox is empty.": [
+    "Aucune conversation.",
+    "لا توجد محادثات."
+  ],
+  "Search bookings": [
+    "Rechercher des réservations",
+    "البحث في الحجوزات"
+  ],
+  "Email or booking number": [
+    "E-mail ou numéro de réservation",
+    "البريد الإلكتروني أو رقم الحجز"
+  ],
+  "Search": [
+    "Rechercher",
+    "بحث"
+  ],
+  "No bookings found.": [
+    "Aucune réservation trouvée.",
+    "لم يتم العثور على حجوزات."
+  ],
+  "Cancelled ·": [
+    "Annulé ·",
+    "ملغاة ·"
+  ],
+  "Deadline passed": [
+    "Délai dépassé",
+    "انتهت المهلة"
+  ],
+  "Cancel ticket": [
+    "Annuler le billet",
+    "إلغاء التذكرة"
+  ],
+  "Reason for cancellation": [
+    "Motif de l’annulation",
+    "سبب الإلغاء"
+  ],
+  "Confirm cancellation · €": [
+    "Confirmer l’annulation · €",
+    "تأكيد الإلغاء · €"
+  ],
+  "Keep ticket": [
+    "Garder le billet",
+    "الاحتفاظ بالتذكرة"
+  ],
+  "Filter by match": [
+    "Filtrer par match",
+    "تصفية حسب المباراة"
+  ],
+  "All matches": [
+    "Tous les matchs",
+    "جميع المباريات"
+  ],
+  "Refresh": [
+    "Actualiser",
+    "تحديث"
+  ],
+  "Export CSV": [
+    "Exporter CSV",
+    "تصدير CSV"
+  ],
+  "Ticket sales": [
+    "Ventes de billets",
+    "مبيعات التذاكر"
+  ],
+  "checked in": [
+    "entrées",
+    "دخلوا الملعب"
+  ],
+  "orders ·": [
+    "commandes ·",
+    "طلبات ·"
+  ],
+  "cancelled ·": [
+    "annulations ·",
+    "ملغاة ·"
+  ],
+  "cancelled value": [
+    "de billets annulés",
+    "قيمة التذاكر الملغاة"
+  ],
+  "Gate activity": [
+    "Contrôle des entrées",
+    "حركة الدخول"
+  ],
+  "Operations": [
+    "Opérations",
+    "العمليات"
+  ],
+  "Open requests": [
+    "Demandes ouvertes",
+    "الطلبات المفتوحة"
+  ],
+  "Pending transfers": [
+    "Transferts en attente",
+    "التحويلات المعلقة"
+  ],
+  "Delayed emails": [
+    "E-mails retardés",
+    "الرسائل المتأخرة"
+  ],
+  "Registered users": [
+    "Utilisateurs inscrits",
+    "المستخدمون المسجلون"
+  ],
+  "Loading dashboard…": [
+    "Chargement des indicateurs…",
+    "جارٍ تحميل لوحة الإدارة…"
+  ],
+  "Search by email or name": [
+    "Rechercher par e-mail ou nom",
+    "ابحث بالبريد أو الاسم"
+  ],
+  "Search users": [
+    "Rechercher des utilisateurs",
+    "البحث عن مستخدمين"
+  ],
+  "Your account": [
+    "Votre compte",
+    "حسابك"
+  ],
+  "Role": [
+    "Rôle",
+    "الدور"
+  ],
+  "CUSTOMER": [
+    "CLIENT",
+    "عميل"
+  ],
+  "SUPPORT": [
+    "ASSISTANCE",
+    "موظف دعم"
+  ],
+  "ADMIN": [
+    "ADMIN",
+    "مدير"
+  ],
+  "Enabled": [
+    "Activé",
+    "مفعّل"
+  ],
+  "Save": [
+    "Enregistrer",
+    "حفظ"
+  ],
+  "No actions recorded yet.": [
+    "Aucune action enregistrée.",
+    "لم تُسجل أي إجراءات بعد."
+  ],
+  "Stadium": [
+    "Stade",
+    "الملعب"
+  ],
+  "Add stadium": [
+    "Ajouter un stade",
+    "إضافة ملعب"
+  ],
+  "Name": [
+    "Nom",
+    "الاسم"
+  ],
+  "City": [
+    "Ville",
+    "المدينة"
+  ],
+  "Architecture": [
+    "Architecture",
+    "التصميم"
+  ],
+  "Each design uses the same 88 sections and 30,000 seats.": [
+    "Chaque modèle comprend les mêmes 88 sections et 30 000 places.",
+    "يشمل كل تصميم نفس الأقسام الـ 88 والمقاعد الـ 30 ألفاً."
+  ],
+  "Match": [
+    "Match",
+    "المباراة"
+  ],
+  "Add match": [
+    "Ajouter un match",
+    "إضافة مباراة"
+  ],
+  "Home": [
+    "Équipe locale",
+    "الفريق المضيف"
+  ],
+  "Away": [
+    "Équipe visiteuse",
+    "الفريق الضيف"
+  ],
+  "Kickoff · local time": [
+    "Coup d’envoi · heure locale",
+    "البداية · التوقيت المحلي"
+  ],
+  "Sales open": [
+    "Ouverture des ventes",
+    "بدء البيع"
+  ],
+  "Sales close": [
+    "Clôture des ventes",
+    "نهاية البيع"
+  ],
+  "Base price (€)": [
+    "Tarif de base (€)",
+    "السعر الأساسي (€)"
+  ],
+  "Cancellation cutoff (hours)": [
+    "Délai d’annulation (heures)",
+    "مهلة الإلغاء (ساعات)"
+  ],
+  "Enable sales": [
+    "Activer les ventes",
+    "تفعيل البيع"
+  ],
+  "seats": [
+    "places",
+    "مقاعد"
+  ],
+  "Apply to": [
+    "Appliquer à",
+    "تطبيق على"
+  ],
+  "One seat": [
+    "Une place",
+    "مقعد واحد"
+  ],
+  "Whole section": [
+    "Section entière",
+    "القسم بالكامل"
+  ],
+  "Availability": [
+    "Disponibilité",
+    "التوفر"
+  ],
+  "Close sales": [
+    "Fermer les ventes",
+    "إغلاق البيع"
+  ],
+  "Open sales": [
+    "Ouvrir les ventes",
+    "فتح البيع"
+  ],
+  "Row": [
+    "Rang",
+    "الصف"
+  ],
+  "Apply availability": [
+    "Mettre à jour",
+    "تطبيق التوفر"
+  ],
+  "Changes apply to new sales across this venue. A closed section takes priority.": [
+    "Les modifications concernent les nouvelles ventes du stade. La fermeture d’une section reste prioritaire.",
+    "تسري التغييرات على المبيعات الجديدة في الملعب. إغلاق القسم له الأولوية."
+  ],
+  "· Section": [
+    "· Section",
+    "· القسم"
+  ],
+  "Restore default": [
+    "Rétablir",
+    "استعادة الإعدادات"
+  ],
+  "Connect Google using the same email to sign in next time.": [
+    "Associez Google avec la même adresse pour vos prochaines connexions.",
+    "اربط Google بنفس البريد لتسجيل الدخول لاحقاً."
+  ],
+  "Loading Google sign-in…": [
+    "Chargement de Google…",
+    "جارٍ تحميل Google…"
+  ],
+  "Retry Google sign-in": [
+    "Réessayer avec Google",
+    "إعادة المحاولة باستخدام Google"
+  ],
+  "or use email": [
+    "ou par e-mail",
+    "أو بالبريد الإلكتروني"
+  ],
+  "unread": [
+    "non lues",
+    "غير مقروءة"
+  ],
+  "Mark all read": [
+    "Tout marquer comme lu",
+    "تحديد الكل كمقروء"
+  ],
+  "No notifications yet.": [
+    "Aucune notification.",
+    "لا توجد إشعارات بعد."
+  ],
+  "Accept ticket": [
+    "Accepter le billet",
+    "قبول التذكرة"
+  ],
+  "Decline": [
+    "Refuser",
+    "رفض"
+  ],
+  "Cancel transfer": [
+    "Annuler le transfert",
+    "إلغاء التحويل"
+  ],
+  "Send a ticket": [
+    "Envoyer un billet",
+    "إرسال تذكرة"
+  ],
+  "Ticket": [
+    "Billet",
+    "التذكرة"
+  ],
+  "Recipient email": [
+    "E-mail du destinataire",
+    "بريد المستلم"
+  ],
+  "Use a verified account. Entry pauses until the transfer is resolved. Acceptance replaces your QR code. Refunds go to the original buyer.": [
+    "Utilisez un compte vérifié. L’entrée est suspendue pendant le transfert. L’acceptation remplace votre code QR. Tout remboursement revient à l’acheteur initial.",
+    "استخدم حساباً موثقاً. يتوقف الدخول مؤقتاً حتى حسم التحويل. عند القبول يتغيّر الرمز وتُعاد المبالغ للمشتري الأصلي."
+  ],
+  "Send invitation": [
+    "Envoyer l’invitation",
+    "إرسال الدعوة"
+  ],
+  "No tickets to transfer yet.": [
+    "Aucun billet à transférer.",
+    "لا توجد تذاكر للتحويل."
+  ],
+  "History": [
+    "Historique",
+    "السجل"
+  ],
+  "Scan one seat at a time": [
+    "Scannez une place à la fois",
+    "امسح تذكرة واحدة في كل مرة"
+  ],
+  "Demo admission only": [
+    "Entrée de démonstration uniquement",
+    "دخول تجريبي فقط"
+  ],
+  "Confirm entry": [
+    "Confirmer l’entrée",
+    "تأكيد الدخول"
+  ],
+  "Scan next ticket": [
+    "Scanner le billet suivant",
+    "مسح التذكرة التالية"
+  ],
+  "Upload QR": [
+    "Importer un QR",
+    "رفع صورة الرمز"
+  ],
+  "Ticket code": [
+    "Code du billet",
+    "رمز التذكرة"
+  ],
+  "Check ticket": [
+    "Vérifier le billet",
+    "تحقق من التذكرة"
+  ],
+  "Loading stadium": [
+    "Chargement du stade",
+    "جارٍ تحميل الملعب"
+  ],
+  "Reload stadium": [
+    "Recharger le stade",
+    "إعادة تحميل الملعب"
+  ],
+  "available": [
+    "disponibles",
+    "متاحة"
+  ],
+  "Exterior": [
+    "Extérieur",
+    "الخارج"
+  ],
+  "Zoom out": [
+    "Zoom arrière",
+    "تصغير"
+  ],
+  "Reset stadium view": [
+    "Réinitialiser la vue",
+    "إعادة ضبط المشهد"
+  ],
+  "Zoom in": [
+    "Zoom avant",
+    "تكبير"
+  ],
+  "Unable to reach the ticket office.": [
+    "Billetterie inaccessible.",
+    "تعذر الوصول إلى خدمة التذاكر."
+  ],
+  "Animated route from the gate to your seat": [
+    "Trajet animé de la porte à votre place",
+    "مسار متحرك من البوابة إلى مقعدك"
+  ],
+  "View from seat. Drag or use arrow keys to look around.": [
+    "Vue depuis la place. Faites glisser ou utilisez les flèches pour regarder autour de vous.",
+    "المشهد من المقعد. اسحب أو استخدم الأسهم للنظر حولك."
+  ],
+  "Resume walkthrough": [
+    "Reprendre le parcours",
+    "متابعة المسار"
+  ],
+  "Pause walkthrough": [
+    "Mettre en pause",
+    "إيقاف مؤقت"
+  ],
+  "Face value": [
+    "Valeur faciale",
+    "قيمة التذكرة"
+  ],
+  "Total": [
+    "Total",
+    "المجموع"
+  ],
+  "Manage transfer": [
+    "Gérer le transfert",
+    "إدارة التحويل"
+  ],
+  "Transfer ticket": [
+    "Transférer",
+    "تحويل التذكرة"
+  ],
+  "Could not refresh your account.": [
+    "Actualisation du compte impossible.",
+    "تعذر تحديث الحساب."
+  ],
+  "Ticket office unavailable. Try reloading.": [
+    "Billetterie indisponible. Actualisez la page.",
+    "خدمة التذاكر غير متاحة. حدّث الصفحة."
+  ],
+  "Could not connect to the ticket office. Reload to retry.": [
+    "Connexion à la billetterie impossible. Actualisez la page.",
+    "تعذر الاتصال بخدمة التذاكر. حدّث الصفحة."
+  ],
+  "Could not load seat map. Reload to retry.": [
+    "Plan indisponible. Actualisez la page.",
+    "تعذر تحميل خريطة المقاعد. حدّث الصفحة."
+  ],
+  "Please try again.": [
+    "Veuillez réessayer.",
+    "يرجى إعادة المحاولة."
+  ],
+  "Could not confirm. Check My tickets before trying again.": [
+    "Confirmation impossible. Vérifiez Mes billets avant de réessayer.",
+    "تعذر التأكيد. تحقق من تذاكري قبل إعادة المحاولة."
+  ],
+  "Sign in": [
+    "Connexion",
+    "دخول"
+  ],
+  "Exit fullscreen": [
+    "Quitter le plein écran",
+    "مغادرة ملء الشاشة"
+  ],
+  "Fullscreen": [
+    "Plein écran",
+    "ملء الشاشة"
+  ],
+  "Get tickets for": [
+    "Billets pour",
+    "تذاكر"
+  ],
+  "Select": [
+    "Sélectionner",
+    "اختيار"
+  ],
+  "Get tickets": [
+    "Billets",
+    "احجز"
+  ],
+  "Explore stadium": [
+    "Explorer le stade",
+    "استكشف الملعب"
+  ],
+  "Show": [
+    "Afficher",
+    "عرض"
+  ],
+  "Tangier": [
+    "Tanger",
+    "طنجة"
+  ],
+  "Rabat": [
+    "Rabat",
+    "الرباط"
+  ],
+  "Casablanca": [
+    "Casablanca",
+    "الدار البيضاء"
+  ],
+  "Marrakech": [
+    "Marrakech",
+    "مراكش"
+  ],
+  "Agadir": [
+    "Agadir",
+    "أكادير"
+  ],
+  "Morocco": [
+    "Maroc",
+    "المغرب"
+  ],
+  "Brazil": [
+    "Brésil",
+    "البرازيل"
+  ],
+  "France": [
+    "France",
+    "فرنسا"
+  ],
+  "Spain": [
+    "Espagne",
+    "إسبانيا"
+  ],
+  "Argentina": [
+    "Argentine",
+    "الأرجنتين"
+  ],
+  "Japan": [
+    "Japon",
+    "اليابان"
+  ],
+  "Live availability": [
+    "Places en direct",
+    "التوفر المباشر"
+  ],
+  "Refreshing seats": [
+    "Actualisation",
+    "جارٍ التحديث"
+  ],
+  "Preview": [
+    "Aperçu",
+    "معاينة"
+  ],
+  "Booking…": [
+    "Réservation…",
+    "جارٍ الحجز…"
+  ],
+  "Sales closed": [
+    "Ventes closes",
+    "انتهى البيع"
+  ],
+  "Seat taken": [
+    "Place prise",
+    "المقعد محجوز"
+  ],
+  "Book": [
+    "Réserver",
+    "احجز"
+  ],
+  "Welcome back": [
+    "Bon retour",
+    "مرحباً بعودتك"
+  ],
+  "Create your account": [
+    "Créer votre compte",
+    "أنشئ حسابك"
+  ],
+  "Reset your password": [
+    "Réinitialiser le mot de passe",
+    "إعادة تعيين كلمة المرور"
+  ],
+  "Choose a new password": [
+    "Choisir un nouveau mot de passe",
+    "اختر كلمة مرور جديدة"
+  ],
+  "Verify your email": [
+    "Vérifier votre e-mail",
+    "تحقق من بريدك"
+  ],
+  "Ticket desk": [
+    "Billetterie",
+    "مكتب التذاكر"
+  ],
+  "Administration": [
+    "Administration",
+    "الإدارة"
+  ],
+  "Review your seats": [
+    "Vérifier vos places",
+    "راجع مقاعدك"
+  ],
+  "Held for": [
+    "Réservation temporaire",
+    "مهلة الحجز"
+  ],
+  "Hold ended": [
+    "Réservation expirée",
+    "انتهت المهلة"
+  ],
+  "Stripe test mode. Use a test card only.": [
+    "Stripe en mode test. Utilisez une carte de test.",
+    "وضع Stripe التجريبي. استخدم بطاقة اختبار فقط."
+  ],
+  "Demo booking. No payment will be taken.": [
+    "Réservation démo. Aucun montant ne sera débité.",
+    "حجز تجريبي. لن يتم خصم أي مبلغ."
+  ],
+  "Continue to Stripe": [
+    "Continuer vers Stripe",
+    "المتابعة إلى Stripe"
+  ],
+  "Confirm booking": [
+    "Confirmer la réservation",
+    "تأكيد الحجز"
+  ],
+  "Release seats": [
+    "Libérer les places",
+    "تحرير المقاعد"
+  ],
+  "Return to seats": [
+    "Retour aux places",
+    "العودة إلى المقاعد"
+  ],
+  "Profile updated.": [
+    "Profil mis à jour.",
+    "تم تحديث الملف الشخصي."
+  ],
+  "If the account exists, check your email for a reset link.": [
+    "Si le compte existe, consultez votre e-mail pour le lien.",
+    "إذا كان الحساب موجوداً، راجع بريدك لاستعادة كلمة المرور."
+  ],
+  "Email verified. You can book your seat.": [
+    "Adresse vérifiée. Vous pouvez réserver.",
+    "تم التحقق من البريد. يمكنك الحجز الآن."
+  ],
+  "Password changed. Sign in with your new password.": [
+    "Mot de passe modifié. Reconnectez-vous.",
+    "تم تغيير كلمة المرور. سجّل الدخول من جديد."
+  ],
+  "Google connected. You can sign in either way.": [
+    "Google associé. Les deux méthodes fonctionnent.",
+    "تم الربط مع Google. يمكنك استخدام الطريقتين."
+  ],
+  "FAN ACCESS": [
+    "ESPACE SUPPORTER",
+    "حساب المشجع"
+  ],
+  "Verification email queued.": [
+    "E-mail de vérification en attente d’envoi.",
+    "تمت جدولة رسالة التحقق."
+  ],
+  "Support inbox": [
+    "Boîte de réception",
+    "صندوق الدعم"
+  ],
+  "Password": [
+    "Mot de passe",
+    "كلمة المرور"
+  ],
+  "Password · 12 or more characters": [
+    "Mot de passe · 12 caractères minimum",
+    "كلمة المرور · 12 حرفاً على الأقل"
+  ],
+  "Please wait…": [
+    "Veuillez patienter…",
+    "يرجى الانتظار…"
+  ],
+  "Sign up": [
+    "S’inscrire",
+    "التسجيل"
+  ],
+  "Send reset link": [
+    "Envoyer le lien",
+    "إرسال رابط الاستعادة"
+  ],
+  "Verify email": [
+    "Vérifier l’e-mail",
+    "تأكيد البريد الإلكتروني"
+  ],
+  "Save password": [
+    "Enregistrer le mot de passe",
+    "حفظ كلمة المرور"
+  ],
+  "Back to matches": [
+    "Retour aux matchs",
+    "العودة إلى المباريات"
+  ],
+  "Back to sign in": [
+    "Retour à la connexion",
+    "العودة إلى تسجيل الدخول"
+  ],
+  "· Assigned to": [
+    "· Assigné à",
+    "· المسؤول"
+  ],
+  "Active tickets": [
+    "Billets actifs",
+    "التذاكر النشطة"
+  ],
+  "Net bookings": [
+    "Ventes nettes",
+    "صافي المبيعات"
+  ],
+  "Seats on hold": [
+    "Places en attente",
+    "الحجوزات المؤقتة"
+  ],
+  "Checked in": [
+    "Entrées",
+    "الحضور"
+  ],
+  "Overview": [
+    "Vue d’ensemble",
+    "نظرة عامة"
+  ],
+  "Could not refresh reports.": [
+    "Impossible d’actualiser les rapports.",
+    "تعذر تحديث التقارير."
+  ],
+  "Changes saved.": [
+    "Modifications enregistrées.",
+    "تم حفظ التغييرات."
+  ],
+  "Matches": [
+    "Matchs",
+    "المباريات"
+  ],
+  "Stadiums": [
+    "Stades",
+    "الملاعب"
+  ],
+  "Users": [
+    "Utilisateurs",
+    "المستخدمون"
+  ],
+  "Audit": [
+    "Journal",
+    "سجل الإجراءات"
+  ],
+  "Unverified": [
+    "Non vérifié",
+    "غير موثق"
+  ],
+  "Quilt · Red and white": [
+    "Losanges · Rouge et blanc",
+    "معينات · أحمر وأبيض"
+  ],
+  "Sail · Blue and white": [
+    "Voile · Bleu et blanc",
+    "شراع · أزرق وأبيض"
+  ],
+  "Forge · Yellow and black": [
+    "Forge · Jaune et noir",
+    "حديد · أصفر وأسود"
+  ],
+  "Grove · Green and white": [
+    "Bosquet · Vert et blanc",
+    "حديقة · أخضر وأبيض"
+  ],
+  "Arc · Red and green": [
+    "Arc · Rouge et vert",
+    "قوس · أحمر وأخضر"
+  ],
+  "Save stadium": [
+    "Enregistrer le stade",
+    "حفظ الملعب"
+  ],
+  "Create stadium": [
+    "Créer le stade",
+    "إنشاء الملعب"
+  ],
+  "Save match": [
+    "Enregistrer le match",
+    "حفظ المباراة"
+  ],
+  "Create match": [
+    "Créer le match",
+    "إنشاء المباراة"
+  ],
+  "All seats": [
+    "Toutes les places",
+    "جميع المقاعد"
+  ],
+  "Closed": [
+    "Fermé",
+    "مغلق"
+  ],
+  "Google sign-in unavailable.": [
+    "Connexion Google indisponible.",
+    "تسجيل الدخول عبر Google غير متوفر."
+  ],
+  "Booking confirmed": [
+    "Réservation confirmée",
+    "تم تأكيد الحجز"
+  ],
+  "Your seat hold expired": [
+    "Réservation temporaire expirée",
+    "انتهت مهلة حجز المقاعد"
+  ],
+  "Ticket cancelled": [
+    "Billet annulé",
+    "تم إلغاء التذكرة"
+  ],
+  "Support request received": [
+    "Demande reçue",
+    "تم استلام طلب الدعم"
+  ],
+  "New support message": [
+    "Nouveau message de support",
+    "رسالة دعم جديدة"
+  ],
+  "Support replied": [
+    "Le support a répondu",
+    "رد فريق الدعم"
+  ],
+  "A ticket is waiting for you": [
+    "Un billet vous attend",
+    "تذكرة في انتظارك"
+  ],
+  "Transfer invitation sent": [
+    "Invitation envoyée",
+    "تم إرسال دعوة التحويل"
+  ],
+  "Ticket added to your wallet": [
+    "Billet ajouté à votre portefeuille",
+    "أضيفت التذكرة إلى محفظتك"
+  ],
+  "Transfer accepted": [
+    "Transfert accepté",
+    "تم قبول التحويل"
+  ],
+  "Transfer declined": [
+    "Transfert refusé",
+    "تم رفض التحويل"
+  ],
+  "Transfer cancelled": [
+    "Transfert annulé",
+    "تم إلغاء التحويل"
+  ],
+  "Transfer expired": [
+    "Transfert expiré",
+    "انتهت مهلة التحويل"
+  ],
+  "ACCEPTED": [
+    "ACCEPTÉ",
+    "مقبول"
+  ],
+  "DECLINED": [
+    "REFUSÉ",
+    "مرفوض"
+  ],
+  "To": [
+    "À",
+    "إلى"
+  ],
+  "PENDING": [
+    "EN ATTENTE",
+    "قيد الانتظار"
+  ],
+  "REVOKED": [
+    "ANNULÉ",
+    "ملغى"
+  ],
+  "Invalid ticket code.": [
+    "Code de billet invalide.",
+    "رمز التذكرة غير صالح."
+  ],
+  "Camera unavailable. Upload a QR image or enter the code.": [
+    "Caméra indisponible. Importez une image ou saisissez le code.",
+    "الكاميرا غير متوفرة. ارفع صورة الرمز أو أدخله يدوياً."
+  ],
+  "Ticket valid": [
+    "Billet valable",
+    "التذكرة صالحة"
+  ],
+  "Stop camera": [
+    "Arrêter la caméra",
+    "إيقاف الكاميرا"
+  ],
+  "Use camera": [
+    "Utiliser la caméra",
+    "استخدام الكاميرا"
+  ],
+  "Could not read this image.": [
+    "Impossible de lire cette image.",
+    "تعذرت قراءة الصورة."
+  ],
+  "Exterior. Drag or use the arrows to orbit. Return to seats to choose a section.": [
+    "Extérieur. Faites glisser ou utilisez les flèches pour tourner. Revenez aux places pour choisir une section.",
+    "المشهد الخارجي. اسحب أو استخدم الأسهم للدوران. عد إلى المقاعد لاختيار قسم."
+  ],
+  ". Select a seat for its view. Arrow keys move between seats, Enter previews and Escape returns to all sections.": [
+    ". Choisissez une place. Utilisez les flèches, Entrée pour voir et Échap pour revenir.",
+    ". اختر مقعداً. استخدم الأسهم للتنقل وزر الإدخال للمعاينة والهروب للعودة."
+  ],
+  "3D stadium. Select a section to see its seats. Drag to rotate, scroll or pinch to zoom. Use arrow keys and Enter to select a section.": [
+    "Stade 3D. Choisissez une section pour voir ses places. Glissez pour tourner, utilisez la molette ou pincez pour zoomer. Flèches et Entrée pour sélectionner.",
+    "ملعب ثلاثي الأبعاد. اختر قسماً لعرض مقاعده. اسحب للدوران وقرّب بإصبعين. استخدم الأسهم وزر الإدخال للاختيار."
+  ],
+  "Return to stadium seats": [
+    "Retour aux places du stade",
+    "العودة إلى مقاعد الملعب"
+  ],
+  "Back to all sections": [
+    "Retour à toutes les sections",
+    "العودة إلى جميع الأقسام"
+  ],
+  "Back": [
+    "Retour",
+    "رجوع"
+  ],
+  "All sections": [
+    "Toutes les sections",
+    "جميع الأقسام"
+  ],
+  "Taken": [
+    "Occupé",
+    "محجوز"
+  ],
+  "Show seating sections": [
+    "Afficher les sections",
+    "عرض الأقسام"
+  ],
+  "Explore stadium exterior": [
+    "Explorer l’extérieur du stade",
+    "استكشاف الملعب من الخارج"
+  ],
+  "seat": [
+    "une place",
+    "مقعد"
+  ],
+  "West": [
+    "Ouest",
+    "الغرب"
+  ],
+  "Southwest": [
+    "Sud-ouest",
+    "الجنوب الغربي"
+  ],
+  "South": [
+    "Sud",
+    "الجنوب"
+  ],
+  "Southeast": [
+    "Sud-est",
+    "الجنوب الشرقي"
+  ],
+  "East": [
+    "Est",
+    "الشرق"
+  ],
+  "Northeast": [
+    "Nord-est",
+    "الشمال الشرقي"
+  ],
+  "North": [
+    "Nord",
+    "الشمال"
+  ],
+  "Northwest": [
+    "Nord-ouest",
+    "الشمال الغربي"
+  ],
+  "Gate": [
+    "Porte",
+    "البوابة"
+  ],
+  "Turn left": [
+    "Tournez à gauche",
+    "انعطف يساراً"
+  ],
+  "Turn right": [
+    "Tournez à droite",
+    "انعطف يميناً"
+  ],
+  "OPEN": [
+    "OUVERT",
+    "مفتوح"
+  ],
+  "IN_PROGRESS": [
+    "EN COURS",
+    "قيد المعالجة"
+  ],
+  "RESOLVED": [
+    "RÉSOLU",
+    "تم الحل"
+  ],
+  "CANCELLED": [
+    "ANNULÉ",
+    "ملغى"
+  ],
+  "EXPIRED": [
+    "EXPIRÉ",
+    "منتهي الصلاحية"
+  ],
+  "Munich": [
+    "Munich",
+    "ميونخ"
+  ],
+  "Manchester": [
+    "Manchester",
+    "مانشستر"
+  ],
+  "London": [
+    "Londres",
+    "لندن"
+  ],
+  "Madrid": [
+    "Madrid",
+    "مدريد"
+  ],
+  "Sender": [
+    "De",
+    "من"
+  ],
+  "Record not found.": [
+    "Élément introuvable.",
+    "العنصر غير موجود."
+  ],
+  "Wrong match. Check the selected fixture.": [
+    "Mauvais match. Vérifiez votre sélection.",
+    "المباراة غير مطابقة. تحقق من الاختيار."
+  ],
+  "Already admitted. Do not admit again.": [
+    "Billet déjà utilisé. Refusez une seconde entrée.",
+    "تم استخدام التذكرة. لا تسمح بالدخول مرة أخرى."
+  ],
+  "This match has ended.": [
+    "Ce match est terminé.",
+    "انتهت المباراة."
+  ],
+  "Transfer pending. Resolve it before entry.": [
+    "Transfert en attente. Finalisez-le avant l’entrée.",
+    "التحويل معلق. احسمه قبل الدخول."
+  ],
+  "This ticket has already been used.": [
+    "Ce billet a déjà été utilisé.",
+    "تم استخدام التذكرة."
+  ],
+  "This ticket cannot be transferred.": [
+    "Ce billet ne peut pas être transféré.",
+    "لا يمكن تحويل التذكرة."
+  ],
+  "Enter another verified WC 2030 MOROCCO account email.": [
+    "Indiquez l’adresse d’un autre compte vérifié.",
+    "أدخل بريد حساب موثق آخر."
+  ],
+  "This transfer is closed.": [
+    "Ce transfert est clos.",
+    "انتهى التحويل."
+  ],
+  "That record is unavailable. Refresh and try again.": [
+    "Indisponible. Actualisez et réessayez.",
+    "غير متاح. حدّث الصفحة وأعد المحاولة."
+  ],
+  "Check the submitted details.": [
+    "Vérifiez les informations saisies.",
+    "تحقق من المعلومات المدخلة."
+  ],
+  "Email or password is incorrect, or this account is disabled.": [
+    "Identifiants incorrects ou compte désactivé.",
+    "بيانات الدخول غير صحيحة أو الحساب معطّل."
+  ],
+  "Try signing in or resetting your password.": [
+    "Connectez-vous ou réinitialisez votre mot de passe.",
+    "حاول تسجيل الدخول أو إعادة تعيين كلمة المرور."
+  ],
+  "Link expired or already used. Request a new one.": [
+    "Lien expiré ou déjà utilisé. Demandez un nouveau lien.",
+    "انتهت صلاحية الرابط أو تم استخدامه. اطلب رابطاً جديداً."
+  ],
+  "Sign in with your password first, then connect Google in your profile.": [
+    "Connectez-vous avec votre mot de passe puis associez Google dans votre profil.",
+    "سجّل الدخول بكلمة المرور ثم اربط Google من ملفك."
+  ],
+  "Use the Google account matching your verified WC 2030 MOROCCO email.": [
+    "Utilisez le compte Google associé à votre adresse vérifiée.",
+    "استخدم حساب Google المطابق لبريدك الموثق."
+  ],
+  "Google could not verify this sign-in. Please try again.": [
+    "Google n’a pas pu vérifier la connexion. Réessayez.",
+    "تعذر التحقق عبر Google. أعد المحاولة."
+  ],
+  "Your hold ended.": [
+    "Votre réservation a expiré.",
+    "انتهت مهلة الحجز."
+  ],
+  "A seat is unavailable.": [
+    "Une place est indisponible.",
+    "أحد المقاعد غير متاح."
+  ],
+  "Sales are closed for this match.": [
+    "La vente est fermée pour ce match.",
+    "انتهى البيع لهذه المباراة."
+  ],
+  "Price changed. Please review the new total.": [
+    "Le prix a changé. Vérifiez le nouveau total.",
+    "تغير السعر. راجع المجموع الجديد."
+  ],
+  "Hold expired. Select your seats again.": [
+    "Réservation expirée. Choisissez à nouveau vos places.",
+    "انتهت المهلة. اختر مقاعدك مجدداً."
+  ],
+  "Check teams and sales dates.": [
+    "Vérifiez les équipes et les dates de vente.",
+    "تحقق من الفرق وتواريخ البيع."
+  ],
+  "Verify your email before reserving seats.": [
+    "Vérifiez votre e-mail avant de réserver.",
+    "تحقق من بريدك قبل الحجز."
+  ],
+  "Please wait a few minutes and try again.": [
+    "Patientez quelques minutes avant de réessayer.",
+    "انتظر بضع دقائق ثم حاول مجدداً."
+  ]
+}

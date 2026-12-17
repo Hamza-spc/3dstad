@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage } from "./language";
 import { useEffect, useRef, useState, type MutableRefObject } from "react";
 import {
   Building2,
@@ -32,11 +33,14 @@ export default function Stadium({
   onSeat,
   back,
 }: Props) {
+  const { tr } = useLanguage();
+
   const canvas = useRef<HTMLCanvasElement>(null),
     overlay = useRef<HTMLCanvasElement>(null),
     ring = useRef<HTMLDivElement>(null);
   const controls = useRef<
     | {
+        availability: (sold: string[]) => void;
         zoom: (factor: number) => void;
         reset: () => void;
         exterior: () => void;
@@ -63,6 +67,11 @@ export default function Stadium({
   }, [view]);
   const pick = useRef(onSeat);
   pick.current = onSeat;
+  const stock = useRef(sold);
+  useEffect(() => {
+    stock.current = sold;
+    controls.current?.availability(sold);
+  }, [sold]);
   const ids = selected.join(",");
   useEffect(() => {
     if (!canvas.current || !overlay.current || !Object.keys(blocks).length)
@@ -76,9 +85,10 @@ export default function Stadium({
         const pose =
           view.current ??
           (view.current = initial(c.clientWidth < c.clientHeight));
+        const initialStock = stock.current;
         const api = await stadium(
           c,
-          indexSeats(blocks, sold),
+          indexSeats(blocks, initialStock),
           pose,
           ids.split(","),
           abort.signal,
@@ -99,6 +109,7 @@ export default function Stadium({
         );
         if (!abort.signal.aborted) {
           controls.current = api;
+          if (initialStock !== stock.current) api?.availability(stock.current);
           setStatus("ready");
         }
       })
@@ -109,7 +120,7 @@ export default function Stadium({
       abort.abort();
       controls.current = undefined;
     };
-  }, [blocks, sold, ids, view, fixture]);
+  }, [blocks, ids, view, fixture]);
   return (
     <div className="stadium">
       <canvas
@@ -118,12 +129,18 @@ export default function Stadium({
         tabIndex={0}
         aria-label={
           outside
-            ? "Exterior. Drag or use the arrows to orbit. Return to seats to choose a section."
+            ? tr(
+                "Exterior. Drag or use the arrows to orbit. Return to seats to choose a section.",
+              )
             : info?.focused
-              ? "Section " +
+              ? tr("Section ") +
                 info.b +
-                ". Select a seat for its view. Arrow keys move between seats, Enter previews and Escape returns to all sections."
-              : "3D stadium. Select a section to see its seats. Drag to rotate, scroll or pinch to zoom. Use arrow keys and Enter to select a section."
+                tr(
+                  ". Select a seat for its view. Arrow keys move between seats, Enter previews and Escape returns to all sections.",
+                )
+              : tr(
+                  "3D stadium. Select a section to see its seats. Drag to rotate, scroll or pinch to zoom. Use arrow keys and Enter to select a section.",
+                )
         }
       />
       <canvas ref={overlay} aria-hidden="true" className="sectionOutline" />
@@ -131,10 +148,10 @@ export default function Stadium({
       {status !== "ready" && (
         <div className="waiting">
           {status === "loading" ? (
-            <LoaderCircle className="spin" aria-label="Loading stadium" />
+            <LoaderCircle className="spin" aria-label={tr("Loading stadium")} />
           ) : (
             <button className="glass" onClick={() => location.reload()}>
-              Reload stadium
+              {tr("Reload stadium")}
             </button>
           )}
         </div>
@@ -143,12 +160,18 @@ export default function Stadium({
         className="returnToMatch round glass"
         aria-label={
           outside
-            ? "Return to stadium seats"
+            ? tr("Return to stadium seats")
             : info?.focused
-              ? "Back to all sections"
-              : "Back"
+              ? tr("Back to all sections")
+              : tr("Back")
         }
-        title={outside ? "Seats" : info?.focused ? "All sections" : "Back"}
+        title={
+          outside
+            ? tr("Seats")
+            : info?.focused
+              ? tr("All sections")
+              : tr("Back")
+        }
         onClick={() =>
           (view.current?.focus || view.current?.exterior) && controls.current
             ? controls.current.overview()
@@ -165,19 +188,23 @@ export default function Stadium({
       >
         {info && (
           <>
-            <strong>Section {info.b}</strong>
+            <strong>
+              {tr("Section")} {info.b}
+            </strong>
             <span>
               {info.seat ? (
                 <>
-                  Row {info.seat.q[0]} · Seat {info.seat.q[1]}
+                  {tr("Row")} {info.seat.q[0]} {tr("· Seat")} {info.seat.q[1]}
                 </>
               ) : (
-                <>{info.available} available</>
+                <>
+                  {info.available} {tr("available")}
+                </>
               )}
             </span>
             <b className={info.seat && !info.seat.open ? "occupied" : ""}>
               {info.seat && !info.seat.open
-                ? "Taken"
+                ? tr("Taken")
                 : "€" + cost(fixture, info.b, base)}
             </b>
           </>
@@ -188,40 +215,42 @@ export default function Stadium({
           className="venueMode glass"
           onClick={() => controls.current?.exterior()}
           aria-label={
-            outside ? "Show seating sections" : "Explore stadium exterior"
+            outside
+              ? tr("Show seating sections")
+              : tr("Explore stadium exterior")
           }
         >
           {outside ? (
             <>
               <Armchair size={17} />
-              Seats
+              {tr("Seats")}
             </>
           ) : (
             <>
               <Building2 size={17} />
-              Exterior
+              {tr("Exterior")}
             </>
           )}
         </button>
       )}
       <div className="cameraTools glass">
         <button
-          aria-label="Zoom out"
-          title="Zoom out"
+          aria-label={tr("Zoom out")}
+          title={tr("Zoom out")}
           onClick={() => controls.current?.zoom(0.6)}
         >
           <Minus />
         </button>
         <button
-          aria-label="Reset stadium view"
-          title="Reset stadium view"
+          aria-label={tr("Reset stadium view")}
+          title={tr("Reset stadium view")}
           onClick={() => controls.current?.reset()}
         >
           <Scan />
         </button>
         <button
-          aria-label="Zoom in"
-          title="Zoom in"
+          aria-label={tr("Zoom in")}
+          title={tr("Zoom in")}
           onClick={() => controls.current?.zoom(1.67)}
         >
           <Plus />

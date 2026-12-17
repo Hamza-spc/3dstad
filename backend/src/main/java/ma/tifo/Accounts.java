@@ -117,7 +117,9 @@ insert into attempts(bucket,n) values(?,1) on conflict(bucket) do update set n=a
         action);
     mail.send(
         email,
-        action.equals("verify") ? "Verify your Tifo account" : "Reset your Tifo password",
+        action.equals("verify")
+            ? "Verify your WC 2030 MOROCCO account"
+            : "Reset your WC 2030 MOROCCO password",
         "Open this link within 30 minutes.\n"
             + mail.origin()
             + "/#"
@@ -226,7 +228,7 @@ insert into attempts(bucket,n) values(?,1) on conflict(bucket) do update set n=a
       check(
           user.verified() && user.email().equals(identity.email()),
           403,
-          "Use the Google account matching your verified Tifo email.");
+          "Use the Google account matching your verified WC 2030 MOROCCO email.");
       check(
           db.update(
                   "update users set google_sub=? where id=? and enabled and google_sub is null",
@@ -238,7 +240,7 @@ insert into attempts(bucket,n) values(?,1) on conflict(bucket) do update set n=a
       owner = user.id();
       mail.notifyUser(
           owner,
-          "Google connected to Tifo",
+          "Google connected to WC 2030 MOROCCO",
           "You can now sign in with Google. If this wasn't you, contact support.");
     } else {
       var ids =
@@ -249,7 +251,7 @@ insert into attempts(bucket,n) values(?,1) on conflict(bucket) do update set n=a
         check(
             identity.authoritative(),
             409,
-            "Verify this email with Tifo first, then connect Google in your profile.");
+            "Verify this email with WC 2030 MOROCCO first, then connect Google in your profile.");
         ids =
             db.queryForList(
                 "insert into users(email,name,verified,google_sub) values(?,?,true,?) on conflict"
@@ -307,7 +309,8 @@ insert into attempts(bucket,n) values(?,1) on conflict(bucket) do update set n=a
           "update users set password=?,verified=true where id=?", encoder.encode(c.password), user);
       db.update("delete from sessions where owner=?", user);
       db.update("delete from tokens where owner=?", user);
-      mail.notifyUser(user, "Tifo password changed", "All devices have been signed out.");
+      mail.notifyUser(
+          user, "WC 2030 MOROCCO password changed", "All devices have been signed out.");
     } else db.update("update users set verified=true where id=?", user);
   }
 

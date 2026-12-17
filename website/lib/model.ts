@@ -83,6 +83,7 @@ export function code(q: Seat) {
   return q[0] * 1000 + q[1];
 }
 export type Order = {
+  passes?: string;
   booking: string;
   fixture: number;
   block: number;

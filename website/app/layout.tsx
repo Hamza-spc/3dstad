@@ -1,6 +1,7 @@
 import "./globals.css";
 export const metadata = {
-  title: "Tifo · Football tickets",
+  title: "WC 2030 MOROCCO · Football tickets",
+  icons: { icon: "/favicon.svg" },
   description:
     "Choose a match and explore the view from your seat before booking a demo ticket.",
 };

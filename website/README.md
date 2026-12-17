@@ -1,10 +1,12 @@
-# Tifo
+# WC 2030 MOROCCO
 
 ## Spring Boot edition
 
 From the project root run `bash backend/start.sh` to build the 3D frontend and serve it with Spring Boot on [127.0.0.1:8080](http://127.0.0.1:8080). See [the backend guide](../backend/README.md) for PostgreSQL, account activation, staff roles and deployment. This edition loads the match catalog, stadium assignments, prices, availability and account tickets from the Java service. Times display in the visitor's time zone.
 
-The standalone Java build uses `spring/main.tsx` and the same React components as Sites. For the Sites deployment, configure the Worker binding `TIFO_API` with the HTTPS origin of the Java service when ready to switch inventory. The gateway in `app/api/tifo/[...path]/route.ts` forwards only Tifo cookies and the CSRF token. Use the frontend origin as the backend's `APP_ORIGIN` for email links and checkout returns. Without the binding, the hosted demo uses the original D1 flow below. A configured service outage does not switch users back to D1.
+The standalone Java build uses `spring/main.tsx` and the same React components as Sites. For the Sites deployment, configure the Worker binding `TIFO_API` with the HTTPS origin of the Java service when ready to switch inventory. The gateway in `app/api/tifo/[...path]/route.ts` forwards only the application cookies and the CSRF token. Use the frontend origin as the backend's `APP_ORIGIN` for email links and checkout returns. Without the binding, the hosted demo uses the original D1 flow below. A configured service outage does not switch users back to D1.
+
+See [Match day](../backend/README.md#match-day) for ticket transfers, the scanner, notifications and admin reports. Direct Spring connections use WebSockets with polling as a fallback. The Sites HTTP gateway can use polling when connected to Spring. Keep the old API names and device key when upgrading to retain existing sessions and demo wallets.
 
 ## Original Sites demo
 
