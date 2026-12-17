@@ -92,16 +92,31 @@ body:has(.office[open]) {
   min-height: 93px;
   resize: vertical;
 }
+.office .officeLink {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  color: inherit;
+  text-decoration: none;
+}
+.office .officeLink:focus-visible {
+  outline: 2px solid #79bcff;
+  outline-offset: 3px;
+}
+.office .officeLink,
 .office button:not(.round) {
   border-radius: 12px;
   padding: 11px 15px;
   font-size: 0.94rem;
   min-height: 42px;
 }
+.office .officeLink:not(.primary),
 .office button:not(.round, .primary, .officeBox) {
   background: #ffffff0d;
   border: 1px solid var(--line);
 }
+.office .officeLink:not(.primary):hover,
 .office button[aria-pressed="true"],
 .office button:not(.primary):hover {
   background: #2179e23b !important;

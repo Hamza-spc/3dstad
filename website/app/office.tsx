@@ -5,22 +5,18 @@ import {
   X,
   Clock3,
   ShieldCheck,
+  ScanLine,
   UserCircle,
   Headphones,
   ArrowLeft,
   Ticket,
   CheckCircle2,
-  ScanLine,
-  Wallet,
-  Download,
-  RefreshCw,
 } from "lucide-react";
 import {
   api,
   type User,
   type Fixture,
   type Hold,
-  type Rule,
 } from "../lib/office";
 import { rows, type Order } from "../lib/model";
 import {
@@ -46,7 +42,6 @@ export type Panel =
   | "profile"
   | "support"
   | "staff"
-  | "admin"
   | "checkout";
 type Props = {
   user?: User;
@@ -66,15 +61,15 @@ type Props = {
   sync: () => Promise<void>;
   finish: (id: string, release: boolean) => Promise<void>;
 };
-type Run = (fn: () => Promise<void>) => Promise<void>;
+export type Run = (fn: () => Promise<void>) => Promise<void>;
 type Data = Record<string, string>;
-function submit(fn: (v: Data) => void) {
+export function submit(fn: (v: Data) => void) {
   return (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     fn(Object.fromEntries(new FormData(e.currentTarget)) as Data);
   };
 }
-function Field({
+export function Field({
   label,
   name,
   type = "text",
@@ -121,10 +116,9 @@ const titles = {
   profile: "Your account",
   support: "Support",
   staff: "Ticket desk",
-  admin: "Administration",
   checkout: "Review your seats",
 };
-const date = (locale: string, v: string) =>
+export const date = (locale: string, v: string) =>
   new Date(v).toLocaleString(locale, {
     dateStyle: "medium",
     timeStyle: "short",
@@ -280,13 +274,11 @@ export default function Office(props: Props) {
       }
     />
   );
-  const wide = ["support", "admin", "staff", "scanner"].includes(p);
+  const wide = ["support", "staff", "scanner"].includes(p);
   return (
     <dialog
       ref={dialog}
-      className={
-        "office " + (wide ? "wide" : "") + (p === "admin" ? " adminShell" : "")
-      }
+      className={wide ? "office wide" : "office"}
       onCancel={(e) => {
         e.preventDefault();
         if (!busy) close();
@@ -342,15 +334,6 @@ export default function Office(props: Props) {
                   onClick={() => open("scanner")}
                 >
                   {tr("Gate scanner")}
-                </button>
-              )}
-              {u.role === "ADMIN" && (
-                <button
-                  aria-pressed={p === "admin"}
-                  onClick={() => open("admin")}
-                >
-                  <ShieldCheck size={16} />
-                  {tr("Manage")}
                 </button>
               )}
             </div>
@@ -421,28 +404,42 @@ export default function Office(props: Props) {
                 <Field label={tr("Display name")} name="name" value={u.name} />
                 <button>{tr("Save profile")}</button>
               </form>
-              {u.verified && (
-                <button className="primary" onClick={() => open("support")}>
-                  <Headphones size={18} />
-                  {u.role === "CUSTOMER"
-                    ? tr("Contact support")
-                    : tr("Support inbox")}
-                </button>
-              )}
-              {u.role !== "CUSTOMER" && (
-                <button onClick={() => open("scanner")}>
-                  {tr("Gate scanner")}
-                </button>
-              )}
-              {u.role !== "CUSTOMER" && (
-                <button onClick={() => open("staff")}>
-                  {tr("Manage bookings")}
-                </button>
-              )}
-              {u.role === "ADMIN" && (
-                <button onClick={() => open("admin")}>
-                  {tr("Admin dashboard")}
-                </button>
+              {u.role === "ADMIN" ? (
+                <>
+                  <a className="officeLink primary" href="/admin">
+                    <ShieldCheck size={18} /> {tr("Admin dashboard")}
+                  </a>
+                  <a className="officeLink" href="/admin/support">
+                    <Headphones size={17} /> {tr("Support inbox")}
+                  </a>
+                  <a className="officeLink" href="/admin/scanner">
+                    <ScanLine size={17} /> {tr("Gate scanner")}
+                  </a>
+                  <a className="officeLink" href="/admin/bookings">
+                    <Ticket size={17} /> {tr("Manage bookings")}
+                  </a>
+                </>
+              ) : (
+                <>
+                  {u.verified && (
+                    <button className="primary" onClick={() => open("support")}>
+                      <Headphones size={18} />
+                      {u.role === "CUSTOMER"
+                        ? tr("Contact support")
+                        : tr("Support inbox")}
+                    </button>
+                  )}
+                  {u.role === "SUPPORT" && (
+                    <>
+                      <button onClick={() => open("scanner")}>
+                        {tr("Gate scanner")}
+                      </button>
+                      <button onClick={() => open("staff")}>
+                        {tr("Manage bookings")}
+                      </button>
+                    </>
+                  )}
+                </>
               )}
               <button
                 onClick={() =>
@@ -459,8 +456,6 @@ export default function Office(props: Props) {
             <Inbox {...{ orders, matches, run, user: u }} />
           ) : p === "staff" && u && u.role !== "CUSTOMER" ? (
             <Desk {...{ matches, run, sync }} />
-          ) : p === "admin" && u?.role === "ADMIN" ? (
-            <Admin {...{ matches, run, sync, user: u }} />
           ) : (
             <>
               {(p === "login" || p === "signup") && google}
@@ -557,7 +552,7 @@ type Message = {
   author: string;
   created: string;
 };
-function Inbox({
+export function Inbox({
   orders,
   matches,
   user,
@@ -772,8 +767,8 @@ type Line = {
   cancellable: boolean;
   refund_state: string;
 };
-type Tools = { matches: Fixture[]; run: Run; sync: () => Promise<void> };
-function Desk({ matches, run, sync, booking }: Tools & { booking?: string }) {
+export type Tools = { matches: Fixture[]; run: Run; sync: () => Promise<void> };
+export function Desk({ matches, run, sync, booking }: Tools & { booking?: string }) {
   const { tr, teams } = useLanguage();
 
   const [lines, set] = useState<Line[]>([]),
@@ -865,563 +860,6 @@ function Desk({ matches, run, sync, booking }: Tools & { booking?: string }) {
           </div>
         );
       })}
-    </>
-  );
-}
-type Venue = { id: number; name: string; city: string; design: number };
-type Stats = {
-  capacity: number;
-  admitted: number;
-  held: number;
-  id: number;
-  orders: number;
-  sold: number;
-  cancelled: number;
-  revenue: number;
-  refunds: number;
-};
-type Dashboard = {
-  users: (User & { enabled: boolean })[];
-  venues: Venue[];
-  sections: { block: number; capacity: number }[];
-  overrides: Rule[];
-  reports: Stats[];
-  audit: {
-    id: number;
-    email: string;
-    created: string;
-    action: string;
-    detail: string;
-  }[];
-  unsent: number;
-  openCases: number;
-  pendingTransfers: number;
-};
-const localTime = (s?: string) =>
-  s
-    ? new Date(Date.parse(s) - new Date(s).getTimezoneOffset() * 60000)
-        .toISOString()
-        .slice(0, 16)
-    : "";
-function Analytics({
-  data,
-  matches,
-  reload,
-}: {
-  data: Dashboard;
-  matches: Fixture[];
-  reload: () => void;
-}) {
-  const { tr, teams, locale, day } = useLanguage();
-
-  const [filter, choose] = useState(-1);
-  const reports = data.reports.filter((r) => filter === -1 || r.id === filter);
-  function sum(k: keyof Stats) {
-    return reports.reduce((n, r) => n + r[k], 0);
-  }
-  const money = (v: number) => "€" + v.toLocaleString(locale);
-  const rate = (a: number, b: number) => (b ? Math.min(100, (100 * a) / b) : 0);
-  const caption = (n: number) =>
-    n > 0 && n < 0.1 ? "<0.1%" : n.toFixed(1) + "%";
-  const percent = rate(sum("admitted"), sum("sold"));
-  const cards = [
-    { label: "Active tickets", value: sum("sold"), Icon: Ticket },
-    { label: "Net bookings", value: money(sum("revenue")), Icon: Wallet },
-    { label: "Seats on hold", value: sum("held"), Icon: Clock3 },
-    { label: "Checked in", value: sum("admitted"), Icon: ScanLine },
-  ];
-  function download() {
-    const columns = [
-      "id",
-      "orders",
-      "capacity",
-      "held",
-      "sold",
-      "admitted",
-      "cancelled",
-      "revenue",
-      "refunds",
-    ] as const;
-    const csv = [
-      columns.join(","),
-      ...reports.map((r) => columns.map((k) => r[k]).join(",")),
-    ].join("\r\n");
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(
-      new Blob([csv], { type: "text/csv;charset=utf-8" }),
-    );
-    a.download = "wc-2030-morocco-report.csv";
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  }
-  return (
-    <>
-      <div className="filters officeTools">
-        <select
-          value={filter}
-          aria-label={tr("Filter by match")}
-          onChange={(e) => choose(+e.target.value)}
-        >
-          <option value={-1}>{tr("All matches")}</option>
-          {matches.map((m) => (
-            <option key={m.id} value={m.id}>
-              {teams(m)} · {day(m)}
-            </option>
-          ))}
-        </select>
-        <button onClick={reload}>
-          <RefreshCw size={15} /> {tr("Refresh")}
-        </button>
-        <button onClick={download}>
-          <Download size={16} /> {tr("Export CSV")}
-        </button>
-      </div>
-      <div className="kpiGrid">
-        {cards.map(({ label, value, Icon }) => (
-          <article key={label}>
-            <Icon size={19} />
-            <small>{tr(label)}</small>
-            <h3>{value.toLocaleString(locale)}</h3>
-          </article>
-        ))}
-      </div>
-      <div className="adminSplit">
-        <article className="officeBox">
-          <h3>{tr("Ticket sales")}</h3>
-          {reports.map((r) => {
-            const ratio = rate(r.sold, r.capacity);
-            return (
-              <div className="matchBar" key={r.id}>
-                <div>
-                  <strong>{teams(matches.find((f) => f.id === r.id))}</strong>
-                  <b>{money(r.revenue)}</b>
-                </div>
-                <div
-                  className="bar"
-                  role="meter"
-                  aria-label={teams(matches.find((f) => f.id === r.id))}
-                  aria-valuenow={ratio}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                >
-                  <i style={{ width: ratio + "%" }} />
-                </div>
-                <div>
-                  <small>
-                    {r.sold.toLocaleString(locale)} /{" "}
-                    {r.capacity.toLocaleString(locale)} · {caption(ratio)}
-                  </small>
-                  <small>
-                    {r.admitted} {tr("checked in")}
-                  </small>
-                </div>
-              </div>
-            );
-          })}
-          <small>
-            {sum("orders")} {tr("orders ·")} {sum("cancelled")}{" "}
-            {tr("cancelled ·")} {money(sum("refunds"))} {tr("cancelled value")}
-          </small>
-        </article>
-        <aside className="operations">
-          <article className="officeBox">
-            <h3>{tr("Gate activity")}</h3>
-            <div
-              className="gateDial"
-              style={{
-                background:
-                  "conic-gradient(#54e3b1 " + percent + "%, #253550 0)",
-              }}
-            >
-              <b>{caption(percent)}</b>
-            </div>
-            <p>
-              {sum("admitted")} / {sum("sold")} {tr("checked in")}
-            </p>
-          </article>
-          <article className="officeBox">
-            <h3>{tr("Operations")}</h3>
-            <p>
-              {tr("Open requests")} <b>{data.openCases}</b>
-            </p>
-            <p>
-              {tr("Pending transfers")} <b>{data.pendingTransfers}</b>
-            </p>
-            <p>
-              {tr("Delayed emails")} <b>{data.unsent}</b>
-            </p>
-            <p>
-              {tr("Registered users")} <b>{data.users.length}</b>
-            </p>
-          </article>
-        </aside>
-      </div>
-    </>
-  );
-}
-
-function Admin({ user, matches, run, sync }: Tools & { user: User }) {
-  const { tr, teams, locale, day } = useLanguage();
-
-  const [d, set] = useState<Dashboard>(),
-    [tab, select] = useState("Overview"),
-    [id, pick] = useState(-1),
-    [message, tell] = useState(""),
-    [q, filter] = useState("");
-  async function load() {
-    set(await api<Dashboard>("admin/dashboard"));
-  }
-  useEffect(() => {
-    void run(load);
-  }, []);
-  useEffect(() => {
-    if (tab !== "Overview") return;
-    const timer = setInterval(
-      () => void load().catch(() => tell("Could not refresh reports.")),
-      15000,
-    );
-    return () => clearInterval(timer);
-  }, [tab]);
-  if (!d) return <p>{tr("Loading dashboard…")}</p>;
-  const v = d.venues.find((x) => x.id === id),
-    m = matches.find((x) => x.id === id);
-  const save = (route: string, data: unknown) =>
-    run(async () => {
-      tell("");
-      await api("admin/" + route, data);
-      await load();
-      await sync();
-      tell("Changes saved.");
-      pick(-1);
-    });
-  const venues = d.venues.map((x) => (
-    <option key={x.id} value={x.id}>
-      {x.name} · {tr(x.city)} / {x.design + 1}
-    </option>
-  ));
-  return (
-    <>
-      <div className="officeNav adminTabs">
-        {["Overview", "Matches", "Stadiums", "Seats", "Users", "Audit"].map(
-          (label) => (
-            <button
-              key={label}
-              aria-pressed={tab === label}
-              onClick={() => {
-                select(label);
-                pick(-1);
-                tell("");
-              }}
-            >
-              {tr(label)}
-            </button>
-          ),
-        )}
-      </div>
-      {message && <p role="status">{tr(message)}</p>}
-      {tab === "Overview" && (
-        <Analytics
-          matches={matches}
-          data={d}
-          reload={() =>
-            run(async () => {
-              await Promise.all([load(), sync()]);
-            })
-          }
-        />
-      )}
-      {tab === "Users" && (
-        <>
-          <input
-            placeholder={tr("Search by email or name")}
-            aria-label={tr("Search users")}
-            value={q}
-            onChange={(e) => filter(e.target.value)}
-          />
-          {d.users
-            .filter((x) =>
-              (x.email + " " + x.name).toLowerCase().includes(q.toLowerCase()),
-            )
-            .map((x) => (
-              <form
-                key={x.id + x.role + x.enabled}
-                className="deskLine"
-                onSubmit={submit((val) =>
-                  save("access", {
-                    id: x.id,
-                    role: val.role,
-                    enabled: !!val.enabled,
-                  }),
-                )}
-              >
-                <div>
-                  <strong>{x.name}</strong>
-                  <small>
-                    {x.email} · {x.verified ? tr("Verified") : tr("Unverified")}
-                  </small>
-                </div>
-                {x.id === user.id ? (
-                  <small>{tr("Your account")}</small>
-                ) : (
-                  <div className="officeTools">
-                    <select
-                      aria-label={tr("Role")}
-                      name="role"
-                      defaultValue={x.role}
-                    >
-                      <option value="CUSTOMER">{tr("CUSTOMER")}</option>
-                      <option value="SUPPORT">{tr("SUPPORT")}</option>
-                      <option value="ADMIN">{tr("ADMIN")}</option>
-                    </select>
-                    <label>
-                      <input
-                        type="checkbox"
-                        name="enabled"
-                        defaultChecked={x.enabled}
-                      />
-                      {tr("Enabled")}
-                    </label>
-                    <button>{tr("Save")}</button>
-                  </div>
-                )}
-              </form>
-            ))}
-        </>
-      )}
-      {tab === "Audit" && (
-        <>
-          {!d.audit.length && <p>{tr("No actions recorded yet.")}</p>}
-          {d.audit.map((x) => (
-            <article key={x.id} className="officeBox">
-              <small>
-                {date(locale, x.created)} · {x.email}
-              </small>
-              <strong>{tr(x.action)}</strong>
-              <p>{x.detail}</p>
-            </article>
-          ))}
-        </>
-      )}
-      {tab === "Stadiums" && (
-        <>
-          <label>
-            {tr("Stadium")}{" "}
-            <select value={id} onChange={(e) => pick(+e.target.value)}>
-              <option value="-1">{tr("Add stadium")}</option>
-              {venues}
-            </select>
-          </label>
-          <form
-            key={id}
-            onSubmit={submit((val) =>
-              save("venues", { ...val, id: v?.id, design: +val.design }),
-            )}
-          >
-            <div className="officeFields">
-              <Field label={tr("Name")} name="name" value={v?.name} />
-              <Field label={tr("City")} name="city" value={v?.city} />
-            </div>
-            <label>
-              {tr("Architecture")}{" "}
-              <select name="design" defaultValue={v?.design}>
-                {[
-                  "Quilt · Red and white",
-                  "Sail · Blue and white",
-                  "Forge · Yellow and black",
-                  "Grove · Green and white",
-                  "Arc · Red and green",
-                ].map((t, i) => (
-                  <option value={i} key={i}>
-                    {tr(t)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <p>
-              {tr("Each design uses the same 88 sections and 30,000 seats.")}
-            </p>
-            <button className="primary">
-              {v ? tr("Save stadium") : tr("Create stadium")}
-            </button>
-          </form>
-        </>
-      )}
-      {tab === "Matches" && (
-        <>
-          <label>
-            {tr("Match")}{" "}
-            <select value={id} onChange={(e) => pick(+e.target.value)}>
-              <option value="-1">{tr("Add match")}</option>
-              {matches.map((x) => (
-                <option key={x.id} value={x.id}>
-                  {teams(x)} · {day(x)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <form
-            className="officeFields"
-            key={id}
-            onSubmit={submit((val) =>
-              save("fixtures", {
-                ...val,
-                id: m?.id,
-                venue: +val.venue,
-                base: +val.base,
-                cancelHours: +val.cancelHours,
-                selling: !!val.selling,
-                ...Object.fromEntries(
-                  ["kickoff", "opens", "closes"].map((k) => [
-                    k,
-                    new Date(val[k]).toISOString(),
-                  ]),
-                ),
-              }),
-            )}
-          >
-            <Field label={tr("Home")} name="home" value={m?.home} />
-            <Field label={tr("Away")} name="away" value={m?.away} />
-            <label>
-              {tr("Stadium")}{" "}
-              <select name="venue" defaultValue={m?.venue}>
-                {venues}
-              </select>
-            </label>
-            <Field
-              label={tr("Kickoff · local time")}
-              name="kickoff"
-              type="datetime-local"
-              value={localTime(m?.kickoff)}
-            />
-            <Field
-              label={tr("Sales open")}
-              name="opens"
-              type="datetime-local"
-              value={localTime(m?.opens)}
-            />
-            <Field
-              label={tr("Sales close")}
-              name="closes"
-              type="datetime-local"
-              value={localTime(m?.closes)}
-            />
-            <Field
-              label={tr("Base price (€)")}
-              name="base"
-              type="number"
-              min={1}
-              max={5000}
-              value={m?.base}
-            />
-            <Field
-              label={tr("Cancellation cutoff (hours)")}
-              name="cancelHours"
-              type="number"
-              min={0}
-              max={720}
-              value={m?.cancel_hours ?? 24}
-            />
-            <label>
-              <input
-                name="selling"
-                type="checkbox"
-                defaultChecked={m?.selling}
-              />
-              {tr("Enable sales")}
-            </label>
-            <button className="primary">
-              {m ? tr("Save match") : tr("Create match")}
-            </button>
-          </form>
-        </>
-      )}
-      {tab === "Seats" && (
-        <>
-          <form
-            className="officeFields"
-            onSubmit={submit((val) =>
-              save("availability", {
-                venue: +val.venue,
-                block: +val.block,
-                seat:
-                  val.scope === "section"
-                    ? 0
-                    : +val.row * 1000 + Number(val.number),
-                available: val.available === "open",
-              }),
-            )}
-          >
-            <label>
-              {tr("Stadium")}
-              <select name="venue">{venues}</select>
-            </label>
-            <label>
-              {tr("Section")}{" "}
-              <select name="block">
-                {d.sections.map((s) => (
-                  <option key={s.block} value={s.block}>
-                    {s.block} · {s.capacity} {tr("seats")}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              {tr("Apply to")}{" "}
-              <select name="scope">
-                <option value="seat">{tr("One seat")}</option>
-                <option value="section">{tr("Whole section")}</option>
-              </select>
-            </label>
-            <label>
-              {tr("Availability")}{" "}
-              <select name="available">
-                <option value="closed">{tr("Close sales")}</option>
-                <option value="open">{tr("Open sales")}</option>
-              </select>
-            </label>
-            <Field
-              label={tr("Row")}
-              name="row"
-              type="number"
-              value={1}
-              min={1}
-              max={99}
-            />
-            <Field
-              label={tr("Seat")}
-              name="number"
-              type="number"
-              value={1}
-              min={1}
-              max={999}
-            />
-            <button className="primary">{tr("Apply availability")}</button>
-          </form>
-          <p>
-            {tr(
-              "Changes apply to new sales across this venue. A closed section takes priority.",
-            )}
-          </p>
-          {d.overrides.map((r) => (
-            <div
-              className="deskLine"
-              key={[r.venue, r.block, r.seat].join("-")}
-            >
-              <span>
-                {d.venues.find((x) => x.id === r.venue)?.name} #{r.venue}{" "}
-                {tr("· Section")} {r.block} ·{" "}
-                {r.seat ? tr(rows([r.seat])) : tr("All seats")} ·{" "}
-                {r.available ? tr("Open") : tr("Closed")}
-              </span>
-              <button
-                onClick={() => save("availability", { ...r, available: null })}
-              >
-                {tr("Restore default")}
-              </button>
-            </div>
-          ))}
-        </>
-      )}
     </>
   );
 }

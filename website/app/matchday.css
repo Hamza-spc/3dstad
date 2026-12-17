@@ -234,40 +234,8 @@ header .brand {
 .upload:focus-within {
   outline: 2px solid #79bcff;
 }
-.office.adminShell {
-  width: min(96vw, 1180px);
-  height: min(94dvh, 940px);
-  max-height: 94dvh;
-  background:
-    radial-gradient(ellipse at 70% -50%, #2a4565, transparent 75%), #0c1320;
-}
-.adminShell .officeHead h2 {
-  font-size: clamp(1.6rem, 3vw, 2.2rem);
-}
 .adminShell .officeBody {
   gap: 18px;
-}
-.adminShell .officeNav:first-child {
-  justify-content: flex-start;
-  border-bottom: 1px solid var(--line);
-  padding-bottom: 18px;
-}
-.office .adminTabs {
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  padding: 5px;
-  gap: 4px;
-  background: #03091870;
-}
-.office .adminTabs button:not(.round, .primary) {
-  border-color: transparent;
-  background: none;
-  color: #adbed5;
-}
-.office .adminTabs button[aria-pressed="true"]:not(.round, .primary) {
-  color: #fff;
-  background: #1b6fd5 !important;
-  box-shadow: 0 3px 12px #090e1933;
 }
 .office .filters select {
   max-width: 410px;
@@ -523,15 +491,6 @@ header .brand {
   .office .officeNav button {
     flex-basis: 26%;
     font-size: 0.8rem;
-  }
-  .office.adminShell {
-    border-radius: 18px;
-  }
-  .office .adminTabs button {
-    flex-basis: 30%;
-  }
-  .adminShell .officeInner {
-    padding: 14px;
   }
 }
 @media (max-width: 540px) {

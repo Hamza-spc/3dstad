@@ -1,0 +1,243 @@
+.adminPage {
+  --admin-line: #accbff24;
+  --admin-pad: clamp(20px, 4vw, 68px);
+  min-height: 100dvh;
+  color: #f6f8ff;
+  background: radial-gradient(ellipse at 60% 0, #172944 0, transparent 60%), #090f1b;
+}
+.adminPage a {
+  color: inherit;
+  text-decoration: none;
+}
+.adminPage :focus-visible {
+  outline: 2px solid #8ac4ff;
+  outline-offset: 4px;
+}
+.adminTop, .adminActions, .adminReturn, .adminMenu a {
+  display: flex;
+  align-items: center;
+}
+.adminTop {
+  justify-content: space-between;
+  padding: 20px var(--admin-pad);
+  border-bottom: 1px solid var(--admin-line);
+  background: #080e19aa;
+}
+.adminTop > a {
+  display: flex;
+}
+.adminActions {
+  gap: 12px;
+  font-size: 0.92rem;
+}
+.adminActions button {
+  padding-inline: 17px;
+  min-height: 42px;
+}
+.adminActions .adminReturn {
+  color: #c9d9ef;
+  min-height: 42px;
+  gap: 8px;
+  margin-inline-end: 10px;
+}
+[dir="rtl"] .adminReturn svg {
+  transform: rotate(180deg);
+}
+.adminActions .adminReturn:hover {
+  color: white;
+}
+.adminLayout, .adminAccess {
+  height: auto;
+  background: transparent;
+  overflow: visible;
+  min-height: 0;
+  max-width: 1500px;
+  margin-inline: auto;
+  padding: clamp(26px, 4vw, 56px) var(--admin-pad) 64px;
+}
+.adminLayout {
+  display: grid;
+  grid-template-columns: clamp(190px, 18vw, 235px) minmax(0, 1fr);
+  gap: clamp(24px, 4vw, 64px);
+  align-items: start;
+}
+.adminMenu {
+  position: sticky;
+  top: 24px;
+  left: auto;
+  transform: none;
+  display: grid;
+  gap: 5px;
+  text-shadow: none;
+}
+.adminMenu a {
+  gap: 13px;
+  padding: 0 16px;
+  min-height: 46px;
+  border-radius: 12px;
+  color: #becde2;
+  font-size: 0.96rem;
+  transition: background-color .18s, color .18s;
+}
+.adminMenu a:hover {
+  color: white;
+  background: #ffffff0d;
+}
+.adminMenu a[aria-current] {
+  color: white;
+  background: linear-gradient(114deg, #1469c7, #1553a3);
+  box-shadow: inset 0 1px 0 #ffffff29, 0 7px 18px #00163244;
+}
+.adminMenu a[href="/admin/bookings"] {
+  margin-top: 20px;
+  position: relative;
+}
+.adminMenu a[href="/admin/bookings"]::before {
+  content: "";
+  position: absolute;
+  top: -13px;
+  inset-inline: 8px;
+  height: 1px;
+  background: var(--admin-line);
+}
+.adminPicker {
+  display: none;
+}
+.adminPage .office.adminShell {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  max-height: none;
+  overflow: visible;
+  background: transparent;
+  box-shadow: none;
+  border: none;
+}
+.adminHeading {
+  margin-bottom: 26px;
+}
+.adminHeading span {
+  color: #8abcfb;
+  text-transform: uppercase;
+  font-weight: 700;
+  font-size: 0.74rem;
+  letter-spacing: 0.14em;
+}
+.adminHeading h1 {
+  font-size: clamp(2rem, 3.5vw, 3.25rem);
+  line-height: 1.1;
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  margin-top: 7px;
+}
+[dir="rtl"] .adminHeading :is(h1, span) {
+  letter-spacing: normal;
+  line-height: 1.25;
+}
+.adminAccess {
+  max-width: 510px;
+  padding-inline: 18px;
+}
+.adminAccess .office.adminShell,
+.adminLayout .officeBody:not(:has(.kpiGrid)) {
+  background: #111c2dd9;
+  border-radius: 20px;
+  border: 1px solid var(--admin-line);
+  padding: clamp(18px, 2.2vw, 32px);
+}
+.adminPage .officeBody {
+  overflow-wrap: anywhere;
+}
+.adminShell .officeBody label:has(input[type="checkbox"]) {
+  flex-direction: row;
+  align-items: center;
+  min-height: 42px;
+  cursor: pointer;
+}
+.adminShell input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--blue);
+}
+.adminShell .officeTools select {
+  max-width: 100%;
+}
+.adminShell .filters select {
+  max-width: min(100%, 420px);
+}
+.adminShell .deskLine > div > strong {
+  display: block;
+  margin-bottom: 5px;
+}
+.adminShell .deskLine .officeTools {
+  flex: 0 1 auto;
+}
+.adminShell .officeBody > .deskLine:first-child {
+  border: none;
+  padding-top: 0;
+}
+.adminShell .officeBody .officeBox {
+  text-align: start;
+}
+.adminShell .operations article:first-child {
+  text-align: center;
+}
+@media (max-height: 620px) {
+  .adminMenu { position: static; }
+}
+@media (max-width: 900px) {
+  .adminLayout {
+    display: flex;
+    flex-direction: column;
+  }
+  .adminMenu {
+    display: none;
+  }
+  .adminPicker {
+    position: relative;
+    display: flex;
+    width: 100%;
+    align-items: center;
+  }
+  .adminPicker select {
+    appearance: none;
+    width: 100%;
+    background: #1c2f49;
+    color: white;
+    font: inherit;
+    font-weight: 600;
+    padding: 13px 16px;
+    padding-inline-end: 48px;
+    border: 1px solid #91bfff57;
+    border-radius: 12px;
+    cursor: pointer;
+  }
+  .adminPicker svg {
+    pointer-events: none;
+    position: absolute;
+    inset-inline-end: 16px;
+  }
+}
+@media (max-width: 660px) {
+  .adminPage { --admin-pad: 15px; }
+  .adminTop { padding-block: 15px; }
+  .adminActions { gap: 6px; }
+  .adminActions button, .adminActions .adminReturn {
+    width: 38px;
+    min-height: 38px;
+    justify-content: center;
+    margin: 0;
+    padding: 0;
+  }
+  .adminActions span { display: none; }
+  .adminActions .language { height: 38px; padding: 0 6px; }
+  .adminHeading { margin-bottom: 18px; }
+  .adminShell .officeBody { gap: 14px; }
+  .adminShell .filters select { width: 100%; max-width: none; }
+  .adminShell .filters button { flex: auto; }
+}
+@media (max-width: 470px) {
+  .adminShell .operations { grid-template-columns: 1fr; }
+  .adminShell .officeBox { padding: 15px; }
+  .adminShell .matchBar > div { flex-wrap: wrap; }
+}

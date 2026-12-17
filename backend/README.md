@@ -61,6 +61,24 @@ The service retains the original internal package name, URL paths, session cooki
 
 After a local build, run `bash backend/verify.sh`. It creates a disposable database, runs Google login and linking tests using ephemeral RSA keys, starts the packaged service on port 18080, exercises the API, then stops that instance and drops only that temporary database. The script exercises verification, invalid links, password recovery, session revocation, access restrictions, venue and fixture edits, closing sales, hold expiry, simultaneous buyers, booking privacy, support replies, partial cancellation, sales reports, WebSocket stock and private event routing, per-seat transfer decisions, QR rotation, concurrency at the gate and notification privacy. Test email previews and logs are under `backend/.data/qa.*`. A live popup test requires a registered web client and access to a Google account.
 
+## Administration pages
+
+Sign in as an administrator and open **Your account → Admin dashboard**, or open [the overview](http://localhost:8080/admin). Each tool has a separate address. Use the sidebar on desktop or the page selector on mobile. If you open a bookmark while signed out, sign in on that page to continue.
+
+| Tool | Path |
+| --- | --- |
+| Overview and reports | `/admin` |
+| Matches | `/admin/matches` |
+| Stadiums | `/admin/stadiums` |
+| Seat availability | `/admin/seats` |
+| Users and roles | `/admin/users` |
+| Audit log | `/admin/audit` |
+| Bookings | `/admin/bookings` |
+| Support inbox | `/admin/support` |
+| Gate scanner | `/admin/scanner` |
+
+Support staff can access their inbox, booking desk and scanner from their account on the main site.
+
 ## Deployment
 
 The repository root Dockerfile builds the frontend and the Java 21 JAR. For a Java host without Docker, run `node scripts/spring-build.mjs` from website after installing dependencies, then `mvn package` in backend and run `java -jar target/tifo-1.0.0.jar`. The executable JAR includes the assets. For Render use a Docker web service at the repository root, a persistent PostgreSQL instance, and the health path `/api/tifo/catalog`. The Docker image binds to 0.0.0.0 and uses the provider's PORT. The local bootstrap script is for the Mac only.

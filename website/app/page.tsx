@@ -44,6 +44,7 @@ import {
 } from "../lib/model";
 
 import Stadium from "./stadium";
+import Brand from "./brand";
 import themes from "../lib/venues.json";
 import type { ViewControls, WalkProgress } from "../lib/view";
 import type { Spot, Pose } from "../lib/stadium";
@@ -70,16 +71,6 @@ const flags = {
   Argentina: "ar",
   Japan: "jp",
 };
-function Brand() {
-  return (
-    <span className="wcBrand" dir="ltr">
-      <img src="/favicon.svg" alt="" />
-      <span>
-        WC 2030 <b>MOROCCO</b>
-      </span>
-    </span>
-  );
-}
 function Flag({ team }: { team: string }) {
   if (!Object.hasOwn(flags, team))
     return <span className="teamCode">{team.slice(0, 3).toUpperCase()}</span>;
@@ -439,7 +430,7 @@ function Home() {
     [layout, setBlocks] = useState<Blocks>({});
   const [matches, setMatches] = useState(demo),
     [session, setSession] = useState<Session>(),
-    [panel, open] = useState<Panel>(),
+    [panel, setPanel] = useState<Panel>(),
     [token, setToken] = useState(""),
     [hold, setHold] = useState<Hold>(),
     [rules, setRules] = useState<Rule[]>([]);
@@ -448,6 +439,13 @@ function Home() {
   const active = matches[m];
   const spring = session?.spring;
   const user = session?.user;
+  function open(target?: Panel) {
+    if (target === "support" && user?.role === "ADMIN") {
+      window.location.assign("/admin/support");
+      return;
+    }
+    setPanel(target);
+  }
   const indexFor = (id: number) => matches.findIndex((x) => x.id === id);
   const [sold, setSold] = useState<string[]>([]),
     [selected, select] = useState<number[]>([]),

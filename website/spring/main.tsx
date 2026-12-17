@@ -1,9 +1,12 @@
 import { createRoot } from "react-dom/client";
 import "../app/globals.css";
 
-const screen = /^\/groups\/?$/.test(window.location.pathname)
+const path = window.location.pathname;
+const screen = /^\/groups\/?$/.test(path)
   ? import("../app/groups/page")
-  : import("../app/page");
+  : /^\/admin(?:\/|$)/.test(path)
+    ? import("../app/admin/page")
+    : import("../app/page");
 
 screen.then(({ default: Page }) => {
   createRoot(document.getElementById("root")!).render(<Page />);

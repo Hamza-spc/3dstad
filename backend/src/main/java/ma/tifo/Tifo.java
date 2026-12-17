@@ -29,8 +29,11 @@ public class Tifo {
 
 @Controller
 class Pages {
-  @GetMapping({"/groups", "/groups/"})
-  String groups() {
+  private static final String ADMIN_PAGE =
+      "/admin/{section:overview|matches|stadiums|seats|users|audit|bookings|support|scanner}";
+
+  @GetMapping({"/groups", "/groups/", "/admin", "/admin/", ADMIN_PAGE, ADMIN_PAGE + "/"})
+  String frontend() {
     return "forward:/index.html";
   }
 }
