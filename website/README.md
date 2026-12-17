@@ -8,9 +8,15 @@ The standalone Java build uses `spring/main.tsx` and the same React components a
 
 See [Match day](../backend/README.md#match-day) for ticket transfers, the scanner, notifications and admin reports. Direct Spring connections use WebSockets with polling as a fallback. The Sites HTTP gateway can use polling when connected to Spring. Keep the old API names and device key when upgrading to retain existing sessions and demo wallets.
 
-## Original Sites demo
+## Moroccan stadium guides
 
-A working reservation demo with shared inventory for five illustrative fixtures. Five original stadium designs share a 30,000-seat layout. Dates, prices and allocations are simulated. No payments or official entry credentials are issued.
+With Spring running, open [Stadiums](http://localhost:8080/stadiums). The [venue guide](../README.md#moroccan-stadiums) lists all six URLs and the model generation commands. The catalog links into the chosen fixture using its database ID. Each layout is fetched on demand and passed to both the section picker and seat viewer.
+
+Run `node_modules/.bin/jiti tests/morocco.ts` from this directory to verify all six layouts, 24 distinct geometry assets, seat picking on three screen sizes, gate routes and price zones.
+
+## Standalone Sites demo
+
+The guest demo uses the six Moroccan fixtures with a separate D1 inventory. Dates, prices and allocations are simulated. No payments or official entry credentials are issued.
 
 Use Node 22.13+ and run from this directory.
 
@@ -25,17 +31,17 @@ Apply the SQL once per local database. Hosted deployments use the Sites D1 migra
 
 The interface lives in app/page.tsx and app/globals.css. Fixture labels, pricing, geography and tier mapping are in lib/model.ts. The GET and POST handler in app/api/reservations validates allocations server-side and inserts the entire group in a single database statement. Hosted tickets follow the authenticated visitor ID. Local guests use a random per-browser key. The wallet reloads tickets on each visit. A QR contains a demo reference, not a secure admission credential.
 
-Public WebP and H.264 files are original Cycles shots. The companion production folder includes scripts/site_media.py and scripts/site_model.py for exporting them and the instanced Blender geometry. The seat preview is interactive Three.js with simplified distant chairs. Devices without WebGL2 use a CPU depth buffer to project the same model from the chosen seat. Seat positions are in public/seats.json, with each row represented by row number, chair number, x, y, z, yaw and availability. The server verifies choices against lib/inventory.json.
+The 3D seat preview uses Three.js with simplified distant chairs. The guest server verifies seat choices against `lib/venue-inventory.json`.
 
-Morocco plays Brazil, France, Spain, Argentina and Japan in that order. The carousel, wallet and tickets share the same fixture list. Bookings store the fixture index, so renaming a fixture changes its label on existing demo tickets. Keep the order aligned with the stadium designs. National flags are local PNGs in `public/flags/` from [Flagpedia via FlagCDN](https://flagpedia.net/download/api) at 160 pixels wide. The previous club crest assets came from [ESPN](https://www.espn.com/). Confirm usage rights and connect authorized live inventory and payment processing before a commercial launch.
+The six sample fixtures pair Morocco with Portugal, Senegal, Egypt, Germany, Ghana and Tunisia. Preserve fixture IDs 5 through 10 when editing the catalog. National flags are local PNGs in `public/flags/` from [Flagpedia via FlagCDN](https://flagpedia.net/download/api).
 
-## Exploring the five stadiums
+## Exploring the six Moroccan stadiums
 
 Switch match cards to change the architecture, surroundings and seating pattern. In **Get tickets**, choose **Exterior** to see the facade and roof. Drag or use the arrow keys on the stadium to orbit, and zoom to see the paths, planting and streets. **Seats**, Back or Escape returns to the seating view. The roof lifts out of the selection view to leave the seats visible.
 
-The palettes in `lib/venues.json` follow the fixture order in `lib/model.ts`. Each ID has a Cycles preview and three compressed meshes in `public/venues/` for the shell, district and roof. The companion `scripts/venues.py` generates these assets and the editable Blender scenes. Keep the seat patterns in that script and `lib/venues.ts` in sync. Two fixtures are listed at Allianz Arena, so each match has its own interpretation of the venue.
+Each stadium in `lib/morocco.json` has a preview, a seat layout and four compressed meshes under `public/venues/` for its bowl, shell, district and roof. See the [generation instructions](../README.md#moroccan-stadiums) to regenerate assets and editable Blender scenes.
 
-Run `node_modules/.bin/jiti tests/venues.ts` to check mesh and preview uniqueness, seating patterns and the visibility of representative back-row chairs on desktop and mobile.
+For the archived designs, run `node_modules/.bin/jiti tests/venues.ts` to check mesh and preview uniqueness, seating patterns and the visibility of representative back-row chairs on desktop and mobile.
 
 ## Choosing a section and seat
 
@@ -43,9 +49,9 @@ Get tickets opens the full 3D stadium. Hover over a section to see its outline, 
 
 Drag to orbit, scroll or pinch to zoom, and drag to pan when zoomed in. Back from a POV returns to the selected section. Back again returns to the overview. Reset restores the whole stadium. Keyboard users can focus the stadium, use the arrows to highlight a section, press Enter and repeat for a seat. Escape goes back. Reduced motion and CPU rendering use an immediate camera change.
 
-The open bowl in public/open.bin comes from the companion Blender stadium. The scene uses instancing, detailed shells up close and a reduced chair mesh at distance. lib/sections.ts traces the 88 sections along the actual rows and projects the outlines for hover and focus feedback. lib/stadium.ts frames the section in the current aspect ratio and uses perspective ray picking on its chairs with a small tolerance for touch. The POV camera is placed 1.19 m above the selected floor point. Add seat supports nearby seats in the same section. Starting a different section replaces the group on seat selection. Booking only takes place on confirmation.
+The scene uses instancing and detailed shells up close. Each stadium has its own section boundaries. The camera uses the selected seat coordinates. **Add seat** supports nearby seats in the same section. Starting a different section replaces the group on seat selection. Booking only takes place on confirmation.
 
-Run `node_modules/.bin/jiti tests/sections.ts` to check every section and seat projection, camera framing during transitions, and hit testing across desktop and mobile sizes. These checks do not modify reservations.
+For the archived layout, run `node_modules/.bin/jiti tests/sections.ts` to check every section and seat projection, camera framing during transitions, and hit testing across desktop and mobile sizes. These checks do not modify reservations.
 
 ## Gate-to-seat walkthrough
 
@@ -53,4 +59,4 @@ Select a section and a chair, then press **naviguate** in the seat view. The wal
 
 The gate names and entry passages are illustrative. The routes are based on the geometry of this demo model and are unsuitable for live stadium directions. In lib/walk.ts the aisle calculation uses the tier heights, straight stand widths, split corner arcs and lower-tier tunnel gaps from the Blender scripts. The ending camera uses the same seat coordinates and eye height as the regular POV. lib/entrance.ts builds the portal and signs, using Three.js Helvetiker with its license in public/helvetiker-license.txt. lib/view.ts handles playback and instanced geometry.
 
-Run `node_modules/.bin/jiti tests/walk.ts` to verify start and finish poses, route phases and motion continuity for all 30,000 seats.
+For the archived layout, run `node_modules/.bin/jiti tests/walk.ts` to verify start and finish poses, route phases and motion continuity for all 30,000 seats.

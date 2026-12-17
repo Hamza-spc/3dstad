@@ -8,6 +8,10 @@ create temporary table owners(legacy_owner text primary key, verified_email text
 \copy owners from '.data/owners.csv' with (format csv, header)
 do $$
 begin
+ if exists(select from legacy l left join current_fixtures f on l.fixture=f.id
+    left join venues v on f.venue=v.id left join seats s on s.layout=v.layout and s.block=l.block and s.seat=l.seat
+    where s.block is null)
+ then raise exception 'Unknown or retired stadium seat'; end if;
  if exists(select from legacy l left join owners o on l.owner=o.legacy_owner
    left join users u on u.email=lower(o.verified_email) and u.verified where u.id is null)
  then raise exception 'Resolve all owner mappings to verified users before migration'; end if;

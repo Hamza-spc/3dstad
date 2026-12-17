@@ -40,5 +40,11 @@ cat > .data/owners.csv <<'CSV'
 legacy_owner,verified_email
 example,alice@example.test
 CSV
+if psql -X -f "$root/import-legacy.sql" >import-check.log 2>&1; then exit 1; fi
+grep -q "Unknown or retired stadium seat" import-check.log
+cat > .data/reservations.csv <<'CSV'
+fixture,block,seat,owner,booking,amount,created
+7,7001,1001,example,ad23d118-7e15-472d-8ca0-24503c1f0079,60,1766016000000
+CSV
 psql -X -f "$root/import-legacy.sql"
-test "$(psql -XAtc "select count(*) from tickets where fixture=3 and active")" = 1
+test "$(psql -XAtc "select count(*) from tickets where fixture=7 and active")" = 1

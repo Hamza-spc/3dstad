@@ -1,6 +1,6 @@
 import * as T from "three";
 import type { Seat } from "./model";
-import themes from "./venues.json";
+import themes from "./designs";
 
 // Decode compact triangle lists exported from Blender in stadium metres.
 export async function geometry(name: string, scale: number) {
@@ -38,6 +38,8 @@ export function rgb(hex: string) {
 // identities independent of material, picking and the reservation ledger.
 export function accent(fixture: number, b: number, q: Seat) {
   const [r, n] = q;
+  if (fixture >= 5)
+    return (n + 2 * r + b) % [24, 19, 8, 30, 13, 22][fixture - 5] < 3;
   switch (fixture) {
     case 0:
       return r === 4 || r === 13 || r === 14 || (n + r) % 28 < 2;
@@ -98,4 +100,27 @@ export function venueMeshes(fixture: number) {
     });
   }
   return current.meshes;
+}
+
+// The 3D picker and POV share one decoded bowl, without preloading other venues.
+let bowlCache: { design: number; data: Promise<T.BufferGeometry> } | undefined;
+export function venueBowl(design: number) {
+  if (bowlCache?.design !== design) {
+    const data = geometry("venues/" + themes[design].id + "-bowl", 100);
+    bowlCache = { design, data };
+    data.catch(() => {
+      if (bowlCache?.data === data) bowlCache = undefined;
+    });
+  }
+  return bowlCache.data;
+}
+let chairCache: Promise<T.BufferGeometry> | undefined;
+export function chairModel() {
+  if (!chairCache) {
+    chairCache = geometry("chair", 10000);
+    chairCache.catch(() => {
+      chairCache = undefined;
+    });
+  }
+  return chairCache;
 }

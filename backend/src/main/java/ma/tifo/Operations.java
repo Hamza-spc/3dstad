@@ -136,7 +136,7 @@ where ? or c.owner=? order by c.updated desc
         """
 select b.id,b.fixture,b.block,b.price,b.created,b.status,b.owner,u.name,u.email,t.seat,t.active,t.refund_state,t.admitted,
  f.kickoff-make_interval(hours=>f.cancel_hours)>now() as cancellable
-from bookings b join tickets t on t.booking=b.id join users u on u.id=coalesce(t.holder,b.owner) join fixtures f on f.id=b.fixture
+from bookings b join tickets t on t.booking=b.id join users u on u.id=coalesce(t.holder,b.owner) join current_fixtures f on f.id=b.fixture
 where b.confirmed is not null and (?='' or b.id::text ilike ? or u.email ilike ?)
 order by b.created desc,t.seat limit 150
 """,
@@ -238,7 +238,7 @@ order by b.created desc,t.seat limit 150
         db.queryForMap(
             """
 select b.*,t.active,t.admitted,t.holder,f.kickoff-make_interval(hours=>f.cancel_hours)>now() as allowed
-from bookings b join tickets t on t.booking=b.id join fixtures f on f.id=b.fixture
+from bookings b join tickets t on t.booking=b.id join current_fixtures f on f.id=b.fixture
 where b.id=? and t.seat=? for update of b,t
 """,
             req.booking,
@@ -294,7 +294,7 @@ where b.id=? and t.seat=? for update of b,t
   Object dashboard() {
     return Map.of(
         "venues",
-        db.queryForList("select * from venues order by id"),
+        db.queryForList("select * from venues where layout<>0 order by id"),
         "audit",
         db.queryForList(
             "select a.*,u.email from audit a join users u on a.actor=u.id order by a.id desc limit"
@@ -306,19 +306,20 @@ select f.id,
   (select count(*) from tickets h join bookings z on h.booking=z.id where z.status='HOLD' and h.fixture=f.id and h.active) as held,
   (select count(*) from seats s left join overrides r on r.venue=f.venue and r.block=s.block and r.seat=0
     left join overrides o on o.venue=f.venue and o.block=s.block and o.seat=s.seat
-    where coalesce(r.available,true) and coalesce(o.available,s.available)) as capacity,
+    where s.layout=(select layout from venues where id=f.venue) and coalesce(r.available,true) and coalesce(o.available,s.available)) as capacity,
   count(t.admitted) as admitted, count(distinct b.id) as orders,count(t.seat) filter(where active) as sold,
   count(t.seat) filter(where not active) as cancelled,
   coalesce(sum(b.price) filter(where active),0) as revenue,
   coalesce(sum(b.price) filter(where not active),0) as refunds
-from fixtures f left join bookings b on b.fixture=f.id and b.confirmed is not null
-left join tickets t on t.booking=b.id group by f.id order by f.id
+from current_fixtures f left join bookings b on b.fixture=f.id and b.confirmed is not null
+left join tickets t on t.booking=b.id group by f.id,f.venue order by f.id
 """),
         "sections",
         db.queryForList(
-            "select block,count(*) as capacity from seats group by block order by block"),
+            "select layout,block,count(*) as capacity from seats where layout<>0 group by layout,block order by"
+                + " block"),
         "overrides",
-        db.queryForList("select * from overrides order by venue,block,seat"),
+        db.queryForList("select o.* from overrides o join venues v on v.id=o.venue where v.layout<>0 order by venue,block,seat"),
         "users",
         db.queryForList(
             "select id,name,email,role,verified,enabled from users order by created desc"),
@@ -357,14 +358,20 @@ left join tickets t on t.booking=b.id group by f.id order by f.id
       Integer id,
       @NotBlank @Size(max = 80) String name,
       @NotBlank @Size(max = 60) String city,
-      @Min(0) @Max(4) int design) {}
+      @Min(5) @Max(10) int design) {}
 
   @PostMapping("/admin/venues")
   @Transactional
   void venue(@AuthenticationPrincipal User u, @Valid @RequestBody Venue v) {
     if (v.id == null)
       db.update("insert into venues(name,city,design) values(?,?,?)", v.name, v.city, v.design);
-    else
+    else {
+      int layout =
+          db.queryForObject("select layout from venues where id=? for update", Integer.class, v.id);
+      check(
+          layout == v.design,
+          409,
+          "Create a new stadium to change the seating layout.");
       check(
           db.update(
                   "update venues set name=?,city=?,design=? where id=?",
@@ -375,6 +382,7 @@ left join tickets t on t.booking=b.id group by f.id order by f.id
               == 1,
           404,
           "Stadium missing.");
+    }
     live.catalog();
     audit(u, "Stadium saved", v);
   }
@@ -400,6 +408,11 @@ left join tickets t on t.booking=b.id group by f.id order by f.id
             && !f.home.equalsIgnoreCase(f.away),
         400,
         "Check teams and sales dates.");
+    check(
+        db.queryForObject(
+            "select exists(select from venues where id=? and layout<>0)", Boolean.class, f.venue),
+        400,
+        "Unknown stadium.");
     var params =
         new ArrayList<Object>(
             List.of(
@@ -418,7 +431,7 @@ left join tickets t on t.booking=b.id group by f.id order by f.id
               + " values(?,?,?,?,?,?,?,?,?)",
           params.toArray());
     else {
-      var prior = db.queryForMap("select * from fixtures where id=? for update", f.id);
+      var prior = db.queryForMap("select * from current_fixtures where id=? for update", f.id);
       if (db.queryForObject(
           "select exists(select from tickets where fixture=? and active)", Boolean.class, f.id)) {
         check(
@@ -447,8 +460,10 @@ left join tickets t on t.booking=b.id group by f.id order by f.id
     db.queryForList("select id from fixtures where venue=? order by id for update", a.venue);
     check(
         db.queryForObject(
-            "select exists(select from seats where block=? and (seat=? or ?=0))",
+            "select exists(select from seats join venues using(layout) where venues.id=? and venues.layout<>0 and"
+                + " block=? and (seat=? or ?=0))",
             Boolean.class,
+            a.venue,
             a.block,
             a.seat,
             a.seat),

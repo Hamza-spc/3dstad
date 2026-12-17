@@ -145,7 +145,7 @@ where f.id=? returning *
         db.queryForList(
             """
 select p.id,p.booking,p.method,p.amount,p.status,p.home,p.away,p.kickoff,p.venue,p.created,
-  b.block,b.price,case when ? then u.email end as email,
+  b.block,b.price,b.status='CANCELLED' as cancelled,case when ? then u.email end as email,
   (select json_agg(json_build_object(
     'seat',t.seat,
     'eligible',p.status='SUCCEEDED' and t.active and t.admitted is null and b.status='CONFIRMED'

@@ -1,7 +1,8 @@
 import { env } from "cloudflare:workers";
-import { matches, cost, Order } from "../../../lib/model";
-import raw from "../../../lib/inventory.json";
-const inventory: Record<string, number[]> = raw;
+import { matches, type Order } from "../../../lib/model";
+import { venueFor } from "../../../lib/designs";
+import raw from "../../../lib/venue-inventory.json";
+const inventory: Record<string, { zone: number; counts: number[] }> = raw;
 export const dynamic = "force-dynamic";
 function visitor(req: Request) {
   const uid = req.headers.get("oai-authenticated-user-id");
@@ -22,6 +23,8 @@ export async function GET(req: Request) {
   const owner = visitor(req);
   if (!owner) return reply({ error: "Reload to reconnect." }, 401);
   const match = Number(new URL(req.url).searchParams.get("fixture"));
+  if (!matches.some((m) => m.id === match))
+    return reply({ error: "Unknown fixture." }, 404);
   const db = env.DB;
   const [sold, mine] = await db.batch([
     db
@@ -29,7 +32,7 @@ export async function GET(req: Request) {
       .bind(match),
     db
       .prepare(
-        "SELECT booking,fixture,block,seat,amount,created FROM reservations WHERE owner=? ORDER BY created DESC",
+        "SELECT booking,fixture,block,seat,amount,created FROM reservations WHERE owner=? AND fixture BETWEEN 5 AND 10 ORDER BY created DESC",
       )
       .bind(owner),
   ]);
@@ -66,21 +69,30 @@ export async function POST(req: Request) {
     return reply({ error: "Please reconnect." }, 403);
   const { fixture, block, seats } = ((await req.json().catch(() => null)) ??
     {}) as { fixture: number; block: number; seats: number[] };
+  const game = matches.find((m) => m.id === fixture);
+  const venue = game && venueFor(game.design);
+  const section = inventory[block];
   if (
-    !Number.isInteger(fixture) ||
-    !matches[fixture] ||
+    !game ||
+    !venue ||
     !Number.isInteger(block) ||
-    !inventory[block] ||
+    Math.floor(block / 1000) !== game.design ||
+    !section ||
     !Array.isArray(seats) ||
     seats.length < 1 ||
     seats.length > 6 ||
     new Set(seats).size !== seats.length ||
-    !seats.every((i) => inventory[block].includes(i))
+    !seats.every(
+      (code) =>
+        Number.isInteger(code) &&
+        code % 1000 > 0 &&
+        code % 1000 <= section.counts[Math.floor(code / 1000) - 1],
+    )
   )
     return reply({ error: "Check the seats and try again." }, 400);
   const booking = crypto.randomUUID(),
     created = Date.now(),
-    amount = cost(fixture, block);
+    amount = game.base + venue.prices[section.zone];
   // One INSERT with a composite primary key claims the whole group atomically.
   try {
     await env.DB.prepare(

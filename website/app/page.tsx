@@ -46,7 +46,7 @@ import {
 
 import Stadium from "./stadium";
 import Brand from "./brand";
-import themes from "../lib/venues.json";
+import themes, { gateCode, loadLayout, venueFor } from "../lib/designs";
 import type { ViewControls, WalkProgress } from "../lib/view";
 import type { Spot, Pose } from "../lib/stadium";
 import { useLive, passes, type SeatRef } from "./matchday";
@@ -72,7 +72,17 @@ const flags = {
   Argentina: "ar",
   Japan: "jp",
 };
+const localFlags: Record<string, string> = {
+  Portugal: "🇵🇹",
+  Germany: "🇩🇪",
+  Senegal: "🇸🇳",
+  Egypt: "🇪🇬",
+  Ghana: "🇬🇭",
+  Tunisia: "🇹🇳",
+};
 function Flag({ team }: { team: string }) {
+  if (Object.hasOwn(localFlags, team))
+    return <span className="atlasFlag">{localFlags[team]}</span>;
   if (!Object.hasOwn(flags, team))
     return <span className="teamCode">{team.slice(0, 3).toUpperCase()}</span>;
   return (
@@ -317,8 +327,12 @@ function Pass({
         </p>
         <div className="details">
           <div>
-            <small>{tr("Stand")}</small>
-            {tr(regions[section(order.block)])}
+            <small>{tr(order.block >= 5000 ? "Gate" : "Stand")}</small>
+            {order.block >= 5000 ? (
+              <bdi>{gateCode(order.block)}</bdi>
+            ) : (
+              tr(regions[section(order.block)])
+            )}
           </div>
           <div>
             <small>{tr("Section")}</small>
@@ -428,16 +442,42 @@ function Home() {
   const [m, setMatch] = useState(0),
     [stage, go] = useState(0);
   const [block, setBlock] = useState(114),
-    [layout, setBlocks] = useState<Blocks>({});
+    [layout, setLayout] = useState<{ design: number; blocks: Blocks }>();
   const [matches, setMatches] = useState(demo),
     [session, setSession] = useState<Session>(),
     [panel, setPanel] = useState<Panel>(),
     [token, setToken] = useState(""),
     [hold, setHold] = useState<Hold>(),
     [rules, setRules] = useState<Rule[]>([]);
-  const blocks = useMemo(() => applyRules(layout, rules), [layout, rules]);
+
   const nextIndex = (i: number) => (i + matches.length) % matches.length;
   const active = matches[m];
+  const profile = venueFor(active.design);
+  const design = profile?.design ?? 0;
+  const blocks = useMemo(
+    () => (layout?.design === design ? applyRules(layout.blocks, rules) : {}),
+    [layout, design, rules],
+  );
+  const entry = useRef(false);
+  useEffect(() => {
+    if (entry.current || !session) return;
+    entry.current = true;
+    const url = new URL(location.href);
+    if (!url.searchParams.has("fixture")) return;
+    const target = matches.findIndex(
+      (f) => String(f.id) === url.searchParams.get("fixture"),
+    );
+    if (target < 0) return;
+    setMatch(target);
+    stadiumView.current =
+      url.searchParams.get("view") === "exterior"
+        ? { angle: 0.42, tilt: 1.05, x: 0, y: 0, zoom: 1, exterior: true }
+        : null;
+    url.searchParams.delete("view");
+    go(1);
+    url.searchParams.delete("fixture");
+    history.replaceState(null, "", url);
+  }, [session, matches]);
   const spring = session?.spring;
   const user = session?.user;
   function open(target?: Panel) {
@@ -580,7 +620,9 @@ function Home() {
     try {
       if (release) await api("release", { booking });
       if (!release) {
-        const result = await api<Stock>("stock?fixture=" + (hold?.fixture ?? active.id));
+        const result = await api<Stock>(
+          "stock?fixture=" + (hold?.fixture ?? active.id),
+        );
         const t = result.tickets.find((t) => t.booking === booking);
         if (t) {
           ++latest.current;
@@ -598,12 +640,20 @@ function Home() {
     }
   }
   useEffect(() => {
-    import("../lib/view").then((v) => v.preload()).catch(() => {});
-    import("../lib/stadium").then((v) => v.prepare()).catch(() => {});
-    fetch("/seats.json")
-      .then((r) => r.json() as Promise<Blocks>)
-      .then(setBlocks)
-      .catch(() => fail("Could not load seat map. Reload to retry."));
+    if (!session || (stage !== 1 && stage !== 4) || layout?.design === design)
+      return;
+    const controller = new AbortController();
+    loadLayout(design, controller.signal)
+      .then((blocks) => {
+        if (!controller.signal.aborted) setLayout({ design, blocks });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted)
+          fail("Could not load seat map. Reload to retry.");
+      });
+    return () => controller.abort();
+  }, [stage, design, layout?.design, !!session]);
+  useEffect(() => {
     const sync = () => setFull(!!document.fullscreenElement);
     document.addEventListener("fullscreenchange", sync);
     return () => {
@@ -634,7 +684,9 @@ function Home() {
       preview.src = "/venues/" + themes[matches[i].design].id + ".webp";
     }
   }, [stage, m, active.design]);
-  const subtotal = cost(m, block, active.base) * selected.length;
+  const subtotal = selected.length
+    ? cost(m, block, active.base) * selected.length
+    : 0;
   const unavailable = selected.some(
     (id) =>
       !seats.find((q) => code(q) === id)?.[6] ||
@@ -681,7 +733,7 @@ function Home() {
       const res = await fetch("/api/reservations", {
         method: "POST",
         headers: headers(),
-        body: JSON.stringify({ fixture: m, block, seats: selected }),
+        body: JSON.stringify({ fixture: active.id, block, seats: selected }),
       });
       const result = (await res.json()) as Order & { error?: string };
       if (!res.ok) {
@@ -749,6 +801,9 @@ function Home() {
 
             <div className="actions">
               <span className="demo">{tr("Demo")}</span>
+              <a className="glass groupsButton atlasLink" href="/stadiums">
+                {tr("Stadiums")}
+              </a>
               <a className="glass groupsButton" href="/groups">
                 <Trophy size={17} aria-hidden="true" />
                 {tr("Groups")}
@@ -855,6 +910,7 @@ function Home() {
                             "fixture glass " + (offset === 0 ? "selected" : "")
                           }
                           key={i}
+                          data-distant={Math.abs(offset) > 2 || undefined}
                           style={{ "--offset": offset } as React.CSSProperties}
                           onClick={() => {
                             if (i === m) change(1);
@@ -915,6 +971,16 @@ function Home() {
                     ))}
                   </div>
                 </div>
+                <a
+                  className="atlasExplore glass"
+                  href={profile ? "/stadiums/" + profile.id : "/stadiums"}
+                >
+                  <MapPin size={17} />
+                  {profile
+                    ? tr("Stadium guide") + " · " + tr(active.city)
+                    : tr("Explore Morocco’s six stadiums")}{" "}
+                  <ChevronRight size={17} />
+                </a>
                 <section className="moroccoStory" aria-labelledby="story-title">
                   <div className="storyIntro">
                     <span className="storyEyebrow">
@@ -939,7 +1005,7 @@ function Home() {
                       </h3>
                       <p>
                         {tr(
-                          "Ocean air in Tangier. Old city walls in Rabat. The rhythm of Casablanca and the warm evening light of Marrakech. Five match days, a country of its own.",
+                          "Follow the Atlantic coast from Tangier to Agadir, or head inland to the medinas of Fès and Marrakech.",
                         )}
                       </p>
                       <div
@@ -952,6 +1018,7 @@ function Home() {
                           "Casablanca",
                           "Marrakech",
                           "Agadir",
+                          "Fès",
                         ].map((city) => (
                           <span key={city}>{tr(city)}</span>
                         ))}
@@ -993,17 +1060,9 @@ function Home() {
                         )}
                       </p>
                       <div className="storyFlags" aria-hidden="true">
-                        {(
-                          [
-                            "Morocco",
-                            "Brazil",
-                            "France",
-                            "Spain",
-                            "Argentina",
-                            "Japan",
-                          ] as const
-                        ).map((team) => (
-                          <Flag key={team} team={team} />
+                        <Flag team="Morocco" />
+                        {matches.slice(0,6).map(match => (
+                          <Flag key={match.id} team={match.away} />
                         ))}
                       </div>
                     </article>
@@ -1028,6 +1087,7 @@ function Home() {
             )}
             {stage === 1 && (
               <Stadium
+                key={active.id}
                 fixture={active.design}
                 base={active.base}
                 blocks={blocks}
@@ -1064,6 +1124,12 @@ function Home() {
                       <small>
                         {tr("Section")} {block} · €{cost(m, block, active.base)}{" "}
                         {tr("per seat")}
+                        {profile && (
+                          <>
+                            {" "}
+                            · {tr("Gate")} <bdi>{gateCode(block)}</bdi>
+                          </>
+                        )}
                       </small>
                     </div>
                     <button
@@ -1116,7 +1182,11 @@ function Home() {
                       </button>
                     )}
                     <button
-                      disabled={busy || !session || (!hold && (unavailable || !active.open))}
+                      disabled={
+                        busy ||
+                        !session ||
+                        (!hold && (unavailable || !active.open))
+                      }
                       className="primary"
                       onClick={reserve}
                     >
@@ -1125,15 +1195,15 @@ function Home() {
                         : hold
                           ? tr("Resume checkout")
                           : !active.open
-                          ? tr("Sales closed")
-                          : unavailable
-                            ? tr("Seat taken")
-                            : tr("Book ") +
-                              (selected.length > 1
-                                ? selected.length + tr(" seats")
-                                : tr("seat")) +
-                              " · " +
-                              money(subtotal)}
+                            ? tr("Sales closed")
+                            : unavailable
+                              ? tr("Seat taken")
+                              : tr("Book ") +
+                                (selected.length > 1
+                                  ? selected.length + tr(" seats")
+                                  : tr("seat")) +
+                                " · " +
+                                money(subtotal)}
                     </button>
                   </div>
                 </footer>
@@ -1198,10 +1268,13 @@ function Home() {
                 </button>
               )}
               {spring && user && (
-                <button className="glass walletAction" onClick={() => {
-                  showWallet(false);
-                  open("payments");
-                }}>
+                <button
+                  className="glass walletAction"
+                  onClick={() => {
+                    showWallet(false);
+                    open("payments");
+                  }}
+                >
                   <ReceiptText size={16} /> {tr("Payment history")}
                 </button>
               )}

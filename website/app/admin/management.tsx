@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { Clock3, Download, RefreshCw, ScanLine, Ticket, Wallet } from "lucide-react";
 import { api, type Fixture, type Rule, type User } from "../../lib/office";
+import { profiles } from "../../lib/designs";
 import { rows } from "../../lib/model";
 import { date, Field, submit, type Tools } from "../office";
 import { useLanguage } from "../language";
@@ -21,7 +22,7 @@ type Stats = {
 type Dashboard = {
   users: (User & { enabled: boolean })[];
   venues: Venue[];
-  sections: { block: number; capacity: number }[];
+  sections: { block: number; layout: number; capacity: number }[];
   overrides: Rule[];
   reports: Stats[];
   audit: {
@@ -206,6 +207,7 @@ export default function Management({
 }) {
   const { tr, teams, locale, day } = useLanguage();
 
+  const [inventory, chooseInventory] = useState<number>();
   const [d, set] = useState<Dashboard>(),
     [id, pick] = useState(-1),
     [message, tell] = useState(""),
@@ -236,9 +238,11 @@ export default function Management({
       tell("Changes saved.");
       pick(-1);
     });
+  const selectedVenue = d.venues.find(x=>x.id===inventory) ?? d.venues[0];
+  const inventoryLayout = selectedVenue.design;
   const venues = d.venues.map((x) => (
     <option key={x.id} value={x.id}>
-      {x.name} · {tr(x.city)} / {x.design + 1}
+      {x.name} · {tr(x.city)}
     </option>
   ));
   return (
@@ -349,21 +353,15 @@ export default function Management({
             <label>
               {tr("Architecture")}{" "}
               <select name="design" defaultValue={v?.design}>
-                {[
-                  "Quilt · Red and white",
-                  "Sail · Blue and white",
-                  "Forge · Yellow and black",
-                  "Grove · Green and white",
-                  "Arc · Red and green",
-                ].map((t, i) => (
-                  <option value={i} key={i}>
-                    {tr(t)}
+                {profiles.map((profile) => (
+                  <option value={profile.design} key={profile.id} disabled={!!v && v.design !== profile.design}>
+                    {profile.name}
                   </option>
                 ))}
               </select>
             </label>
             <p>
-              {tr("Each design uses the same 88 sections and 30,000 seats.")}
+              {tr("Each Moroccan design has a dedicated seating layout. Create a new stadium to change layouts.")}
             </p>
             <button className="primary">
               {v ? tr("Save stadium") : tr("Create stadium")}
@@ -478,12 +476,12 @@ export default function Management({
           >
             <label>
               {tr("Stadium")}
-              <select name="venue">{venues}</select>
+              <select name="venue" value={selectedVenue.id} onChange={e=>chooseInventory(+e.target.value)}>{venues}</select>
             </label>
             <label>
               {tr("Section")}{" "}
-              <select name="block">
-                {d.sections.map((s) => (
+              <select name="block" key={inventoryLayout}>
+                {d.sections.filter(s=>s.layout===inventoryLayout).map((s) => (
                   <option key={s.block} value={s.block}>
                     {s.block} · {s.capacity} {tr("seats")}
                   </option>

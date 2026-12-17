@@ -11,7 +11,8 @@ WORKDIR /app/backend
 COPY backend/pom.xml ./
 COPY backend/src ./src
 COPY --from=ui /app/backend/target/ui ./target/ui
-COPY website/public/seats.json ../website/public/seats.json
+COPY website/public/venues/*-layout.json ../website/public/venues/
+COPY website/lib/morocco.json ../website/lib/morocco.json
 RUN mvn -B -ntp package
 
 FROM eclipse-temurin:21-jre

@@ -14,13 +14,41 @@ See the [checkout](renders/checkout/checkout.png), [mobile retry](renders/checko
 
 ## Interactive stadium
 
-The [website](website/README.md) opens an interactive 3D stadium. Hover over one of 88 sections to see its price and availability, select it to zoom in, then pick a seat to see its view. The demo includes 30,000 chairs, simulated fixtures and a reservation ledger.
+The [website](website/README.md) opens an interactive 3D stadium. Hover over a section to see its price and availability, select it to zoom in, then pick a seat to see its view. The six Moroccan venues have 377,957 individually addressable seats across 608 sections.
 
 Select **naviguate** beside the seat details to walk through a simulated gate to your chosen chair. [Watch an example from Section 114](renders/walkthrough/gate-to-seat.mp4). The demo uses the stadium model for its routes. Use official venue directions at real events.
 
-### Five stadium designs
+### Moroccan stadiums
 
-Switch matches to change stadiums. Choose **Get tickets → Exterior** to orbit the building and the surrounding streets. Choose **Seats** to return to section selection. [Compare the match render, seat overview and exterior for each design](renders/venues/comparison.jpg) or [see the sections, entrances and seat views](renders/venues/interiors.jpg). The two Allianz Arena fixtures have different interpretations of the same venue. All designs share the original 88 sections, seat IDs and walking routes.
+Open [Stadiums](http://localhost:8080/stadiums) in the Spring app. Each stadium has a guide, a sample match, four price zones and links to the interactive exterior and the seating bowl. Browse the [six exterior renders](renders/venues/morocco.png), [directory](renders/venues/stadiums.png), [Hassan II entrance](renders/venues/hassan-ii-gate.png), [view from the upper tier](renders/venues/hassan-ii-view.png) and [Fès phone view](renders/venues/fes-mobile.png).
+
+| Guide | Model capacity | Sections | Demo opponent | Blender scene |
+| --- | ---: | ---: | --- | --- |
+| [Grand Stade Hassan II](http://localhost:8080/stadiums/hassan-ii) | 115,000 | 144 | Portugal | [Tent canopy](assets/venues/hassan-ii.blend) |
+| [Prince Moulay Abdellah](http://localhost:8080/stadiums/rabat) | 69,500 | 116 | Senegal | [Woven facade](assets/venues/rabat.blend) |
+| [Grand Stade de Marrakech](http://localhost:8080/stadiums/marrakech) | 41,245 | 72 | Egypt | [Ochre towers](assets/venues/marrakech.blend) |
+| [Ibn Batouta Stadium](http://localhost:8080/stadiums/tangier) | 75,600 | 124 | Germany | [Illuminated bowl](assets/venues/tangier.blend) |
+| [Grand Stade d’Agadir](http://localhost:8080/stadiums/agadir) | 41,144 | 80 | Ghana | [Earth terraces](assets/venues/agadir.blend) |
+| [Complexe Sportif de Fès](http://localhost:8080/stadiums/fes) | 35,468 | 72 | Tunisia | [Blue track](assets/venues/fes.blend) |
+
+The capacity targets come from [CAF’s 2025 venue announcement](https://www.cafonline.com/afcon2025/news/caf-and-morocco-loc-announce-host-cities-and-venues-for-totalenergies-caf-africa-cup-of-nations-morocco-2025/) and [Populous’s proposed Hassan II design](https://populous.com/showcases/stade-hassan-ii). The supplied collage informed the forms and colors. These independent models are illustrative. The seat positions, section gates, ticket prices, fixtures and walking paths are simulated. Actual stadium plans and future capacities may differ. Follow official venue directions on match day.
+
+The browser loads only the selected district, shell, roof, bowl and row data. WebGL uses instancing, lower detail in the distance and section outlines for aerial picking. The walkthrough starts at the section access gate, goes down the aisle and across the selected row, and finishes at the same camera position as the seat view. For example, section 5250 uses gate H3-50. Exterior entry structures are architectural illustrations. The animation does not simulate a route from a particular street entrance.
+
+The assets are already included. To regenerate or check the six models, run from the repository root with Python 3, Blender and cwebp on PATH.
+
+```sh
+python3 scripts/morocco.py
+blender -b --factory-startup --python-exit-code 1 -P scripts/morocco_blender.py
+blender -b --factory-startup --python-exit-code 1 -P scripts/check_morocco.py
+(cd website && node_modules/.bin/jiti tests/morocco.ts)
+```
+
+For a single render, prefix the Blender generation command with `VENUES=hassan-ii`. Set `SPP=8` for more samples or `SCALE=50` for a smaller preview. The [layout generator](scripts/morocco.py) defines the profiles and writes compact seat rows. Rebuild the app after changing assets. Preserve the existing section and seat codes and migrate any inventory changes explicitly in PostgreSQL.
+
+### Archived 3D designs
+
+The five original stadium designs are archived for the earlier film and the State 3 checkpoint. Their fixtures are closed and their tickets are invalid. The editable source files remain available below.
 
 | Match | Palette | Architecture | Editable scene |
 | --- | --- | --- | --- |

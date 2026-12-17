@@ -8,7 +8,7 @@ import {
 import { useLanguage } from "./language";
 import { api, type Fixture, type Hold } from "../lib/office";
 import { rows } from "../lib/model";
-import themes from "../lib/venues.json";
+import themes from "../lib/designs";
 import type { Run } from "./office";
 import "./payments.css";
 
@@ -143,6 +143,7 @@ type Item = {
   reason: string | null;
 };
 type Entry = Result & {
+  cancelled: boolean;
   booking: string;
   amount: number;
   price: number;
@@ -283,7 +284,8 @@ function Transaction({ entry: e, admin, run, complete }: {
           ))}
           <div className="payLine"><strong>{tr("Net total")}</strong><strong>€{e.amount - returned}</strong></div>
           <button onClick={download}><Download size={16}/> {tr("Download receipt")}</button>
-          {admin && <RefundForm entry={e} items={items} run={run} complete={complete}/>}
+          {e.cancelled && !returned && paid && <p>{tr("Booking cancelled")}</p>}
+          {admin && !e.cancelled && <RefundForm entry={e} items={items} run={run} complete={complete}/>}
         </>}
       </div>
     </details>

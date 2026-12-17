@@ -1,3 +1,4 @@
+import { demo } from "../../../../lib/office";
 import { env } from "cloudflare:workers";
 export const dynamic = "force-dynamic";
 
@@ -5,6 +6,8 @@ export const dynamic = "force-dynamic";
 async function forward(req: Request) {
   const url = new URL(req.url);
   const api = env.TIFO_API;
+  if (!api && url.pathname === "/api/tifo/catalog" && req.method === "GET")
+    return Response.json(demo);
   if (!api)
     return Response.json(
       { spring: false },

@@ -120,23 +120,26 @@ const id = (await agent("session")).user.id;
 await admin("admin/access", { id, role: "SUPPORT", enabled: true });
 await agent("auth/login", { email: "agent@example.test", password });
 await agent("admin/dashboard", undefined, 403);
-assert.equal(
-  (await admin("admin/dashboard")).sections.reduce((n, x) => n + x.capacity, 0),
-  30000,
-);
-await admin("admin/availability", {
-  venue: 1,
-  block: 114,
-  seat: 1001,
-  available: false,
-});
-await admin("admin/venues", { name: "Test ground", city: "Rabat", design: 2 });
+const active = await admin("catalog");
+const inventory = await admin("admin/dashboard");
+assert.deepEqual(active.map(f=>f.design), [5,6,7,8,9,10]);
+assert.deepEqual(inventory.venues.map(v=>v.design), [5,6,7,8,9,10]);
+assert.deepEqual(inventory.reports.map(r=>r.id), active.map(f=>f.id));
+assert.equal(inventory.sections.reduce((n, x) => n + x.capacity, 0),377957);
+await a("stock?fixture=0", undefined, 404);
+await a("holds", {fixture:0,block:114,seats:[1001],amount:180},404);
+await admin("admin/availability", {venue:1,block:114,seat:1001,available:false},400);
+await admin("admin/venues", { name:"Retired", city:"Test", design:2 },400);
+const first = active[0];
+const closed = {venue:first.venue,block:5005,seat:1001,available:false};
+await admin("admin/availability", closed);
+await admin("admin/venues", { name: "Test ground", city: "Rabat", design: 6 });
 const venue = (await admin("admin/dashboard")).venues.at(-1).id;
 await admin("admin/venues", {
   id: venue,
   name: "Updated ground",
   city: "Rabat",
-  design: 3,
+  design: 6,
 });
 const fixture = {
   home: "Morocco",
@@ -149,11 +152,12 @@ const fixture = {
   opens: new Date(Date.now() - 60000),
   closes: new Date(Date.now() + 2000000),
 };
+await admin("admin/fixtures", { ...fixture, venue:1 }, 400);
 await admin("admin/fixtures", fixture);
 const last = (await admin("catalog")).at(-1);
 assert.equal(last.place, "Updated ground");
-assert.equal(last.design, 3);
-const probe = { fixture: last.id, block: 114, seats: [1001], amount: 165 };
+assert.equal(last.design, 6);
+const probe = { fixture: last.id, block: 6004, seats: [1001], amount: 140 };
 await a("holds", probe, 409);
 await admin("admin/fixtures", {
   ...fixture,
@@ -166,16 +170,11 @@ await wait(2200);
 function payment(booking, amount, method = "VISA", scenario = "APPROVE") {
   return { booking, amount, method, scenario, requestId: crypto.randomUUID() };
 }
-await a("confirm", payment(temporary.booking, 165), 409);
+await a("confirm", payment(temporary.booking, 140), 409);
 assert.deepEqual((await a("stock?fixture=" + last.id)).sold, []);
-const choice = { fixture: 0, block: 114, seats: [1001, 1002], amount: 360 };
+const choice = { fixture:first.id, block:closed.block, seats:[1001,1002], amount:360 };
 await a("holds", choice, 409);
-await admin("admin/availability", {
-  venue: 1,
-  block: 114,
-  seat: 1001,
-  available: null,
-});
+await admin("admin/availability", { ...closed, available:null });
 await a("holds", { ...choice, amount: 1 }, 409);
 const both = await Promise.allSettled([a("holds", choice), b("holds", choice)]);
 assert.equal(
@@ -206,7 +205,7 @@ assert.equal(failed.status, "DECLINED");
 assert.deepEqual(await owner("confirm", decline), failed);
 await owner("confirm", { ...decline, scenario: "APPROVE" }, 409);
 assert.equal((await owner("holds")).booking, booking);
-assert.equal((await owner("stock?fixture=0")).tickets.length, 0);
+assert.equal((await owner("stock?fixture=5")).tickets.length, 0);
 const approvals = await Promise.all([owner("confirm", pay), owner("confirm", pay)]);
 assert.equal(approvals[0].status, "SUCCEEDED");
 assert.deepEqual(approvals[0], approvals[1]);
@@ -219,8 +218,8 @@ assert.equal(entries[0].id, approvals[0].id);
 assert.equal((await other("payments")).entries.length, 0);
 assert.equal((await admin("admin/payments?q=" + booking)).entries.length, 2);
 assert.equal((await admin("admin/payments?q=absent")).entries.length, 0);
-assert.equal((await other("stock?fixture=0")).tickets.length, 0);
-assert.equal((await owner("stock?fixture=0")).tickets[0].amount, 360);
+assert.equal((await other("stock?fixture=5")).tickets.length, 0);
+assert.equal((await owner("stock?fixture=5")).tickets[0].amount, 360);
 const request = {
   subject: "Extra ticket",
   body: "Please remove seat 2",
@@ -242,7 +241,7 @@ await agent("staff/cancel", {
 });
 await agent("staff/cancel", { booking, seat: 1002, reason: "Repeat" }, 409);
 await agent("cases/" + thread, { body: "Done", status: "RESOLVED" });
-assert.equal((await owner("stock?fixture=0")).tickets[0].amount, 180);
+assert.equal((await owner("stock?fixture=5")).tickets[0].amount, 180);
 const hold = await other("holds", { ...choice, seats: [1002], amount: 180 });
 await other("release", { booking: hold.booking });
 assert.equal((await admin("admin/dashboard")).reports[0].sold, 1);
@@ -263,12 +262,12 @@ const liveHold = await owner("holds", {
   seats: [1002],
   amount: 180,
 });
-await waitForSignal(() => events.includes("stock:0"));
-assert.ok(events.includes("stock:0"), JSON.stringify({events, state: ws.readyState}));
-assert.ok((await other("stock?fixture=0")).sold.includes("114-1002"));
+await waitForSignal(() => events.includes("stock:5"));
+assert.ok(events.includes("stock:5"), JSON.stringify({events, state: ws.readyState}));
+assert.ok((await other("stock?fixture=5")).sold.includes("5005-1002"));
 await owner("release", { booking: liveHold.booking });
 await waitForSignal(() => events.length >= 2);
-assert.equal(events.filter((x) => x === "stock:0").length, 2);
+assert.equal(events.filter((x) => x === "stock:5").length, 2);
 assert(!events.includes("inbox"));
 ws.close();
 const recipientSocket = other.connect(),
@@ -290,7 +289,7 @@ await Promise.all(
 
 const passFor = async (c) =>
   JSON.parse(
-    (await c("stock?fixture=0")).tickets.find((t) => t.booking === booking)
+    (await c("stock?fixture=5")).tickets.find((t) => t.booking === booking)
       .passes,
   )["1001"];
 const before = await passFor(owner);
@@ -316,7 +315,7 @@ await owner("transfers", invitation, 409);
 assert.equal((await agent("transfers")).length, 0);
 assert.equal((await other("transfers"))[0].id, offer.id);
 assert.equal((await passFor(owner)).pending, true);
-const scan = { fixture: 0, code, admit: true };
+const scan = { fixture: first.id, code, admit: true };
 await other("staff/scan", scan, 403);
 await agent("staff/scan", scan, 409);
 await owner("transfers/decision", { ...offer, status: "ACCEPTED" }, 403);
@@ -327,12 +326,12 @@ await owner("transfers/decision", { ...revoked, status: "REVOKED" });
 await other("transfers/decision", { ...revoked, status: "ACCEPTED" }, 409);
 const accepted = await owner("transfers", invitation);
 await other("transfers/decision", { ...accepted, status: "ACCEPTED" });
-assert.equal((await owner("stock?fixture=0")).tickets.length, 0);
+assert.equal((await owner("stock?fixture=5")).tickets.length, 0);
 const received = await passFor(other);
 assert.notEqual(received.code, code);
 await agent("staff/scan", scan, 404);
 scan.code = received.code;
-await agent("staff/scan", { ...scan, fixture: 1 }, 409);
+await agent("staff/scan", { ...scan, fixture: 6 }, 409);
 assert.equal(
   (await agent("staff/scan", { ...scan, admit: false })).admitted,
   false,
@@ -370,8 +369,8 @@ const refund = (booking, seats) => ({
   booking, seats, reason: "Customer request", requestId: crypto.randomUUID(),
 });
 await admin("admin/refunds", refund(booking, [1001]), 409); // already admitted
-const second = await owner("holds", { ...choice, fixture: 1, amount: 370 });
-const paypal = payment(second.booking, 370, "PAYPAL");
+const second = await owner("holds", { ...choice, fixture: 6, block:6004, amount: 290 });
+const paypal = payment(second.booking, 290, "PAYPAL");
 await owner("confirm", { ...paypal, requestId: pay.requestId }, 409);
 const racePayments = await Promise.allSettled([
   owner("confirm", paypal),
@@ -385,23 +384,23 @@ await agent("admin/refunds", partial, 403);
 await admin("admin/refunds", refund(second.booking, [1001,1001]), 400);
 await admin("admin/refunds", { ...partial, reason: "  " }, 400);
 await admin("admin/refunds", refund(second.booking, [1001,9999]), 404);
-assert.equal((await owner("stock?fixture=1")).tickets[0].amount, 370);
+assert.equal((await owner("stock?fixture=6")).tickets[0].amount, 290);
 const refunds = await Promise.all([admin("admin/refunds", partial), admin("admin/refunds", partial)]);
 assert.deepEqual(refunds[0], refunds[1]);
-assert.equal(refunds[0].amount, 185);
+assert.equal(refunds[0].amount, 145);
 await admin("admin/refunds", { ...partial, seats: [1001] }, 409);
 await admin("admin/refunds", refund(second.booking, [1002]), 409);
-assert.equal((await owner("stock?fixture=1")).tickets[0].amount, 185);
+assert.equal((await owner("stock?fixture=6")).tickets[0].amount, 145);
 const updated = (await admin("admin/payments?q=" + second.booking)).entries[0];
 assert.equal(JSON.parse(updated.items)[1].reason, partial.reason);
 await admin("admin/refunds", refund(second.booking, [1001]));
-assert.equal((await owner("stock?fixture=1")).tickets.length, 0);
-const third = await owner("holds", { ...choice, fixture: 1, amount: 370 });
-await owner("confirm", payment(third.booking, 370, "MASTERCARD"));
+assert.equal((await owner("stock?fixture=6")).tickets.length, 0);
+const third = await owner("holds", { ...choice, fixture: 6, block:6004, amount: 290 });
+await owner("confirm", payment(third.booking, 290, "MASTERCARD"));
 const full = refund(third.booking, choice.seats);
-assert.equal((await admin("admin/refunds", full)).amount, 370);
-assert.equal((await admin("admin/refunds", full)).amount, 370);
-assert.deepEqual((await owner("stock?fixture=1")).sold, []);
+assert.equal((await admin("admin/refunds", full)).amount, 290);
+assert.equal((await admin("admin/refunds", full)).amount, 290);
+assert.deepEqual((await owner("stock?fixture=6")).sold, []);
 // The transactional outbox delivers at most five messages per cycle.
 for (let tries = 0; tries < 100; tries++) {
   const ready = readdirSync(".data/mail");
@@ -422,6 +421,50 @@ for (const file of messages) {
 }
 assert.ok(receipts[0].includes(approvals[0].id) && receipts[0].includes("EUR 360"));
 console.log("Payments passed. Declines, retries, concurrent replay, expiration, access, receipts, partial and full refunds, rollback and rebooking.");
+// Check the exact layouts used by the renderer against the live inventory.
+const websiteFile = name => JSON.parse(readFileSync(new URL("../website/" + name, import.meta.url), "utf8"));
+const models = websiteFile("lib/morocco.json");
+const schedule = await owner("catalog");
+const dashboard = await admin("admin/dashboard");
+assert.equal(models.length, 6);
+for (const model of models) {
+  const match = schedule.find(f => f.design === model.design);
+  const beforeSale = (await owner("stock?fixture=" + match.id)).sold;
+  const sections = websiteFile("public/venues/" + model.id + "-layout.json");
+  const inventory = dashboard.sections.filter(s => s.layout === model.design);
+  assert.equal(inventory.length, model.sections);
+  assert.equal(dashboard.reports.find(r => r.id === match.id).capacity, model.capacity);
+  for (const section of sections) {
+    assert.equal(inventory.find(s => s.block === section.block).capacity,
+      section.counts.reduce((n, qty) => n + qty, 0));
+  }
+  const foreign = models.find(m => m.design !== model.design).design * 1000 + 1;
+  const override = { venue: match.venue, block: foreign, seat: 1001, available: false };
+  await admin("admin/availability", override, 400);
+  await owner("holds", { fixture:match.id, block:foreign, seats:[1001], amount:50 }, 404);
+  for (const [zone, premium] of model.prices.entries()) {
+    const section = sections.find(s => s.zone === zone);
+    const code = section.counts.length * 1000 + section.counts.at(-1);
+    const request = { fixture: match.id, block: section.block, seats:[code], amount:match.base + premium };
+    await owner("holds", { ...request, amount:1 }, 409);
+    const ban = { ...override, block:section.block, seat:code };
+    await admin("admin/availability", ban);
+    await owner("holds", request, 409);
+    await admin("admin/availability", { ...ban, available:null });
+    const reservation = await owner("holds", request);
+    if (zone === 3) {
+      await owner("confirm", payment(reservation.booking, request.amount));
+      const stock = await owner("stock?fixture=" + match.id);
+      assert.deepEqual(stock.sold.sort(), [...beforeSale, section.block + "-" + code].sort());
+      const result = await admin("admin/refunds", refund(reservation.booking, [code]));
+      assert.equal(result.amount, request.amount);
+    } else {
+      await owner("release", { booking: reservation.booking });
+    }
+    assert.deepEqual((await owner("stock?fixture=" + match.id)).sold, beforeSale);
+  }
+}
+console.log("All six venue inventories, 24 zone prices, seat restrictions, holds, simulated purchases and refunds passed.");
 await a("auth/forgot", { email: "alice@example.test" });
 await a("auth/reset", {
   token: await token("alice@example.test", "reset"),

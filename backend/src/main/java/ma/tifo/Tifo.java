@@ -33,7 +33,18 @@ class Pages {
   private static final String ADMIN_PAGE =
       "/admin/{section:overview|matches|stadiums|seats|users|audit|bookings|payments|support|scanner}";
 
-  @GetMapping({"/groups", "/groups/", "/admin", "/admin/", ADMIN_PAGE, ADMIN_PAGE + "/"})
+  @GetMapping({
+    "/stadiums",
+    "/stadiums/",
+    "/stadiums/{slug}",
+    "/stadiums/{slug}/",
+    "/groups",
+    "/groups/",
+    "/admin",
+    "/admin/",
+    ADMIN_PAGE,
+    ADMIN_PAGE + "/"
+  })
   String frontend() {
     return "forward:/index.html";
   }
@@ -52,33 +63,37 @@ class Start implements ApplicationRunner {
   @Transactional
   public void run(ApplicationArguments args) throws IOException {
     db.execute("select pg_advisory_xact_lock(830012)");
-    if (db.queryForObject("select count(*) from seats", Integer.class) == 0) {
-      var rows = new ArrayList<Object[]>();
-      try (var input = new ClassPathResource("seats.json").getInputStream()) {
-        new ObjectMapper()
-            .readTree(input)
-            .fields()
-            .forEachRemaining(
-                e -> {
-                  int b = Integer.parseInt(e.getKey());
-                  int tier =
-                      b < 300
-                          ? (b < 110 ? 2 : b < 200 ? 0 : 1)
-                          : b < 800 ? (b % 100) / 20 : ((b - 800) % 30) / 10;
-                  boolean side = b < 300 || b < 800 && (b / 100 - 3) % 2 == 0;
-                  int premium = (side ? new int[] {115, 215, 75} : new int[] {55, 165, 0})[tier];
-                  for (var q : e.getValue())
-                    rows.add(
-                        new Object[] {
-                          b,
-                          q.get(0).asInt() * 1000 + q.get(1).asInt(),
-                          q.get(6).asInt() == 1,
-                          premium
-                        });
-                });
+    // Expand each layout once from the very same row counts used by the browser.
+    var json = new ObjectMapper();
+    try (var input = new ClassPathResource("morocco.json").getInputStream()) {
+      for (var profile : json.readTree(input)) {
+        int design = profile.required("design").asInt();
+        int expected = profile.required("capacity").asInt();
+        int actual =
+            db.queryForObject("select count(*) from seats where layout=?", Integer.class, design);
+        if (actual == 0) {
+          var path = "venues/" + profile.required("id").asText() + "-layout.json";
+          var data =
+              new ClassPathResource(path)
+                  .getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+          actual =
+              db.update(
+                  """
+insert into seats(block,seat,available,premium)
+select (s->>'block')::int, r.rownum*1000+n, true,
+    (?::jsonb ->> ((s->>'zone')::int))::int
+from jsonb_array_elements(?::jsonb) as sec(s)
+cross join lateral jsonb_array_elements_text(s->'counts') with ordinality as r(qty,rownum)
+cross join lateral generate_series(1,r.qty::int) as seat(n)
+where (s->>'block')::int/1000=?
+""",
+                  profile.required("prices").toString(),
+                  data,
+                  design);
+        }
+        if (actual != expected)
+          throw new IllegalStateException("Incomplete venue layout " + design);
       }
-      if (rows.size() != 30000) throw new IllegalStateException("Incomplete layout");
-      db.batchUpdate("insert into seats values(?,?,?,?)", rows);
     }
     String email = System.getenv("ADMIN_EMAIL"), pass = System.getenv("ADMIN_PASSWORD");
     if (email != null

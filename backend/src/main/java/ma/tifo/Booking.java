@@ -27,9 +27,9 @@ class Booking {
 
   static final String FIXTURES =
       """
-      select f.*,v.name as place,v.city,v.design,
+      select f.*,v.name as place,v.city,v.design,v.layout,
         (selling and now()>=opens and now()<closes) as open
-      from fixtures f join venues v on f.venue=v.id
+      from current_fixtures f join venues v on f.venue=v.id
       """;
 
   @GetMapping("/catalog")
@@ -106,12 +106,13 @@ where coalesce(t.holder,b.owner)=? and b.status='CONFIRMED' and t.active group b
 select premium,coalesce(r.available,true) and coalesce(o.available,s.available) as available
 from seats s left join overrides r on r.venue=? and r.block=s.block and r.seat=0
 left join overrides o on o.venue=? and o.block=s.block and o.seat=s.seat
-where s.block=? and s.seat=?
+where s.block=? and s.seat=? and s.layout=?
 """,
               f.get("venue"),
               f.get("venue"),
               s.block,
-              seat);
+              seat,
+              f.get("layout"));
       check((boolean) chair.get("available"), 409, "A seat is unavailable.");
       price = (int) f.get("base") + (int) chair.get("premium");
     }

@@ -32,19 +32,20 @@ export type Fixture = {
   selling: boolean;
   cancel_hours: number;
 };
-export const demo: Fixture[] = matches.map((m, i) => ({
-  ...m,
-  id: i,
-  year: 2027,
-  design: i,
-  open: true,
-  venue: i + 1,
-  kickoff: "",
-  opens: "",
-  closes: "",
-  selling: true,
-  cancel_hours: 24,
-}));
+export const demo: Fixture[] = matches.map((m, i) =>
+  formatFixture({
+    ...m,
+    year: 2030,
+    day: "",
+    time: "",
+    open: true,
+    venue: i + 6,
+    opens: "2026-01-01T00:00:00Z",
+    closes: m.kickoff,
+    selling: true,
+    cancel_hours: 24,
+  }),
+);
 export type Hold = {
   booking: string;
   fixture: number;

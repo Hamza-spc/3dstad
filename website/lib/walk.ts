@@ -1,4 +1,5 @@
 import { Vector3, MathUtils } from "three";
+import { bankFor } from "./designs";
 import { section, tier, type Seat } from "./model";
 
 const { clamp, lerp, smoothstep } = MathUtils;
@@ -21,11 +22,19 @@ export function seatEye(q: Seat) {
 
 export function createWalk(block: number, seat: Seat) {
   const [row, number, x, y, z, yaw] = seat;
+  const bank = bankFor(block);
+  if (block >= 5000 && !bank)
+    throw Error("Load the seat inventory before walking.");
   const level = tier(block),
-    rows = [18, 4, 16][level],
-    rise = [0.39, 0.45, 0.51][level];
+    rows = bank?.counts.length ?? [18, 4, 16][level],
+    rise = bank?.rise ?? [0.39, 0.45, 0.51][level];
   // Dimensions follow the stepped rings in scripts/build.py, in metres.
-  const step = 0.82,
+  const step = bank
+      ? Math.hypot(
+          bank.corners[2][0] - bank.corners[0][0],
+          bank.corners[2][1] - bank.corners[0][1],
+        ) / rows
+      : 0.82,
     tread = 0.33;
   const backZ = z + (rows - row) * rise;
   const length = (rows - row) * step + 0.85;
@@ -38,7 +47,18 @@ export function createWalk(block: number, seat: Seat) {
   let aisle: Vector3,
     span: number,
     arc = 0;
-  if (block < 800) {
+  let acrossRow: Vector3 | undefined;
+  if (bank) {
+    // The aisle follows the first edge of this trapezoidal seating bank.
+    const [a, , c] = bank.corners;
+    out = new Vector3(c[0] - a[0], c[1] - a[1], 0).normalize();
+    right = up.clone().cross(out);
+    acrossRow = up.clone().cross(outward);
+    aisle = new Vector3(a[0], a[1], z)
+      .addScaledVector(out, (row - 0.5) * step)
+      .addScaledVector(outward, -tread);
+    span = front.clone().sub(aisle).dot(acrossRow);
+  } else if (block < 800) {
     out = outward;
     right = up.clone().cross(out);
     const end = Math.abs(out.x) > 0.5;
@@ -80,6 +100,7 @@ export function createWalk(block: number, seat: Seat) {
   const gate = aisle.clone().addScaledVector(out, length);
   gate.z = backZ;
   const gateName =
+    bank?.gate ??
     ["W", "SW", "S", "SE", "E", "NE", "N", "NW"][section(block)] + "-" + block;
   const gateTime = 5.1;
   const rowTime = gateTime + 0.65 + length / 2.75;
@@ -111,7 +132,7 @@ export function createWalk(block: number, seat: Seat) {
         .sub(corner)
         .applyAxisAngle(up, arc * across)
         .add(corner);
-    } else walk.copy(aisle).addScaledVector(right, span * across);
+    } else walk.copy(aisle).addScaledVector(acrossRow ?? right, span * across);
     const stride = 1.52 + 6.6 * t;
     const bob =
       0.021 *
@@ -125,7 +146,7 @@ export function createWalk(block: number, seat: Seat) {
     const lookAcross = smoothstep(t, rowTime - 0.71, rowTime + 0.63);
     const approach = smoothstep(t, chairTime - 1.55, chairTime - 0.02);
     const along =
-      bearing(right) +
+      bearing(acrossRow ?? right) +
       (direction < 0 ? Math.PI : 0) +
       arc * across -
       direction * lerp(0.17, 0.68, approach);

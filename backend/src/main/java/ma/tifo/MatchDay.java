@@ -27,10 +27,10 @@ class MatchDay {
     return Map.of(
         "unread",
         db.queryForObject(
-            "select count(*) from notices where owner=? and not seen", Long.class, u.id()),
+            "select count(*) from notices where owner=? and not seen and (fixture is null or fixture in (select id from current_fixtures))", Long.class, u.id()),
         "items",
         db.queryForList(
-            "select id,kind,fixture,block,seat,created,seen from notices where owner=? order by id"
+            "select id,kind,fixture,block,seat,created,seen from notices where owner=? and (fixture is null or fixture in (select id from current_fixtures)) order by id"
                 + " desc limit 100",
             u.id()));
   }
@@ -53,6 +53,7 @@ select x.id,x.created,x.status,x.seat,t.block,t.fixture,x.recipient=? as incomin
 case when x.recipient=? then s.name else r.email end as contact
 from transfers x join tickets t on t.booking=x.booking and t.seat=x.seat
 join users s on s.id=x.sender join users r on r.id=x.recipient
+join current_fixtures f on f.id=t.fixture
 where x.sender=? or x.recipient=? order by (x.status='PENDING') desc,x.created desc limit 100
 """,
         u.id(),

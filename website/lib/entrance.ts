@@ -43,9 +43,11 @@ export function entrance(route: Walk, theme: Venue) {
     d: number,
     h: number,
     angle = 0,
+    lean = 0,
   ) {
     const m = new T.Matrix4()
       .makeRotationZ(angle)
+      .multiply(new T.Matrix4().makeRotationY(lean))
       .scale(new T.Vector3(w, d, h))
       .setPosition(x, y, z);
     append(cube, col, m);
@@ -56,6 +58,7 @@ export function entrance(route: Walk, theme: Venue) {
     z: number,
     width: number,
     color: number,
+    x = 0,
   ) {
     const geo = new T.ShapeGeometry(font.generateShapes(str, 1), 4);
     geo.computeBoundingBox();
@@ -68,7 +71,7 @@ export function entrance(route: Walk, theme: Venue) {
       new T.Matrix4()
         .makeRotationX(Math.PI / 2)
         .scale(new T.Vector3(scale, scale, scale))
-        .setPosition(0, y, z),
+        .setPosition(x, y, z),
     );
     geo.dispose();
   }
@@ -79,6 +82,13 @@ export function entrance(route: Walk, theme: Venue) {
     trim = parseInt(theme.trim.slice(1), 16),
     contrast = parseInt(theme.secondary.slice(1), 16);
   box(0x41495b, 0, -11.65, -0.07, 18, 7.5, 0.16);
+  const underDeck = "prefix" in theme && level < 2;
+  if (underDeck) {
+    // Finish the underside of the upper terrace over the concourse.
+    box(black, 0, -11.65, 4.04, 18, 7.5, 0.17);
+    for (const x of [-3.5, -1.2, 1.2, 3.5])
+      box(trim, x, -11.65, 3.94, 0.07, 7.5, 0.04);
+  }
   box(0x535e70, 0, -4, 0.005, 3.62, 8.35, 0.04);
   box(black, 0, -4.05, 2.79, 3.7, 8.25, 0.16);
   // Entry arch, illuminated lane markers and flanking scanners.
@@ -86,6 +96,61 @@ export function entrance(route: Walk, theme: Venue) {
     box(0x1d293e, side * 5.34, -8.08, 2.4, 7.24, 0.36, 4.8);
     for (let i = 0; i < 28; i++)
       box(0x374760, side * (1.91 + i * 0.24), -8.3, 2.2, 0.044, 0.16, 4.4);
+    if ("prefix" in theme) {
+      // Pair the aisle code with a city sign and a facade motif for this venue.
+      const x = side * 3.62;
+      const stone = theme.id === "marrakech" || theme.id === "agadir";
+      box(stone ? 0xb66b49 : black, x, -8.44, 2.18, 3.23, 0.18, 4.36);
+      box(color, x, -8.56, 1.73, 3.18, 0.08, 1.37);
+      const city = theme.city
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toUpperCase();
+      text(city, -8.62, 1.75, 2.12, white, x);
+      for (let i = 0; i < 8; i++) {
+        const col = i % 2 ? trim : contrast;
+        if (theme.id === "rabat" || theme.id === "fes") {
+          box(col, x - 0.98 + 0.28 * i, -8.58, 3.39, 0.07, 0.06, 1.51, 0, 0.62);
+          box(
+            col,
+            x - 0.98 + 0.28 * i,
+            -8.58,
+            3.39,
+            0.07,
+            0.06,
+            1.51,
+            0,
+            -0.62,
+          );
+        } else if (theme.id === "tangier" || theme.id === "agadir") {
+          box(
+            theme.id === "tangier" ? (i < 4 ? 0x15ce87 : 0xf63851) : col,
+            x,
+            -8.57,
+            2.63 + i * 0.21,
+            3.18 - i * 0.09,
+            0.08,
+            0.097,
+          );
+        } else {
+          const height =
+            theme.id === "hassan-ii"
+              ? 1.8 - 0.31 * Math.abs(i - 3.5)
+              : i % 2 === 0
+                ? 0.7
+                : 1.25;
+          box(
+            col,
+            x - 1.26 + i * 0.36,
+            -8.58,
+            2.57 + height / 2,
+            0.155,
+            0.09,
+            height,
+          );
+        }
+      }
+    }
     box(contrast, side * 1.77, -8.21, 1.85, 0.36, 0.62, 3.7);
     box(color, side * 1.74, -8.54, 1.8, 0.26, 0.045, 3.6);
     box(trim, side * 1.59, -8.52, 1.4, 0.035, 0.08, 2.8);
@@ -121,7 +186,13 @@ export function entrance(route: Walk, theme: Venue) {
   box(0x101521, 0, -8.56, 3.14, 3.73, 0.08, 0.94);
   box(trim, 0, -8.61, 2.65, 3.73, 0.04, 0.032);
   text("GATE " + gateName, -8.62, 3.14, 2.7, white);
-  text(levels[level].toUpperCase(), -8.535, 3.94, 1.9, white);
+  text(
+    levels[level].toUpperCase(),
+    -8.535,
+    underDeck ? 3.78 : 3.94,
+    1.9,
+    white,
+  );
   for (let i = 0; i < 8; i++) {
     box(0x242e43, 0, -7.5 + i, 2.68, 3.14, 0.092, 0.084);
     box(0x2b364e, 0, -7.5 + i, 0.028, 3.4, 0.016, 0.004);

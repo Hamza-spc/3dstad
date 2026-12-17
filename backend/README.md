@@ -1,6 +1,6 @@
 # WC 2030 MOROCCO ticket office
 
-The Spring Boot application serves the 3D React site and JSON API together. PostgreSQL holds accounts, sessions, the stadium catalog, inventory, reservations, support threads, audit history and email delivery jobs. Flyway installs the schema. The shared seating layout comes from `website/public/seats.json`.
+The Spring Boot application serves the 3D React site and JSON API together. PostgreSQL holds accounts, sessions, the stadium catalog, inventory, reservations, support threads, audit history and email delivery jobs. Flyway installs the schema. The six Moroccan models use the files at `website/public/venues/*-layout.json` and `website/lib/morocco.json`.
 
 ## Start on the Mac
 
@@ -48,7 +48,7 @@ The browser sends the code as a string to `POST /api/tifo/profile/verify` to pre
 3. Use **My tickets → Contact support → New request**. Link a booking and specify the row and seat to cancel.
 4. In a separate browser profile, sign in with the generated `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `backend/.data/local.env`. Open your profile and choose **Admin dashboard**. To set up support, register and verify a second account, select **Users**, set its role to **SUPPORT**, then save. The staff member signs in again after a role change.
 5. Open **Support inbox** as the agent, read the conversation, reply, and choose a status. For a linked booking, confirm the exact ticket and record a cancellation reason. Remaining seats stay in the wallet. Messages refresh every ten seconds. A customer reply reopens a resolved case.
-6. Administrators can edit or add stadiums and matches, assign one of five 3D designs, change base prices, manage sales windows, switch a section or seat on or off, disable accounts and inspect reports and the audit trail. The admin editor uses local time, and PostgreSQL stores instants. Seat premiums follow the original tier schedule. Closing inventory controls new sales. Cancel existing tickets individually through the ticket desk.
+6. Administrators can edit or add stadiums and matches, assign one of six 3D designs, change base prices, manage sales windows, switch a section or seat on or off, disable accounts and inspect reports and the audit trail. The admin editor uses local time, and PostgreSQL stores instants. Moroccan designs add a section zone premium to the fixture base price. Closing inventory controls new sales. Cancel existing tickets individually through the ticket desk.
 
 ## Simulated payments
 
@@ -123,3 +123,14 @@ Authentication uses Spring Security, BCrypt, a seven-day random HttpOnly session
 ## Moving earlier D1 demo bookings
 
 The existing D1 ledger has guest keys or platform identities, with no verified link to new accounts. Keep D1 available until the mapping is reviewed. Pause old writes for the final export, back up both databases and try the import in a staging copy. Export D1 rows to `backend/.data/reservations.csv` with header and columns in order `fixture,block,seat,owner,booking,amount,created`. Supply a verified owner mapping in `backend/.data/owners.csv` with columns `legacy_owner,verified_email`. Treat both files as sensitive. From backend, run `psql -X -f import-legacy.sql` with standard PGHOST, PGDATABASE, PGUSER and credentials pointing at the intended database. The transaction rejects unmapped owners, duplicates and conflicts. Compare counts and totals before switching traffic. No live import has been performed.
+
+
+## Stadium inventory
+
+Flyway V6 adds six separate illustrative fixtures and venue designs 5 through 10. Each design uses a distinct range of section numbers. On startup, Spring expands each missing active layout into the seats table under a transaction lock and verifies its capacity. Seat numbers are encoded as row times 1,000 plus the seat number. The combination of fixture, section and seat identifies a ticket.
+
+Flyway V7 closes fixtures using the archived layout 0, cancels their holds, confirmed bookings and pending transfers, and invalidates active ticket QR codes. It preserves the historical records and simulated payments without issuing refunds. The catalog and admin selectors use active layouts only.
+
+Use **Admin → Seats** to set availability for the chosen venue. Prices and holds are checked server-side. A stadium cannot switch to a different seating layout through the editor. Create a separate venue for a new layout. To change existing section identifiers, prices or row counts in the generator, include a database migration for the affected layout and protect active orders. Changing the generated files alone will leave previously seeded inventories unchanged.
+
+Run `bash backend/verify.sh` from the root after packaging with JDK 21. Verification creates a separate local database, checks section counts and all 24 price zones, and exercises invalid holds, availability changes, payments and refunds.

@@ -3,13 +3,14 @@ import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { createHash } from "node:crypto";
 import * as T from "three";
-import { matches, type Blocks } from "../lib/model";
+import type { Blocks } from "../lib/model";
 import { initial, stadiumCamera } from "../lib/stadium";
 import { accent, decodeGeometry } from "../lib/venues";
 import themes from "../lib/venues.json";
 
 const blocks: Blocks = JSON.parse(readFileSync("public/seats.json", "utf8"));
-assert.equal(matches.length, themes.length);
+// Archived Blender reference assets are still reproducible outside the catalog.
+assert.equal(themes.length, 5);
 const fingerprints = new Set<string>();
 const material = new T.MeshBasicMaterial({ side: T.DoubleSide });
 const ray = new T.Raycaster();

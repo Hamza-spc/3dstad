@@ -4,12 +4,12 @@ import { software } from "./software";
 import * as T from "three";
 import type { Blocks, Seat } from "./model";
 
-import themes from "./venues.json";
+import themes from "./designs";
+import { chairModel, venueBowl } from "./venues";
 import { geometry, accent, recolor, interior, venueMeshes } from "./venues";
 let pending: Promise<[T.BufferGeometry, T.BufferGeometry]> | undefined;
 export function preload() {
-  if (!pending)
-    pending = Promise.all([geometry("bowl", 280), geometry("chair", 10000)]);
+  if (!pending) pending = Promise.all([geometry("bowl", 280), chairModel()]);
   pending.catch(() => {
     pending = undefined;
   });
@@ -36,12 +36,12 @@ export async function viewer(
   fixture = 0,
 ): Promise<ViewControls | undefined> {
   const [[base, chair], [, roof]] = await Promise.all([
-    preload(),
+    fixture >= 5 ? Promise.all([venueBowl(fixture), chairModel()]) : preload(),
     venueMeshes(fixture),
   ]);
   if (abort.aborted) return;
   const theme = themes[fixture],
-    bowl = interior(base, theme);
+    bowl = fixture >= 5 ? base : interior(base, theme);
   const context = canvas.getContext("webgl2", {
     antialias: true,
     alpha: false,
@@ -107,7 +107,12 @@ export async function viewer(
       accents.push(Number(accent(fixture, Number(block), q)));
     }
   }
-  const proxy = new T.BoxGeometry(0.435, 0.24, 0.55).translate(0, 0.05, 0.62);
+  const proxy =
+    seats.length > 35000
+      ? new T.PlaneGeometry(0.455, 0.62)
+          .rotateX(Math.PI / 2)
+          .translate(0, 0.12, 0.6)
+      : new T.BoxGeometry(0.435, 0.24, 0.55).translate(0, 0.05, 0.62);
   const colors = new Float32Array(proxy.attributes.position.count * 3);
   for (let i = 0; i < colors.length; i += 3) colors.set([0.16, 0.36, 0.72], i);
   proxy.setAttribute("color", new T.BufferAttribute(colors, 3));
@@ -122,7 +127,8 @@ export async function viewer(
   const groups = [theme.primary, theme.secondary].map((color, k) => {
     const count = accents.filter((v) => v === k).length;
     return {
-      full: add(recolor(chair, { 0x2454aa: color }), count),
+      // A 13 m detail radius covers a small fraction of even the largest bowl.
+      full: add(recolor(chair, { 0x2454aa: color }), Math.min(count, 3000)),
       distant: add(recolor(proxy, { 0x295cb8: color }), count),
     };
   });
@@ -147,7 +153,11 @@ export async function viewer(
       const dx = q[2] - at.x,
         dy = q[3] - at.y;
       const { full, distant } = groups[accents[i]];
-      const batch = dx * dx + dy * dy < radius * radius ? full : distant;
+      const batch =
+        dx * dx + dy * dy < radius * radius &&
+        full.count < full.instanceMatrix.count
+          ? full
+          : distant;
       const offset = batch.count++ * 16;
       const dest = batch.instanceMatrix.array;
       for (let k = 0; k < 16; k++) dest[offset + k] = transforms[i * 16 + k];
@@ -187,11 +197,17 @@ export async function viewer(
     if (path && extras) {
       const frame = path.at(seconds);
       camera.position.copy(frame.position);
-      camera.fov = T.MathUtils.lerp(w < h ? 87 : 70, 55, frame.settle);
+      const entry =
+        fixture >= 5 ? 1 - T.MathUtils.smoothstep(seconds, 0.3, 2.6) : 0;
+      camera.fov = T.MathUtils.lerp(
+        w < h ? 87 : 70 + 9 * entry,
+        55,
+        frame.settle,
+      );
       camera.lookAt(
         frame.position.x + Math.cos(frame.heading),
         frame.position.y + Math.sin(frame.heading),
-        frame.position.z + Math.tan(frame.pitch),
+        frame.position.z + Math.tan(frame.pitch + 0.16 * entry),
       );
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld();

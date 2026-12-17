@@ -25,8 +25,23 @@
   <build>
     <resources>
       <resource><directory>src/main/resources</directory></resource>
-      <resource><directory>../website/public</directory><includes><include>seats.json</include></includes></resource>
-      <resource><directory>target/ui</directory><targetPath>static</targetPath></resource>
+      <resource><directory>../website/public</directory><includes><include>venues/*-layout.json</include></includes></resource>
+      <resource><directory>../website/lib</directory><includes><include>morocco.json</include></includes></resource>
+      <resource>
+        <directory>target/ui</directory>
+        <targetPath>static</targetPath>
+        <excludes>
+          <exclude>seats.json</exclude>
+          <exclude>open.bin</exclude>
+          <exclude>exterior.bin</exclude>
+          <exclude>bowl.bin</exclude>
+          <exclude>venues/quilt*</exclude>
+          <exclude>venues/forge*</exclude>
+          <exclude>venues/arc*</exclude>
+          <exclude>venues/sail*</exclude>
+          <exclude>venues/grove*</exclude>
+        </excludes>
+      </resource>
     </resources>
     <plugins><plugin><groupId>org.springframework.boot</groupId><artifactId>spring-boot-maven-plugin</artifactId></plugin></plugins>
   </build>

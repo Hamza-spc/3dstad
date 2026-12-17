@@ -545,3 +545,34 @@ header .brand {
     height: 150px;
   }
 }
+.atlasFlag { font-size: 1.65em; line-height:1; }
+.pair .atlasFlag { font-size:clamp(28px,4vh,40px); }
+.step0 .fixture[data-distant] {visibility:hidden;transition:none}
+.step0 .home {min-height:max(76vh,calc(clamp(270px,43vh,470px) + var(--h) + 126px))}
+.atlasExplore {
+  margin: 0 auto 24px;
+  position: relative;
+  width: fit-content;
+  max-width: 90vw;
+  padding: 12px 19px;
+  color: #f6f8fc;
+  text-decoration: none;
+  display:flex;align-items:center;justify-content:center;gap:9px;font-size:.91rem;
+}
+.atlasExplore:hover { border-color: #88c5ff; }
+@media(max-width:1120px) { .actions .atlasLink { display:none; } }
+@media(max-width:1120px) {
+  .step0 .home {min-height:0}
+  .step0 .atlasExplore {position:absolute;top:90px;left:50%;transform:translateX(-50%);white-space:nowrap}
+}
+@media(max-width:600px) { .step0 .atlasExplore {top:76px;padding:8px 14px;font-size:.82rem;} }
+@media(max-width:800px) {
+  .sectionBadge .zoneName {display:none}
+  .pointIdentity small bdi {white-space:nowrap}
+}
+@media(max-width:850px) {
+  .pointIdentity {min-width:0}
+  .pointIdentity>div {flex:1;min-width:0}
+  .pointIdentity small {white-space:normal;line-height:1.25}
+  .pointIdentity .walkStart {flex:none}
+}

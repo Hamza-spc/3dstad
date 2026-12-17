@@ -10,6 +10,7 @@ import {
   Scan,
   LoaderCircle,
 } from "lucide-react";
+import { bankFor, zones } from "../lib/designs";
 import { cost, type Blocks } from "../lib/model";
 import type { Pose, Spot, Selection } from "../lib/stadium";
 
@@ -190,6 +191,12 @@ export default function Stadium({
           <>
             <strong>
               {tr("Section")} {info.b}
+              {bankFor(info.b) && (
+                <span className="zoneName">
+                  {" "}
+                  · {tr(zones[bankFor(info.b)!.zone])}
+                </span>
+              )}
             </strong>
             <span>
               {info.seat ? (

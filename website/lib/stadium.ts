@@ -1,6 +1,7 @@
 import * as T from "three";
 import { geometry, venueMeshes, interior, accent, rgb } from "./venues";
-import themes from "./venues.json";
+import themes, { scaleFor } from "./designs";
+import { chairModel, venueBowl } from "./venues";
 import {
   groupSections,
   projectBoundary,
@@ -11,6 +12,7 @@ import { software } from "./software";
 import { code, type Seat, type Blocks } from "./model";
 
 type CameraPose = {
+  size?: number;
   angle: number;
   tilt: number;
   zoom: number;
@@ -40,8 +42,7 @@ export const initial = (portrait = false): Pose => ({
 const clamp = T.MathUtils.clamp;
 let cached: Promise<T.BufferGeometry[]> | undefined;
 export function prepare() {
-  if (!cached)
-    cached = Promise.all([geometry("open", 280), geometry("chair", 10000)]);
+  if (!cached) cached = Promise.all([geometry("open", 280), chairModel()]);
   cached.catch(() => {
     cached = undefined;
   });
@@ -49,7 +50,7 @@ export function prepare() {
 }
 
 // Lower detail version of the molded shell for long shots.
-function distant() {
+function distant(compact = false) {
   const points: number[] = [];
   const path = [
     [-0.23, 0.44, 0.195],
@@ -59,6 +60,7 @@ function distant() {
     [0.2, 0.89, 0.207],
     [0.205, 0.93, 0.17],
   ];
+  if (compact) path.splice(1, 4, [-0.015, 0.485, 0.225]);
   for (let i = 1; i < path.length; i++) {
     const [y, z, w] = path[i - 1],
       [Y, Z, W] = path[i];
@@ -131,7 +133,9 @@ function material() {
  float wash=exp(-pow(abs((p.x+18.)*.013+(p.y-15.)*.038),2.));
  c+=vec3(.13,.094,.06)*wash;
  }
- gl_FragColor=vec4(c*shade,1.);
+ // Fade the district into the same night sky beyond the last buildings.
+ float edge=smoothstep(242.,304.,max(abs(p.x),abs(p.y)));
+ gl_FragColor=vec4(mix(c*shade,vec3(.0353,.051,.098),edge),1.);
  }`,
   });
 }
@@ -144,14 +148,15 @@ export function stadiumCamera(
 ) {
   const camera = new T.PerspectiveCamera(40, w / h, 100, 1200);
   camera.up.set(0, 0, 1);
-  const radius = 375,
+  const size = p.size ?? 1;
+  const radius = 375 * size,
     flat = radius * Math.sin(p.tilt);
   camera.position.set(
     Math.sin(p.angle) * flat,
     -Math.cos(p.angle) * flat,
-    12 + radius * Math.cos(p.tilt),
+    12 * size + radius * Math.cos(p.tilt),
   );
-  camera.lookAt(0, 0, 12);
+  camera.lookAt(0, 0, 12 * size);
   camera.updateMatrixWorld();
   // Fit the entire envelope in either orientation before zooming into physical seats.
   const sx = Math.abs(Math.sin(p.angle)),
@@ -160,6 +165,7 @@ export function stadiumCamera(
     halfDepth =
       (34 * cx + 54 * sx + 56) * Math.cos(p.tilt) + 19 * Math.sin(p.tilt);
   const span =
+    size *
     T.MathUtils.lerp(w < h ? 1.18 : 1.11, 1.47, exteriorMix) *
     Math.max(halfDepth, (halfWidth * h) / w);
   camera.fov = (2 * Math.atan(span / radius) * 180) / Math.PI;
@@ -241,7 +247,14 @@ function bounds(section: Section, pose: CameraPose, w: number, h: number) {
 }
 
 export function sectionPose(section: Section, w: number, h: number) {
-  const pose = { angle: section.angle, tilt: 0.78, x: 0, y: 0, zoom: 1 };
+  const pose = {
+    size: scaleFor(Math.floor(section.b / 1000)),
+    angle: section.angle,
+    tilt: 0.78,
+    x: 0,
+    y: 0,
+    zoom: 1,
+  };
   const { x, y, width, height } = bounds(section, pose, w, h);
   const marginX = Math.min(34 / w, 0.045),
     marginY = Math.min(84 / h, 0.2);
@@ -272,6 +285,7 @@ export function cameraPath(
     const u = t * t * (3 - 2 * t);
     const v = to.zoom > from.zoom ? 1 - (1 - u) ** 2 : u ** 2;
     const pose = {
+      size: from.size,
       angle: from.angle + turn * v,
       tilt: T.MathUtils.lerp(from.tilt, to.tilt, v),
       zoom: from.zoom * (to.zoom / from.zoom) ** u,
@@ -304,13 +318,20 @@ export async function stadium(
   setExterior: (v: boolean) => void = () => {},
 ) {
   const [[base, chair], [shell, roof, district]] = await Promise.all([
-    prepare(),
+    fixture >= 5 ? Promise.all([venueBowl(fixture), chairModel()]) : prepare(),
     venueMeshes(fixture),
   ]);
   if (signal.aborted) return;
   const theme = themes[fixture],
-    bowl = interior(base, theme);
+    bowl = fixture >= 5 ? base : interior(base, theme);
+  pose.size = scaleFor(fixture);
   const sections = groupSections(spots);
+  // Use the projected outline to pick whole banks from the aerial view.
+  // Only one anchor per section is needed for keyboard navigation at this scale.
+  const anchors = Array.from(
+    sections.values(),
+    ({ seats }) => seats[Math.floor(seats.length / 2)],
+  );
   const overlay = sectionOverlay(layer, sections);
   const context = canvas.getContext("webgl2", {
     antialias: true,
@@ -319,7 +340,7 @@ export async function stadium(
   const renderer = context
     ? new T.WebGLRenderer({ canvas, context, antialias: true })
     : software(canvas);
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, fixture >= 5 ? 1.6 : 2));
   const scene = new T.Scene(),
     shade = material();
   scene.background = new T.Color(0x090d19);
@@ -327,20 +348,33 @@ export async function stadium(
     new T.PlaneGeometry(1500, 1500).translate(0, 0, -0.52),
     [0.063, 0.073, 0.106],
   );
+  const facade = new T.Mesh(shell, shade);
   const canopy = new T.Mesh(roof, shade),
     surroundings = new T.Mesh(district, shade);
   scene.add(
-    ...[plaza, shell, bowl].map((g) => new T.Mesh(g, shade)),
+    facade,
+    ...[plaza, bowl].map((g) => new T.Mesh(g, shade)),
     surroundings,
     canopy,
   );
   const picked = new Set(selected);
   const matrix = new T.Matrix4();
-  function batch(source: T.BufferGeometry, color: number[], seats: Spot[]) {
+  const detailLimit = 3700;
+  function batch(
+    source: T.BufferGeometry,
+    color: number[],
+    seats: Spot[],
+    detailed = false,
+  ) {
     const g = tint(source.clone(), color);
-    const mesh = new T.InstancedMesh(g, shade, seats.length + 128);
+    const mesh = new T.InstancedMesh(
+      g,
+      shade,
+      detailed ? detailLimit : seats.length + 128,
+    );
     mesh.frustumCulled = false;
-    fill(mesh, seats);
+    if (detailed) mesh.count = 0;
+    else fill(mesh, seats);
     scene.add(mesh);
     return mesh;
   }
@@ -355,7 +389,7 @@ export async function stadium(
     }
     mesh.instanceMatrix.needsUpdate = true;
   }
-  const simple = distant();
+  const simple = distant(fixture >= 5);
   // Color and availability are independent. Each chair belongs to exactly
   // one rendering batch, even when picked or unavailable.
   const buckets: Spot[][] = [[], [], [], []];
@@ -379,7 +413,7 @@ export async function stadium(
     "#30faff",
   ].map((hex, i) => ({
     small: batch(simple, rgb(hex), buckets[i]),
-    full: batch(chair, rgb(hex), buckets[i]),
+    full: batch(chair, rgb(hex), buckets[i], true),
   }));
   // Detailed geometry is instanced only for visible seats at close range.
   let width = 0,
@@ -392,15 +426,19 @@ export async function stadium(
   let camera: T.PerspectiveCamera,
     closeRange = false;
   const ray = new T.Raycaster();
+  let sectionPicking = false;
   const probe = new T.Mesh(simple, shade);
   function chairAt(x: number, y: number) {
     if (pose.exterior) return;
-    const center = pick(visible, x, y);
+    const center = sectionPicking ? undefined : pick(visible, x, y);
     if (!pose.focus) {
       if (center) return center;
       // At high magnification the aisle between rows is wider than the seat hit radius.
       const b = overlay.sectionAt(x, y);
-      return b ? visible.find((p) => p.s.b === b) : undefined;
+      if (!b) return;
+      const anchor = visible.find((p) => p.s.b === b);
+      if (anchor || !sectionPicking) return anchor;
+      return projectChairs(camera, sections.get(b)!.seats, width, height)[0];
     }
     ray.setFromCamera(
       new T.Vector2((x / width) * 2 - 1, 1 - (y / height) * 2),
@@ -453,12 +491,17 @@ export async function stadium(
     if (!flight) exteriorMix = Number(!!pose.exterior);
     const cam = (camera = stadiumCamera(pose, width, height, exteriorMix));
     canopy.visible = exteriorMix > 0.3;
+    facade.visible = fixture < 5 || canopy.visible;
     surroundings.visible = !pose.focus || !!flight;
-    const all = pose.exterior ? [] : projectChairs(cam, spots, width, height);
+    sectionPicking = fixture >= 5 && !pose.focus && pose.zoom <= 3;
+    const all =
+      pose.exterior || (flight && pose.zoom < 3)
+        ? []
+        : projectChairs(cam, sectionPicking ? anchors : spots, width, height);
     visible = pose.focus ? all.filter((p) => p.s.b === pose.focus) : all;
     const close = (closeRange =
       !pose.exterior &&
-      all.length < (context ? 3700 : pose.focus ? 2400 : 650) &&
+      all.length < (context ? detailLimit : pose.focus ? 2400 : 650) &&
       pose.zoom > 3);
     for (const group of groups) {
       group.small.visible = !close;
@@ -547,7 +590,7 @@ export async function stadium(
       return;
     }
     const { x, y, angle, tilt, zoom } = pose;
-    pose.overview = { x, y, angle, tilt, zoom };
+    pose.overview = { x, y, angle, tilt, zoom, size: pose.size };
     pose.aspect = width / height;
     pose.focus = hit.s.b;
     fitted = sectionPose(sections.get(pose.focus)!, width, height);
@@ -560,7 +603,7 @@ export async function stadium(
       return;
     }
     const { x, y, angle, tilt, zoom } = pose;
-    pose.overview = { x, y, angle, tilt, zoom };
+    pose.overview = { x, y, angle, tilt, zoom, size: pose.size };
     pose.exterior = true;
     setExterior(true);
     moveTo({ angle, tilt: 1.05, x: 0, y: 0, zoom: 1 });
@@ -779,20 +822,18 @@ export async function stadium(
     for (const index of changed) {
       const g = groups[index],
         seats = buckets[index];
-      for (const key of ["small", "full"] as const) {
-        const mesh = g[key];
-        if (mesh.instanceMatrix.count < seats.length) {
-          scene.remove(mesh);
-          mesh.dispose();
-          const larger = new T.InstancedMesh(
-            mesh.geometry,
-            shade,
-            seats.length + 128,
-          );
-          larger.frustumCulled = false;
-          g[key] = larger;
-          scene.add(larger);
-        }
+      const mesh = g.small;
+      if (mesh.instanceMatrix.count < seats.length) {
+        scene.remove(mesh);
+        mesh.dispose();
+        const larger = new T.InstancedMesh(
+          mesh.geometry,
+          shade,
+          seats.length + 128,
+        );
+        larger.frustumCulled = false;
+        g.small = larger;
+        scene.add(larger);
       }
       fill(g.small, seats);
     }

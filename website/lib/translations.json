@@ -1,4 +1,8 @@
 {
+  "Booking cancelled": [
+    "Réservation annulée",
+    "تم إلغاء الحجز"
+  ],
   "vs": [
     "contre",
     "ضد"
@@ -1938,5 +1942,141 @@
   "Already verified.": [
     "Adresse déjà vérifiée.",
     "تم التحقّق من البريد الإلكتروني مسبقاً."
+  ],
+  "Benslimane": [
+    "Benslimane",
+    "بنسليمان"
+  ],
+  "Fès": [
+    "Fès",
+    "فاس"
+  ],
+  "Morocco’s stadiums": [
+    "Les stades du Maroc",
+    "ملاعب المغرب"
+  ],
+  "Stadium guide": [
+    "Guide du stade",
+    "دليل الملعب"
+  ],
+  "Explore Morocco’s six stadiums": [
+    "Découvrir les six stades du Maroc",
+    "اكتشف ملاعب المغرب الستة"
+  ],
+  "Explore six 3D venues, compare prices and see the pitch from your seat.": [
+    "Visitez six stades en 3D, comparez les prix et découvrez la vue depuis votre place.",
+    "استكشف ستة ملاعب ثلاثية الأبعاد، وقارن الأسعار وشاهد أرضية الملعب من مقعدك."
+  ],
+  "Model seats": [
+    "Places modélisées",
+    "مقاعد النموذج"
+  ],
+  "Sections": [
+    "Sections",
+    "الأقسام"
+  ],
+  "sections": [
+    "sections",
+    "أقسام"
+  ],
+  "Tiers": [
+    "Niveaux",
+    "المستويات"
+  ],
+  "Sample fixture": [
+    "Match fictif",
+    "مباراة افتراضية"
+  ],
+  "3D exterior": [
+    "Extérieur en 3D",
+    "جولة خارجية ثلاثية الأبعاد"
+  ],
+  "Ticket office unavailable. Try again shortly.": [
+    "Billetterie indisponible. Réessayez dans un instant.",
+    "خدمة التذاكر غير متاحة. حاول مجدداً بعد قليل."
+  ],
+  "No upcoming matches.": [
+    "Aucun match à venir.",
+    "لا توجد مباريات قادمة."
+  ],
+  "Finding your seat": [
+    "Rejoindre sa place",
+    "كيف تصل إلى مقعدك"
+  ],
+  "Choose a section and a seat. Select naviguate to follow your route from the gate to your row.": [
+    "Choisissez une section et une place. Sélectionnez « Itinéraire » pour aller de la porte à votre rang.",
+    "اختر قسماً ثم مقعداً. اضغط على «المسار» لتتبع طريقك من البوابة إلى صفك."
+  ],
+  "Gate example": [
+    "Exemple de porte",
+    "مثال للبوابة"
+  ],
+  "Pricing zones": [
+    "Zones tarifaires",
+    "فئات الأسعار"
+  ],
+  "Seats by zone": [
+    "Places par zone",
+    "المقاعد حسب الفئة"
+  ],
+  "Upper ends": [
+    "Virages supérieurs",
+    "المدرجات العليا خلف المرميين"
+  ],
+  "Ends & corners": [
+    "Virages et angles",
+    "خلف المرميين والزوايا"
+  ],
+  "Sidelines": [
+    "Tribunes latérales",
+    "المدرجات الجانبية"
+  ],
+  "Premium central": [
+    "Centre premium",
+    "المقاعد الوسطى المميزة"
+  ],
+  "All stadiums": [
+    "Tous les stades",
+    "كل الملاعب"
+  ],
+  "Each Moroccan design has a dedicated seating layout. Create a new stadium to change layouts.": [
+    "Chaque stade marocain possède son propre plan de places. Créez un stade pour changer de plan.",
+    "لكل ملعب مغربي توزيع خاص للمقاعد. أنشئ ملعباً جديداً لتغيير التوزيع."
+  ],
+  "Create a new stadium to change the seating layout.": [
+    "Créez un stade pour changer le plan des places.",
+    "أنشئ ملعباً جديداً لتغيير توزيع المقاعد."
+  ],
+  "Independent 3D studies. Seats, gates, prices and matches are illustrative. Follow venue signage on match day.": [
+    "Modèles 3D indépendants. Places, accès, tarifs et matchs sont donnés à titre indicatif. Le jour du match, suivez la signalétique du stade.",
+    "نماذج ثلاثية الأبعاد مستقلة. المقاعد والبوابات والأسعار والمباريات أمثلة توضيحية. اتبع لافتات الملعب يوم المباراة."
+  ],
+  "Twelve peaks lift a pale canopy above three seating tiers. This model interprets the proposed tent roof near Casablanca.": [
+    "Douze sommets tendent une toile claire au-dessus de trois niveaux de gradins. Ce modèle s’inspire du toit en forme de tente prévu près de Casablanca.",
+    "ترتفع مظلة فاتحة اللون باثنتي عشرة قمة فوق ثلاثة مستويات من المدرجات. يستوحي النموذج شكله من السقف المقترح على هيئة خيمة قرب الدار البيضاء."
+  ],
+  "Silver ribbons cross the curved facade. Radial roof panels frame a rectangular opening above the red seating tiers.": [
+    "Des rubans argentés se croisent sur la façade incurvée. Les panneaux du toit rayonnent autour d’une ouverture rectangulaire au-dessus des gradins rouges.",
+    "تتقاطع شرائط فضية على الواجهة المنحنية وتحيط ألواح السقف الشعاعية بفتحة مستطيلة فوق المدرجات الحمراء."
+  ],
+  "Ochre corner towers frame four straight stands. Two long canopies shade the blue seats beside the touchlines.": [
+    "Quatre tribunes rectilignes sont encadrées de tours ocre. Deux longs auvents abritent les sièges bleus le long des lignes de touche.",
+    "تؤطر أبراج بلون المغرة أربعة مدرجات مستقيمة. وتظلل مظلتان طويلتان المقاعد الزرقاء على جانبي الملعب."
+  ],
+  "A segmented dark roof covers a deep oval bowl. Red and green light bands wrap around the facade at dusk.": [
+    "Un toit sombre à panneaux recouvre les tribunes ovales. À la tombée du jour, des bandes de lumière rouge et verte ceinturent la façade.",
+    "يغطي سقف داكن مقسّم إلى ألواح مدرجات بيضاوية عميقة. وعند الغسق تلتف أشرطة ضوئية حمراء وخضراء حول الواجهة."
+  ],
+  "Terraced earth banks surround an open green bowl. The running track sets the front rows farther from the pitch.": [
+    "Des terrasses de terre entourent les gradins verts à ciel ouvert. La piste d’athlétisme éloigne les premiers rangs de la pelouse.",
+    "تحيط مصاطب ترابية بمدرجات خضراء مكشوفة ويفصل مضمار الجري بين الصفوف الأمامية وأرضية الملعب."
+  ],
+  "Red and white sections line a blue athletics track, with a suspended canopy over the main grandstand.": [
+    "Des tribunes rouges et blanches bordent une piste bleue. Un toit suspendu couvre la tribune principale.",
+    "تحيط المدرجات الحمراء والبيضاء بمضمار أزرق وتعلو المنصة الرئيسية مظلة معلّقة."
+  ],
+  "Follow the Atlantic coast from Tangier to Agadir, or head inland to the medinas of Fès and Marrakech.": [
+    "Longez la côte atlantique de Tanger à Agadir ou partez à la découverte des médinas de Fès et de Marrakech.",
+    "اتبع ساحل المحيط الأطلسي من طنجة إلى أكادير، أو اتجه إلى الداخل لاستكشاف المدينتين العتيقتين في فاس ومراكش."
   ]
 }

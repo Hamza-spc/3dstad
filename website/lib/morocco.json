@@ -1,0 +1,158 @@
+[
+  {
+    "design": 5,
+    "id": "hassan-ii",
+    "name": "Grand Stade Hassan II",
+    "city": "Benslimane",
+    "capacity": 115000,
+    "primary": "#bd263c",
+    "secondary": "#f2e7cf",
+    "trim": "#f7bc69",
+    "prefix": "H",
+    "prices": [
+      0,
+      40,
+      105,
+      205
+    ],
+    "tiers": 3,
+    "sections": 144,
+    "extent": 166.44,
+    "zoneCounts": [
+      48716,
+      14600,
+      37408,
+      14276
+    ]
+  },
+  {
+    "design": 6,
+    "id": "rabat",
+    "name": "Prince Moulay Abdellah",
+    "city": "Rabat",
+    "capacity": 69500,
+    "primary": "#da1436",
+    "secondary": "#f8f5e9",
+    "trim": "#91eada",
+    "prefix": "R",
+    "prices": [
+      0,
+      35,
+      90,
+      175
+    ],
+    "tiers": 3,
+    "sections": 116,
+    "extent": 142.76,
+    "zoneCounts": [
+      25008,
+      8184,
+      27436,
+      8872
+    ]
+  },
+  {
+    "design": 7,
+    "id": "marrakech",
+    "name": "Grand Stade de Marrakech",
+    "city": "Marrakech",
+    "capacity": 41245,
+    "primary": "#1571ac",
+    "secondary": "#8dd4db",
+    "trim": "#ffab63",
+    "prefix": "M",
+    "prices": [
+      0,
+      20,
+      60,
+      110
+    ],
+    "tiers": 2,
+    "sections": 72,
+    "extent": 126.64,
+    "zoneCounts": [
+      17448,
+      8088,
+      11612,
+      4097
+    ]
+  },
+  {
+    "design": 8,
+    "id": "tangier",
+    "name": "Ibn Batouta Stadium",
+    "city": "Tangier",
+    "capacity": 75600,
+    "primary": "#17396a",
+    "secondary": "#eee9e4",
+    "trim": "#11cc83",
+    "prefix": "T",
+    "prices": [
+      0,
+      30,
+      85,
+      165
+    ],
+    "tiers": 3,
+    "sections": 124,
+    "extent": 153.8,
+    "zoneCounts": [
+      27664,
+      8796,
+      28404,
+      10736
+    ]
+  },
+  {
+    "design": 9,
+    "id": "agadir",
+    "name": "Grand Stade d’Agadir",
+    "city": "Agadir",
+    "capacity": 41144,
+    "primary": "#329273",
+    "secondary": "#b5dec4",
+    "trim": "#e77644",
+    "prefix": "A",
+    "prices": [
+      0,
+      25,
+      55,
+      105
+    ],
+    "tiers": 2,
+    "sections": 80,
+    "extent": 138.8,
+    "zoneCounts": [
+      16560,
+      8380,
+      12844,
+      3360
+    ]
+  },
+  {
+    "design": 10,
+    "id": "fes",
+    "name": "Complexe Sportif de Fès",
+    "city": "Fès",
+    "capacity": 35468,
+    "primary": "#d81d39",
+    "secondary": "#f4f4eb",
+    "trim": "#6ad6ee",
+    "prefix": "F",
+    "prices": [
+      0,
+      15,
+      50,
+      95
+    ],
+    "tiers": 2,
+    "sections": 72,
+    "extent": 133.44,
+    "zoneCounts": [
+      13008,
+      6864,
+      12140,
+      3456
+    ]
+  }
+]
