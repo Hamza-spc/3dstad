@@ -1,6 +1,7 @@
 import { createWalk, seatEye, type Walk } from "./walk";
 import { entrance, openGate } from "./entrance";
 import { software } from "./software";
+import { displayBoards, loadBoards } from "./boards";
 import * as T from "three";
 import { code, type Blocks, type Seat } from "./model";
 
@@ -35,14 +36,16 @@ export async function viewer(
   marker?: HTMLElement | null,
   fixture = 0,
 ): Promise<ViewControls | undefined> {
-  const [[base, chair], [, roof]] = await Promise.all([
+  const [[base, chair], [, roof], strip] = await Promise.all([
     fixture >= 5 ? Promise.all([venueBowl(fixture), chairModel()]) : preload(),
     venueMeshes(fixture),
+    fixture >= 5 ? loadBoards() : undefined,
   ]);
   if (abort.aborted) return;
   const theme = themes[fixture],
     bowl = fixture >= 5 ? base : interior(base, theme);
   const context = canvas.getContext("webgl2", {
+    preserveDrawingBuffer: !!strip,
     antialias: true,
     alpha: false,
   });
@@ -54,6 +57,7 @@ export async function viewer(
         alpha: false,
       })
     : software(canvas);
+  const render = displayBoards(renderer, fixture, strip, abort);
   renderer.setPixelRatio(Math.min(1.55, devicePixelRatio));
   const scene = new T.Scene();
   scene.background = new T.Color(0x080d1b);
@@ -262,7 +266,7 @@ export async function viewer(
       );
     }
     updateDetail(camera.position, path && !context ? 7.5 : 13);
-    renderer.render(scene, camera);
+    render(scene, camera, !!path && !paused);
   }
   function size() {
     const w = canvas.clientWidth,

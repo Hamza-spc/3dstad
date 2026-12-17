@@ -43,6 +43,12 @@ Each stadium in `lib/morocco.json` has a preview, a seat layout and four compres
 
 For the archived designs, run `node_modules/.bin/jiti tests/venues.ts` to check mesh and preview uniqueness, seating patterns and the visibility of representative back-row chairs on desktop and mobile.
 
+## Animated stadium boards
+
+The [LED boards](lib/boards.ts) wrap around the pitch and follow the front of each upper tier. The seating map, seat views, comparisons and walkthroughs share the two images in `public/boards/`. The demo artwork uses a horizontal arrangement of the DANIOX icon and lettering. Adjust the source rectangles in `artwork()` if a replacement image has a different layout.
+
+The images repeat every 6.8 seconds. The renderer reuses the scene depth when the camera is still and pauses scrolling for hidden tabs or reduced motion. The software renderer caches the visible screen pixels between camera changes.
+
 ## Choosing a section and seat
 
 Get tickets opens the full 3D stadium. Hover over a section to see its outline, price and availability. Click or tap it to move into the section. Neighboring seats dim. Hover on a chair to check its row and seat number, then click to enter its POV. A taken seat still has a preview, with booking disabled.

@@ -52,6 +52,10 @@ export type Bank = {
 };
 const banks = new Map<number, Bank>();
 export const bankFor = (b: number) => banks.get(b);
+export const venueBanks = (design: number) =>
+  Array.from(banks.values())
+    .filter((b) => Math.floor(b.block / 1000) === design)
+    .sort((a, b) => a.block - b.block);
 export function expandLayout(design: number, data: Bank[]): Blocks {
   const venue = venueFor(design);
   if (!venue || data.length !== venue.sections) throw Error("Unknown layout");

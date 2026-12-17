@@ -15,7 +15,31 @@ export function software(canvas: HTMLCanvasElement) {
     pixels = ctx!.createImageData(width, height);
     z = new Float32Array(width * height);
   }
-  function render(scene: T.Scene, camera: T.PerspectiveCamera) {
+  // Cache the visible ribbon pixels while the seat camera is stationary.
+  const samples: number[] = [];
+  let leds: Uint32Array | undefined;
+  function scroll(phase: number) {
+    if (!leds || !samples.length) return;
+    const rgb = new Uint32Array(pixels.data.buffer);
+    const offset = Math.floor(phase * 512);
+    for (let k = 0; k < samples.length; k += 3)
+      rgb[samples[k]] =
+        leds[samples[k + 2] + ((samples[k + 1] + offset) & 511)];
+    ctx!.putImageData(pixels, 0, 0);
+  }
+  function render(
+    scene: T.Scene,
+    camera: T.PerspectiveCamera,
+    boards?: T.BufferGeometry,
+    strip?: HTMLCanvasElement,
+  ) {
+    samples.length = 0;
+    let panel = false,
+      u0 = 0;
+    const start = new T.Vector3(),
+      across = new T.Vector3(),
+      vertical = new T.Vector3(),
+      sample = new T.Vector3();
     const rgb = new Uint32Array(pixels.data.buffer);
     rgb.fill(0xff1b0d08);
     z.fill(0);
@@ -56,7 +80,19 @@ export function software(canvas: HTMLCanvasElement) {
           const d = w1 * A + w2 * B + (1 - w1 - w2) * C,
             k = Y * width + X;
           if (d > z[k]) {
-            rgb[k] = col;
+            if (panel) {
+              sample
+                .set((X - centerX) / f, (centerY - Y) / f, -1)
+                .divideScalar(d)
+                .sub(start);
+              const u = u0 + sample.dot(across),
+                v = sample.dot(vertical);
+              samples.push(
+                k,
+                Math.floor(u * 512),
+                512 * T.MathUtils.clamp(Math.floor((1 - v) * 40), 0, 39),
+              );
+            } else rgb[k] = col;
             z[k] = d;
           }
         }
@@ -136,7 +172,57 @@ export function software(canvas: HTMLCanvasElement) {
         }
       }
     }
+    if (boards && strip) {
+      if (!leds) {
+        const atlas = document.createElement("canvas");
+        atlas.width = 512;
+        atlas.height = 40;
+        const paint = atlas.getContext("2d")!;
+        paint.imageSmoothingQuality = "high";
+        paint.drawImage(strip, 0, 0, 512, 40);
+        leds = new Uint32Array(paint.getImageData(0, 0, 512, 40).data.buffer);
+      }
+      panel = true;
+      const { position, uv } = boards.attributes;
+      const indices = boards.index!.array;
+      mat.copy(camera.matrixWorldInverse);
+      for (let i = 0; i < indices.length; i += 6) {
+        const j = indices[i + 1];
+        start.fromBufferAttribute(position, j).applyMatrix4(mat);
+        across
+          .fromBufferAttribute(position, j + 2)
+          .applyMatrix4(mat)
+          .sub(start);
+        vertical
+          .fromBufferAttribute(position, j + 1)
+          .applyMatrix4(mat)
+          .sub(start);
+        const side =
+          sample.crossVectors(across, vertical).dot(start) > 0 ? 1 : -1;
+        u0 = side * uv.getX(j);
+        across.multiplyScalar(
+          (side * (uv.getX(j + 2) - uv.getX(j))) / across.lengthSq(),
+        );
+        vertical.divideScalar(vertical.lengthSq());
+        for (const t of [i, i + 3]) {
+          a.fromBufferAttribute(position, indices[t]).applyMatrix4(mat);
+          b.fromBufferAttribute(position, indices[t + 1]).applyMatrix4(mat);
+          c.fromBufferAttribute(position, indices[t + 2]).applyMatrix4(mat);
+          if (a.z > near) clipped(a, b, c, 0);
+          else if (b.z > near) clipped(b, c, a, 0);
+          else if (c.z > near) clipped(c, a, b, 0);
+          else tri(a, b, c, 0);
+        }
+      }
+      if (samples.length) return;
+    }
     ctx!.putImageData(pixels, 0, 0);
   }
-  return { setSize, render, dispose() {}, setPixelRatio(_d: number) {} };
+  return {
+    setSize,
+    render,
+    scroll,
+    dispose() {},
+    setPixelRatio(_d: number) {},
+  };
 }

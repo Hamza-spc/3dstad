@@ -9,6 +9,7 @@ import {
   type Section,
 } from "./sections";
 import { software } from "./software";
+import { displayBoards, loadBoards } from "./boards";
 import { code, type Seat, type Blocks } from "./model";
 
 type CameraPose = {
@@ -329,9 +330,10 @@ export async function stadium(
   fixture = 0,
   setExterior: (v: boolean) => void = () => {},
 ) {
-  const [[base, chair], [shell, roof, district]] = await Promise.all([
+  const [[base, chair], [shell, roof, district], strip] = await Promise.all([
     fixture >= 5 ? Promise.all([venueBowl(fixture), chairModel()]) : prepare(),
     venueMeshes(fixture),
+    fixture >= 5 ? loadBoards() : undefined,
   ]);
   if (signal.aborted) return;
   const theme = themes[fixture],
@@ -346,12 +348,14 @@ export async function stadium(
   );
   const overlay = sectionOverlay(layer, sections);
   const context = canvas.getContext("webgl2", {
+    preserveDrawingBuffer: !!strip,
     antialias: true,
     alpha: false,
   });
   const renderer = context
     ? new T.WebGLRenderer({ canvas, context, antialias: true })
     : software(canvas);
+  const render = displayBoards(renderer, fixture, strip, signal);
   renderer.setPixelRatio(Math.min(devicePixelRatio, fixture >= 5 ? 1.6 : 2));
   const scene = new T.Scene(),
     shade = material();
@@ -535,7 +539,7 @@ export async function stadium(
       }
       for (const group of groups) group.full.instanceMatrix.needsUpdate = true;
     }
-    renderer.render(scene, cam);
+    render(scene, cam, !!flight, !pose.exterior);
     if (!flight && !pose.exterior)
       overlay.update(cam, width, height, pose.focus, visible);
   }

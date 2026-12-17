@@ -26,6 +26,9 @@
 .groupsBack:hover {
   color: #b4d6ff;
 }
+.groupsBack .wcBrand span {
+  display: block;
+}
 [dir="rtl"] .groupsBack svg {
   transform: rotate(180deg);
 }

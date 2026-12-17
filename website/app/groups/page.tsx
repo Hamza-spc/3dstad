@@ -2,6 +2,7 @@
 
 import { useLanguage, LanguageProvider, LanguagePicker } from "../language";
 import { ChevronLeft, Trophy } from "lucide-react";
+import Brand from "../brand";
 import "../matchday.css";
 import "./groups.css";
 
@@ -41,7 +42,7 @@ function Content() {
     <main className="groupsPage">
       <header className="groupsNav">
         <a className="groupsBack" href="/" aria-label={tr("Back to the stadium")}>
-          <ChevronLeft size={19} /> {tr("WC 2030 MOROCCO")}
+          <ChevronLeft size={19} /> <Brand />
         </a>
         <LanguagePicker />
       </header>
