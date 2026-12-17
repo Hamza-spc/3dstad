@@ -53,6 +53,12 @@ The scene uses instancing and detailed shells up close. Each stadium has its own
 
 For the archived layout, run `node_modules/.bin/jiti tests/sections.ts` to check every section and seat projection, camera framing during transitions, and hit testing across desktop and mobile sizes. These checks do not modify reservations.
 
+## Seat recommendations
+
+The [finder](lib/finder.ts) uses the active fixture's price, loaded section coordinates, administrative availability rules and sold or held seats. Each suggestion occupies a contiguous run in the same section and row. For each section the finder keeps one candidate and ranks up to six sections. The view score favours seats near halfway with an elevation angle near 14 degrees. It estimates the view from geometry without simulating crowds or sightline obstructions.
+
+The model generator supplies the lower gallery row on each profile. Seat 1 in that row becomes a wheelchair bay in the browser. Seats 2 through 7 use the level approach too. Identifiers and total capacity are preserved. The Blender sources retain their original chair instances. Run `node_modules/.bin/jiti tests/finder.ts` from this directory to check group sizes, availability, accessibility, budget and distance across all stadiums.
+
 ## Gate-to-seat walkthrough
 
 Select a section and a chair, then press **naviguate** in the seat view. The walkthrough starts at a simulated gate, follows the aisle, turns into the row and highlights the chosen chair in turquoise. It ends in the draggable seat view. You can pause, scrub, resume, skip with Escape or the Skip button, and replay. For a group, the route follows the currently previewed seat. Playback does not hold a seat or change a reservation.

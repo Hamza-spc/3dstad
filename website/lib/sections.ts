@@ -185,6 +185,15 @@ export function sectionOverlay(
       }
       paint(focus);
       if (!focus) return;
+      for (const { s, x, y, scale } of chairs) {
+        if (!s.bay || !s.open) continue;
+        ctx.font =
+          "bold " + T.MathUtils.clamp(scale * 0.55, 13, 24) + "px sans-serif";
+        ctx.fillStyle = "#fff";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("♿︎", x, y);
+      }
       // A shape as well as a color distinguishes unavailable chairs, including
       // the dark seats in the yellow and black stands.
       ctx.beginPath();

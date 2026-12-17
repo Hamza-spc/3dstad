@@ -10,8 +10,8 @@ import {
   Scan,
   LoaderCircle,
 } from "lucide-react";
-import { bankFor, zones } from "../lib/designs";
-import { cost, type Blocks } from "../lib/model";
+import { accessType, bankFor, zones } from "../lib/designs";
+import { code, cost, type Blocks } from "../lib/model";
 import type { Pose, Spot, Selection } from "../lib/stadium";
 
 type Props = {
@@ -56,6 +56,7 @@ export default function Stadium({
     const escape = (e: KeyboardEvent) => {
       if (
         e.key === "Escape" &&
+        !document.querySelector("dialog[open]") &&
         (view.current?.focus || view.current?.exterior) &&
         controls.current
       ) {
@@ -202,6 +203,9 @@ export default function Stadium({
               {info.seat ? (
                 <>
                   {tr("Row")} {info.seat.q[0]} {tr("· Seat")} {info.seat.q[1]}
+                  {accessType(info.b, code(info.seat.q)) && (
+                    <> · {tr(accessType(info.b, code(info.seat.q))!)}</>
+                  )}
                 </>
               ) : (
                 <>

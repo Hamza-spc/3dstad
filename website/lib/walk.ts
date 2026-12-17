@@ -1,6 +1,6 @@
 import { Vector3, MathUtils } from "three";
-import { bankFor } from "./designs";
-import { section, tier, type Seat } from "./model";
+import { accessType, bankFor } from "./designs";
+import { code, section, tier, type Seat } from "./model";
 
 const { clamp, lerp, smoothstep } = MathUtils;
 const quarter = Math.PI / 2;
@@ -25,6 +25,7 @@ export function createWalk(block: number, seat: Seat) {
   const bank = bankFor(block);
   if (block >= 5000 && !bank)
     throw Error("Load the seat inventory before walking.");
+  const accessible = accessType(block, code(seat));
   const level = tier(block),
     rows = bank?.counts.length ?? [18, 4, 16][level],
     rise = bank?.rise ?? [0.39, 0.45, 0.51][level];
@@ -102,6 +103,77 @@ export function createWalk(block: number, seat: Seat) {
   const gateName =
     bank?.gate ??
     ["W", "SW", "S", "SE", "E", "NE", "N", "NW"][section(block)] + "-" + block;
+  // Approach from behind the last row on a level gallery. The entrance,
+  // landing and destination share a floor height and avoid the stepped aisle.
+  if (accessible) {
+    const side = up.clone().cross(outward);
+    const threshold = gate.clone().addScaledVector(out, 1.25);
+    const depth = threshold.clone().sub(target).dot(outward);
+    const turnPoint = target.clone().addScaledVector(outward, depth);
+    const lateral = turnPoint.clone().sub(threshold).dot(side);
+    const gateTime = 6;
+    const rowTime = gateTime + 0.6 + Math.abs(lateral) / 1.45;
+    const chairTime = rowTime + 0.6 + depth / 1.2;
+    const duration = chairTime + 1.1;
+    const inward = bearing(out) + Math.PI;
+    const along = bearing(side) + (lateral < 0 ? Math.PI : 0);
+    const finalYaw = Math.atan2(-eye.y, -eye.x);
+    const finalPitch = -Math.atan2(eye.z, Math.hypot(x, y));
+    function at(seconds: number) {
+      const t = clamp(seconds, 0, duration);
+      const position = threshold.clone();
+      if (t < gateTime)
+        position.addScaledVector(out, 12.8 * (1 - travel(t / gateTime)));
+      else if (t < rowTime)
+        position.lerp(turnPoint, travel((t - gateTime) / (rowTime - gateTime)));
+      else
+        position
+          .copy(turnPoint)
+          .lerp(target, travel((t - rowTime) / (chairTime - rowTime)));
+      const settle = smoothstep(t, chairTime - 0.35, duration);
+      position.z += lerp(
+        accessible === "Wheelchair space" ? 1.19 : 1.59,
+        1.19,
+        settle,
+      );
+      const heading = turn(
+        turn(inward, along, smoothstep(t, gateTime - 0.7, gateTime + 0.65)),
+        finalYaw,
+        smoothstep(t, rowTime - 0.64, rowTime + 0.96),
+      );
+      const pitch = lerp(
+        lerp(0.04, -0.42, smoothstep(t, gateTime - 1, gateTime + 0.6)),
+        finalPitch,
+        settle,
+      );
+      const phase =
+        t < gateTime - 0.6
+          ? "Gate " + gateName
+          : t < rowTime
+            ? "Level access"
+            : "Seat " + number;
+      return { position, heading, pitch, phase, settle };
+    }
+    return {
+      block,
+      gateName,
+      gate: threshold,
+      out,
+      right,
+      aisle: turnPoint,
+      direction: Math.sign(lateral),
+      span: lateral,
+      level,
+      eye,
+      target,
+      gateTime,
+      rowTime,
+      chairTime,
+      duration,
+      at,
+      accessible,
+    };
+  }
   const gateTime = 5.1;
   const rowTime = gateTime + 0.65 + length / 2.75;
   const chairTime = rowTime + 1.12 + Math.abs(span) / 2.12;
@@ -176,6 +248,7 @@ export function createWalk(block: number, seat: Seat) {
     block,
     gateName,
     gate,
+    accessible,
     out,
     right,
     aisle,

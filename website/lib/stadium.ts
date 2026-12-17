@@ -1,7 +1,7 @@
 import * as T from "three";
 import { geometry, venueMeshes, interior, accent, rgb } from "./venues";
-import themes, { scaleFor } from "./designs";
-import { chairModel, venueBowl } from "./venues";
+import themes, { accessType, scaleFor } from "./designs";
+import { bayModel, chairModel, venueBowl } from "./venues";
 import {
   groupSections,
   projectBoundary,
@@ -31,7 +31,13 @@ export type Selection = {
   focused: boolean;
   seat?: Spot;
 };
-export type Spot = { q: Seat; b: number; id: string; open: boolean };
+export type Spot = {
+  q: Seat;
+  b: number;
+  id: string;
+  bay?: boolean;
+  open: boolean;
+};
 export const initial = (portrait = false): Pose => ({
   angle: portrait ? Math.PI / 2 : 0.35,
   tilt: portrait ? 0.51 : 0.65,
@@ -185,7 +191,13 @@ export function indexSeats(blocks: Blocks, sold: string[]) {
   return Object.entries(blocks).flatMap(([b, seats]) =>
     seats.map((q) => {
       const id = b + "-" + code(q);
-      return { b: +b, q, id, open: Boolean(q[6] && !reserved.has(id)) };
+      return {
+        b: +b,
+        q,
+        id,
+        bay: accessType(+b, code(q)) === "Wheelchair space",
+        open: Boolean(q[6] && !reserved.has(id)),
+      };
     }),
   );
 }
@@ -204,7 +216,7 @@ export function projectChairs(
   const f = (h * camera.projectionMatrix.elements[5]) / 2;
   for (const s of spots) {
     const q = s.q;
-    p.set(q[2], q[3], q[4] + 0.54);
+    p.set(q[2], q[3], q[4] + (s.bay ? 0.05 : 0.54));
     const scale = f / p.distanceTo(camera.position);
     p.applyMatrix4(matrix);
     const x = (p.x + 1) * w * 0.5,
@@ -392,9 +404,11 @@ export async function stadium(
   const simple = distant(fixture >= 5);
   // Color and availability are independent. Each chair belongs to exactly
   // one rendering batch, even when picked or unavailable.
-  const buckets: Spot[][] = [[], [], [], []];
+  const bay = bayModel();
+  const buckets: Spot[][] = [[], [], [], [], [], []];
   const bucket = new Map<Spot, number>();
   function group(s: Spot) {
+    if (s.bay) return s.open ? 4 : 5;
     return !s.open
       ? 2
       : picked.has(s.id)
@@ -411,9 +425,11 @@ export async function stadium(
     theme.secondary,
     fixture === 2 ? "#55596b" : "#232839",
     "#30faff",
+    "#14bfe8",
+    "#232839",
   ].map((hex, i) => ({
-    small: batch(simple, rgb(hex), buckets[i]),
-    full: batch(chair, rgb(hex), buckets[i], true),
+    small: batch(i >= 4 ? bay : simple, rgb(hex), buckets[i]),
+    full: batch(i >= 4 ? bay : chair, rgb(hex), buckets[i], true),
   }));
   // Detailed geometry is instanced only for visible seats at close range.
   let width = 0,
@@ -444,7 +460,6 @@ export async function stadium(
       new T.Vector2((x / width) * 2 - 1, 1 - (y / height) * 2),
       camera,
     );
-    probe.geometry = closeRange ? chair : simple;
     let candidate: Chairs[number] | undefined,
       d = Infinity;
     for (const p of visible) {
@@ -454,6 +469,7 @@ export async function stadium(
       )
         continue;
       const q = p.s.q;
+      probe.geometry = p.s.bay ? bay : closeRange ? chair : simple;
       probe.matrixWorld.makeRotationZ(q[5]).setPosition(q[2], q[3], q[4]);
       const result = ray.intersectObject(probe, false)[0];
       if (result && result.distance < d) {
@@ -794,6 +810,7 @@ export async function stadium(
         mesh.dispose();
       }
     simple.dispose();
+    bay.dispose();
     shade.dispose();
     for (const g of [plaza, bowl, shell, roof, district]) g.dispose();
     renderer.dispose();

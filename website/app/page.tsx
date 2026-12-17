@@ -10,6 +10,8 @@ import {
   useCallback,
 } from "react";
 import {
+  Columns2,
+  SlidersHorizontal,
   Bell,
   ArrowLeftRight,
   ReceiptText,
@@ -46,7 +48,14 @@ import {
 
 import Stadium from "./stadium";
 import Brand from "./brand";
-import themes, { gateCode, loadLayout, venueFor } from "../lib/designs";
+import { Comparison, Finder } from "./seat-finder";
+import { defaults, type Choice } from "../lib/finder";
+import themes, {
+  accessType,
+  gateCode,
+  loadLayout,
+  venueFor,
+} from "../lib/designs";
 import type { ViewControls, WalkProgress } from "../lib/view";
 import type { Spot, Pose } from "../lib/stadium";
 import { useLive, passes, type SeatRef } from "./matchday";
@@ -148,6 +157,7 @@ async function getStock(m: number) {
   if (!res.ok) throw Error("Unable to reach the ticket office.");
   return res.json() as Promise<{ sold: string[]; tickets: Order[] }>;
 }
+const ignoreControls = () => {};
 function Scene({
   fixture,
   seat,
@@ -329,7 +339,12 @@ function Pass({
           <div>
             <small>{tr(order.block >= 5000 ? "Gate" : "Stand")}</small>
             {order.block >= 5000 ? (
-              <bdi>{gateCode(order.block)}</bdi>
+              <>
+                <bdi>{gateCode(order.block)}</bdi>
+                {accessType(order.block, seat) && (
+                  <small>{tr(accessType(order.block, seat)!)}</small>
+                )}
+              </>
             ) : (
               tr(regions[section(order.block)])
             )}
@@ -491,6 +506,11 @@ function Home() {
   const [sold, setSold] = useState<string[]>([]),
     [selected, select] = useState<number[]>([]),
     [preview, look] = useState(0);
+  const [finder, showFinder] = useState(false);
+  const [prefs, setPrefs] = useState(defaults);
+  const [pinned, pin] = useState<Choice>();
+  const [pair, setPair] = useState<[Choice, Choice]>();
+  const [stockId, setStockId] = useState<number>();
   const [adding, add] = useState(false);
   const [controls, setControls] = useState<ViewControls | null>(null);
   const [walk, setWalk] = useState<WalkProgress | null>(null);
@@ -508,14 +528,50 @@ function Home() {
   function change(s: number) {
     fail("");
     add(false);
+    showFinder(false);
+    if (s !== 2) setPair(undefined);
+    if (s !== 1 && s !== 2) pin(undefined);
     if (s === 0) {
+      setPrefs(defaults);
       select([]);
       look(0);
       stadiumView.current = null;
     }
     go(s);
   }
+  function previewGroup(c: Choice) {
+    if (stadiumView.current?.focus !== c.block) {
+      // The stadium renderer fits the new section to the current viewport on mount.
+      stadiumView.current = {
+        angle: 0,
+        tilt: 0,
+        zoom: 1,
+        x: 0,
+        y: 0,
+        focus: c.block,
+      };
+    }
+    setBlock(c.block);
+    select(c.seats);
+    look(c.preview);
+    change(4);
+  }
+  function compare(a: Choice, b: Choice) {
+    if (a.block === b.block && a.seats[a.preview] === b.seats[b.preview]) {
+      showFinder(false);
+      fail("Choose a different seat to compare.");
+      return;
+    }
+    setPair([a, b]);
+    change(2);
+  }
+  function suggest(c: Choice) {
+    if (pinned) compare(pinned, c);
+    else previewGroup(c);
+  }
   function openSeat({ b, q }: Spot) {
+    if (pinned)
+      return compare(pinned, { block: b, seats: [code(q)], preview: 0 });
     const id = code(q);
     if (adding && b === block) {
       if (selected.includes(id)) {
@@ -560,6 +616,7 @@ function Home() {
         ? await api<Stock>("stock?fixture=" + active.id)
         : await getStock(active.id);
       if (id !== latest.current) return;
+      setStockId(active.id);
       setSold((prev) =>
         prev.length === result.sold.length &&
         prev.every((s, i) => s === result.sold[i])
@@ -588,8 +645,11 @@ function Home() {
         }
       }
     } catch {
-      if (id === latest.current)
+      if (id === latest.current) {
+        showFinder(false);
+        setStockId(undefined);
         fail("Ticket office unavailable. Try reloading.");
+      }
     }
   }, [session, active.id, stage, order?.booking]);
   const live = useLive(spring, user?.id, active.id, refresh, sync);
@@ -663,12 +723,16 @@ function Home() {
   function back() {
     if (walk && controls) controls.finish();
     else if (wallet) showWallet(false);
+    else if (stage === 2) {
+      change(1);
+      if (!pinned) showFinder(true);
+    } else if (pinned) previewGroup(pinned);
     else if (adding) change(4);
     else change(stage === 4 ? 1 : 0);
   }
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (busy || panel) return;
+      if (busy || panel || finder || e.defaultPrevented) return;
       if (e.key === "Escape") back();
       if (stage === 0 && !wallet && ["ArrowLeft", "ArrowRight"].includes(e.key))
         setMatch(nextIndex(m + (e.key === "ArrowLeft" ? -1 : 1)));
@@ -769,7 +833,7 @@ function Home() {
         }
       >
         <div className="theater">
-          {stage !== 4 && stage !== 1 && (
+          {stage !== 4 && stage !== 1 && stage !== 2 && (
             <div
               key={theme.id}
               className="backdrop"
@@ -788,7 +852,7 @@ function Home() {
           )}
         </div>
         <div className="shade" />
-        {stage !== 1 && !walk && (
+        {stage !== 1 && stage !== 2 && !walk && (
           <header>
             <button
               className="brand"
@@ -1061,7 +1125,7 @@ function Home() {
                       </p>
                       <div className="storyFlags" aria-hidden="true">
                         <Flag team="Morocco" />
-                        {matches.slice(0,6).map(match => (
+                        {matches.slice(0, 6).map((match) => (
                           <Flag key={match.id} team={match.away} />
                         ))}
                       </div>
@@ -1078,6 +1142,59 @@ function Home() {
                     </span>
                   </footer>
                 </section>
+              </>
+            )}
+            {stage === 2 && pair && (
+              <Comparison
+                choices={pair}
+                choose={previewGroup}
+                back={back}
+                base={active.base}
+                blocks={blocks}
+                sold={sold}
+                render={(q) => (
+                  <Scene
+                    fixture={active.design}
+                    seat={q}
+                    blocks={blocks}
+                    walking={false}
+                    ready={ignoreControls}
+                  />
+                )}
+              />
+            )}
+            {stage === 1 && !adding && (
+              <>
+                {pinned && (
+                  <button
+                    className="comparePrompt glass"
+                    onClick={() => previewGroup(pinned)}
+                  >
+                    <Columns2 size={16} />
+                    {tr("Pick another seat to compare")} <X size={16} />
+                  </button>
+                )}
+                <button
+                  className="finderToggle glass"
+                  aria-haspopup="dialog"
+                  disabled={stockId !== active.id || layout?.design !== design}
+                  onClick={() => showFinder(true)}
+                >
+                  <SlidersHorizontal size={17} />
+                  {tr("Find seats")}
+                </button>
+                {finder && stockId === active.id && (
+                  <Finder
+                    blocks={blocks}
+                    base={active.base}
+                    sold={sold}
+                    prefs={prefs}
+                    setPrefs={setPrefs}
+                    choose={suggest}
+                    compare={pinned ? undefined : compare}
+                    close={() => showFinder(false)}
+                  />
+                )}
               </>
             )}
             {stage === 1 && spring && (
@@ -1108,6 +1225,18 @@ function Home() {
             )}
             {stage === 4 && chosen && !walk && (
               <>
+                <button
+                  className="compareStart glass"
+                  disabled={busy}
+                  onClick={() => {
+                    stadiumView.current = null;
+                    pin({ block, seats: selected, preview });
+                    change(1);
+                  }}
+                >
+                  <Columns2 size={17} />
+                  {tr("Compare views")}
+                </button>
                 <footer className="pointDock glass">
                   <div className="pointIdentity">
                     <button
@@ -1124,6 +1253,9 @@ function Home() {
                       <small>
                         {tr("Section")} {block} · €{cost(m, block, active.base)}{" "}
                         {tr("per seat")}
+                        {accessType(block, code(chosen)) && (
+                          <> · {tr(accessType(block, code(chosen))!)}</>
+                        )}
                         {profile && (
                           <>
                             {" "}
@@ -1134,12 +1266,18 @@ function Home() {
                     </div>
                     <button
                       className="walkStart"
-                      title={tr("Walk from the gate to this seat")}
+                      title={tr(
+                        accessType(block, code(chosen))
+                          ? "Level route"
+                          : "Walk from the gate to this seat",
+                      )}
                       disabled={busy || !controls}
                       onClick={() => controls?.start(block, setWalk)}
                     >
                       <Navigation size={16} aria-hidden="true" />
-                      {tr("naviguate")}
+                      {accessType(block, code(chosen))
+                        ? tr("Level route")
+                        : tr("naviguate")}
                     </button>
                   </div>
                   {selected.length > 1 && (

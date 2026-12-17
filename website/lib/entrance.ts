@@ -91,6 +91,11 @@ export function entrance(route: Walk, theme: Venue) {
   }
   box(0x535e70, 0, -4, 0.005, 3.62, 8.35, 0.04);
   box(black, 0, -4.05, 2.79, 3.7, 8.25, 0.16);
+  if (route.accessible) {
+    // A continuous gallery extends from the wide gate to the rear of the bay.
+    box(0x445666, 1.7, 0.76, -0.035, 7.5, 2.1, 0.07);
+    box(0x37cbd4, 1.9, 0.18, 0.018, 4.2, 0.085, 0.018);
+  }
   // Entry arch, illuminated lane markers and flanking scanners.
   for (const side of [-1, 1]) {
     box(0x1d293e, side * 5.34, -8.08, 2.4, 7.24, 0.36, 4.8);
@@ -154,13 +159,14 @@ export function entrance(route: Walk, theme: Venue) {
     box(contrast, side * 1.77, -8.21, 1.85, 0.36, 0.62, 3.7);
     box(color, side * 1.74, -8.54, 1.8, 0.26, 0.045, 3.6);
     box(trim, side * 1.59, -8.52, 1.4, 0.035, 0.08, 2.8);
-    box(black, side * 0.83, -8.66, 0.51, 0.44, 1.4, 1.02);
-    box(steel, side * 0.83, -8.66, 1, 0.45, 1.45, 0.14);
-    box(black, side * 0.83, -9.06, 1.11, 0.28, 0.39, 0.11);
-    box(0x51ffc1, side * 0.83, -9.37, 0.82, 0.25, 0.03, 0.055);
-    box(0x60fdd4, side * 0.83, -9.06, 1.173, 0.17, 0.22, 0.016);
-    box(color, side * 0.57, -8.68, 0.53, 0.035, 1.29, 0.78);
-    box(trim, side * 0.55, -8.68, 0.93, 0.04, 1.29, 0.021);
+    const scanner = route.accessible ? 1.19 : 0.83;
+    box(black, side * scanner, -8.66, 0.51, 0.44, 1.4, 1.02);
+    box(steel, side * scanner, -8.66, 1, 0.45, 1.45, 0.14);
+    box(black, side * scanner, -9.06, 1.11, 0.28, 0.39, 0.11);
+    box(0x51ffc1, side * scanner, -9.37, 0.82, 0.25, 0.03, 0.055);
+    box(0x60fdd4, side * scanner, -9.06, 1.173, 0.17, 0.22, 0.016);
+    box(color, side * (scanner - 0.26), -8.68, 0.53, 0.035, 1.29, 0.78);
+    box(trim, side * (scanner - 0.28), -8.68, 0.93, 0.04, 1.29, 0.021);
     for (let i = 0; i < 4; i++)
       box(0x768397, side * (0.64 + 1.3 * i), -11, 0.014, 0.012, 5.4, 0.006);
     // Segmented wall panels, kick lights and handrails.
@@ -187,7 +193,7 @@ export function entrance(route: Walk, theme: Venue) {
   box(trim, 0, -8.61, 2.65, 3.73, 0.04, 0.032);
   text("GATE " + gateName, -8.62, 3.14, 2.7, white);
   text(
-    levels[level].toUpperCase(),
+    route.accessible ? "LEVEL ACCESS" : levels[level].toUpperCase(),
     -8.535,
     underDeck ? 3.78 : 3.94,
     1.9,
@@ -237,6 +243,20 @@ export function openGate(bowl: T.BufferGeometry, walk: Walk) {
         (x < -2.4 ? 1 : x > 2.4 ? 2 : 0) |
         (d < -0.08 ? 4 : d > 15 ? 8 : 0) |
         (q.z < 0.01 ? 16 : q.z > 3.45 ? 32 : 0);
+    }
+    if (walk.accessible && outside) {
+      // Clear the rear rail across the gallery, including the turn into the bay.
+      let clear = 63;
+      for (let j = 0; j < 3; j++) {
+        q.fromBufferAttribute(p, i + j).sub(walk.gate);
+        const x = q.dot(walk.right),
+          d = q.dot(walk.out);
+        clear &=
+          (x < -1 ? 1 : x > 5.5 ? 2 : 0) |
+          (d < -3 ? 4 : d > 1 ? 8 : 0) |
+          (q.z < 0.01 ? 16 : q.z > 1.25 ? 32 : 0);
+      }
+      if (!clear) continue;
     }
     if (outside) indices.push(i, i + 1, i + 2);
   }

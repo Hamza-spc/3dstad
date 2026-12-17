@@ -1,4 +1,128 @@
 {
+  "Find seats": [
+    "Trouver des places",
+    "ابحث عن مقاعد"
+  ],
+  "Seats together": [
+    "Places côte à côte",
+    "مقاعد متجاورة"
+  ],
+  "Fewer seats": [
+    "Moins de places",
+    "مقاعد أقل"
+  ],
+  "More seats": [
+    "Plus de places",
+    "مقاعد أكثر"
+  ],
+  "Reset": [
+    "Réinitialiser",
+    "إعادة ضبط"
+  ],
+  "Best view": [
+    "Meilleure vue",
+    "أفضل إطلالة"
+  ],
+  "Lowest price": [
+    "Prix le plus bas",
+    "أقل سعر"
+  ],
+  "Closest": [
+    "Plus proche",
+    "الأقرب"
+  ],
+  "Max per seat (€)": [
+    "Prix max. par place (€)",
+    "أقصى سعر للمقعد (€)"
+  ],
+  "Max to pitch (m)": [
+    "Distance max. au terrain (m)",
+    "أقصى بُعد عن الملعب (م)"
+  ],
+  "Any": [
+    "Sans limite",
+    "بدون حد"
+  ],
+  "Seat type": [
+    "Type de place",
+    "نوع المقعد"
+  ],
+  "Standard seating": [
+    "Places classiques",
+    "مقاعد عادية"
+  ],
+  "Step-free seats": [
+    "Accès sans marches",
+    "مقاعد بمسار بلا درج"
+  ],
+  "Step-free seat": [
+    "Accès sans marches",
+    "مقعد بمسار بلا درج"
+  ],
+  "Wheelchair space": [
+    "Place pour fauteuil roulant",
+    "مكان لكرسي متحرك"
+  ],
+  "companion seat": [
+    "accompagnant",
+    "مقعد لمرافق"
+  ],
+  "companion seats": [
+    "accompagnants",
+    "مقاعد للمرافقين"
+  ],
+  "Illustrative level routes from the gate. Check real access with the venue.": [
+    "Parcours de démonstration sans marches. Vérifiez les accès auprès du stade.",
+    "المسارات بلا درج توضيحية. تأكد من إمكانية الوصول لدى إدارة الملعب."
+  ],
+  "Best view favours midfield seats at a moderate height.": [
+    "Les places à mi-hauteur près de la ligne médiane sont privilégiées.",
+    "الأولوية للمقاعد متوسطة الارتفاع قرب خط المنتصف."
+  ],
+  "Distance is measured to the nearest edge of the pitch.": [
+    "Distance mesurée jusqu’au bord du terrain le plus proche.",
+    "تُقاس المسافة إلى أقرب حافة لأرضية الملعب."
+  ],
+  "Suggested seats": [
+    "Suggestions",
+    "المقاعد المقترحة"
+  ],
+  "Compare top two": [
+    "Comparer les deux premières",
+    "قارن أول اقتراحين"
+  ],
+  "No seats match. Try fewer seats or a higher limit.": [
+    "Aucune place trouvée. Réduisez le nombre de places ou augmentez les limites.",
+    "لا توجد مقاعد مطابقة. جرّب عددًا أقل أو ارفع الحد الأقصى."
+  ],
+  "from pitch": [
+    "du terrain",
+    "عن الملعب"
+  ],
+  "Compare views": [
+    "Comparer les vues",
+    "قارن الإطلالات"
+  ],
+  "Choose": [
+    "Choisir",
+    "اختر"
+  ],
+  "Pick another seat to compare": [
+    "Choisir une autre place à comparer",
+    "اختر مقعدًا آخر للمقارنة"
+  ],
+  "Choose a different seat to compare.": [
+    "Choisissez une place différente.",
+    "اختر مقعدًا مختلفًا للمقارنة."
+  ],
+  "Level route": [
+    "Accès sans marches",
+    "مسار بلا درج"
+  ],
+  "Level access": [
+    "Accès sans marches",
+    "دخول بلا درج"
+  ],
   "Booking cancelled": [
     "Réservation annulée",
     "تم إلغاء الحجز"

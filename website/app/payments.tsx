@@ -8,7 +8,7 @@ import {
 import { useLanguage } from "./language";
 import { api, type Fixture, type Hold } from "../lib/office";
 import { rows } from "../lib/model";
-import themes from "../lib/designs";
+import themes, { accessType, gateCode } from "../lib/designs";
 import type { Run } from "./office";
 import "./payments.css";
 
@@ -88,6 +88,7 @@ export function Checkout({ hold, matches, finish, run }: {
         <h3>{teams(match)}</h3>
         {match && <p>{timestamp(locale,match.kickoff)} · {match.place}</p>}
         <p className="paySeats"><Ticket size={16} /> {tr("Section")} {hold.block} · {tr(rows(seats))}</p>
+        {seats.some(id=>accessType(hold.block,id)) && <p>{tr(seats.some(id=>accessType(hold.block,id)==="Wheelchair space") ? "Wheelchair space" : "Step-free seat")} · {tr("Gate")} <bdi>{gateCode(hold.block)}</bdi></p>}
         <div className="payLine payTotal">
           <span>{tr("Total")} <small>({seats.length} × €{hold.amount / seats.length})</small></span>
           <strong>€{hold.amount}</strong>

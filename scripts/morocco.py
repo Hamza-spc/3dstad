@@ -69,7 +69,8 @@ def layout(spec):
     primary,secondary,trim=('#'+h for h in colors.split())
     info=dict(design=design,id=slug,name=name,city=city,capacity=capacity,primary=primary,secondary=secondary,
               trim=trim,prefix=prefix,prices=prices,tiers=len(tiers),sections=len(sections),
-              extent=round(a+d+7,2),zoneCounts=[sum(sum(q['counts']) for q in sections if q['zone']==i) for i in range(4)])
+              extent=round(a+d+7,2),zoneCounts=[sum(sum(q['counts']) for q in sections if q['zone']==i) for i in range(4)],
+              accessRow=next(rows for level,rows,_ in tiers if level==0))
     return info,sections,(a+d,b+d,z-4.35)
 
 class Mesh:

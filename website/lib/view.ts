@@ -2,10 +2,10 @@ import { createWalk, seatEye, type Walk } from "./walk";
 import { entrance, openGate } from "./entrance";
 import { software } from "./software";
 import * as T from "three";
-import type { Blocks, Seat } from "./model";
+import { code, type Blocks, type Seat } from "./model";
 
-import themes from "./designs";
-import { chairModel, venueBowl } from "./venues";
+import themes, { accessType } from "./designs";
+import { bayModel, chairModel, venueBowl } from "./venues";
 import { geometry, accent, recolor, interior, venueMeshes } from "./venues";
 let pending: Promise<[T.BufferGeometry, T.BufferGeometry]> | undefined;
 export function preload() {
@@ -100,9 +100,14 @@ export async function viewer(
   scene.add(stands, new T.Mesh(roof, shade));
   const seats: Seat[] = [];
   const accents: number[] = [];
+  const bays: Seat[] = [];
   for (const [block, list] of Object.entries(blocks)) {
     for (const q of list) {
       if (Math.hypot(q[2] - seat[2], q[3] - seat[3]) < 0.1) continue;
+      if (accessType(Number(block), code(q)) === "Wheelchair space") {
+        bays.push(q);
+        continue;
+      }
       seats.push(q);
       accents.push(Number(accent(fixture, Number(block), q)));
     }
@@ -134,6 +139,13 @@ export async function viewer(
   });
   const transforms = new Float32Array(seats.length * 16);
   const matrix = new T.Matrix4();
+  const platforms = add(bayModel(), bays.length);
+  bays.forEach((q, i) =>
+    platforms.setMatrixAt(
+      i,
+      matrix.makeRotationZ(q[5]).setPosition(q[2], q[3], q[4]),
+    ),
+  );
   for (const [i, q] of seats.entries()) {
     matrix
       .makeRotationZ(q[5])
@@ -239,7 +251,9 @@ export async function viewer(
       }
     } else {
       camera.position.copy(eye);
-      camera.fov = 55;
+      camera.fov = canvas.closest(".compareScene")
+        ? T.MathUtils.clamp(82 / camera.aspect, 55, 82)
+        : 55;
       camera.updateProjectionMatrix();
       camera.lookAt(
         eye.x + Math.sin(yaw),
@@ -298,7 +312,8 @@ export async function viewer(
     const route = createWalk(block, seat);
     const portal = new T.Mesh(entrance(route, theme), shade);
     const cut = openGate(bowl, route);
-    const selected = chair.clone();
+    const selected =
+      route.accessible === "Wheelchair space" ? bayModel() : chair.clone();
     const color = selected.attributes.color;
     for (let i = 0; i < color.count; i++) color.setXYZ(i, 0.11, 0.98, 1);
     extras = { portal, cut, seat: add(selected, 1) };
@@ -391,6 +406,7 @@ export async function viewer(
       full.geometry.dispose();
       distant.geometry.dispose();
     }
+    platforms.geometry.dispose();
     shade.dispose();
     scene.traverse((o) => {
       if (o instanceof T.InstancedMesh) o.dispose();

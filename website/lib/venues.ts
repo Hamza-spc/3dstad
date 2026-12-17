@@ -2,6 +2,16 @@ import * as T from "three";
 import type { Seat } from "./model";
 import themes from "./designs";
 
+export function bayModel() {
+  const g = new T.BoxGeometry(0.72, 1.1, 0.026)
+    .toNonIndexed()
+    .translate(0.13, 0.22, 0.025);
+  const colors = new Float32Array(g.attributes.position.count * 3);
+  for (let i = 0; i < colors.length; i += 3) colors.set([0.07, 0.74, 0.91], i);
+  g.setAttribute("color", new T.BufferAttribute(colors, 3));
+  return g;
+}
+
 // Decode compact triangle lists exported from Blender in stadium metres.
 export async function geometry(name: string, scale: number) {
   const res = await fetch("/" + name + ".bin");

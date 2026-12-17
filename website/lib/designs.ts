@@ -20,6 +20,16 @@ export const scaleFor = (design: number) => {
   const profile = venueFor(design);
   return profile ? profile.extent / 105 : 1;
 };
+// The wheelchair bay and six adjoining places on each lower gallery share the level entrance.
+export function accessType(block: number, id: number) {
+  if (
+    id % 1000 > 7 ||
+    Math.floor(block / 100) % 10 !== 0 ||
+    Math.floor(id / 1000) !== venueOfBlock(block)?.accessRow
+  )
+    return;
+  return id % 1000 === 1 ? "Wheelchair space" : "Step-free seat";
+}
 export function gateCode(b: number) {
   return (
     (venueOfBlock(b)?.prefix ?? "") +

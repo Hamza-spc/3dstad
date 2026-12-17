@@ -18,6 +18,14 @@ The [website](website/README.md) opens an interactive 3D stadium. Hover over a s
 
 Select **naviguate** beside the seat details to walk through a simulated gate to your chosen chair. [Watch an example from Section 114](renders/walkthrough/gate-to-seat.mp4). The demo uses the stadium model for its routes. Use official venue directions at real events.
 
+### Find and compare seats
+
+Open [a sample fixture](http://localhost:8080/?fixture=7) and choose **Find seats**. Set the number of people from one to six. Enter a limit per seat in euros or a maximum distance in metres. The finder shows available places together in one row and displays the total. **Best view** favours midfield, moderate elevation and proximity. **Lowest price** and **Closest** prioritise price and distance respectively. The distance limit applies to every seat in the group and measures horizontal distance to the nearest pitch boundary.
+
+Use **Compare top two** for the first two results. To compare your own choices, preview any seat, press **Compare views**, then select a second seat on the map or in the finder. Drag inside either 3D view. Choosing a view keeps its group together. **Book** asks Spring to recheck availability, the sales window and price before placing a hold.
+
+Select **Wheelchair space** for one bay with up to five companions, or **Step-free seats** for chairs along the rear gallery of the lower tier. The web model designates 196 bays and 1,176 adjacent chairs across six stadiums. **Level route** shows a wider gate and a flat approach. These are illustrative layouts for the simulation. Confirm actual access with the venue.
+
 ### Moroccan stadiums
 
 Open [Stadiums](http://localhost:8080/stadiums) in the Spring app. Each stadium has a guide, a sample match, four price zones and links to the interactive exterior and the seating bowl. Browse the [six exterior renders](renders/venues/morocco.png), [directory](renders/venues/stadiums.png), [Hassan II entrance](renders/venues/hassan-ii-gate.png), [view from the upper tier](renders/venues/hassan-ii-view.png) and [Fès phone view](renders/venues/fes-mobile.png).

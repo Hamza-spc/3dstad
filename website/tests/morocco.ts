@@ -67,10 +67,15 @@ for (const venue of profiles) {
     for (const seat of blocks[block]) {
       const route = createWalk(block, seat);
       assert.equal(route.gateName, gateCode(block));
-      assert(
-        route.gate.distanceTo(first.gate) < 0.15,
-        "Gate alignment " + gate,
-      );
+      const entrance = first.gate.clone();
+      if (route.accessible) {
+        entrance.addScaledVector(first.out, 1.25);
+        assert.equal(
+          route.at(route.rowTime).position.z,
+          route.at(0).position.z,
+        );
+      }
+      assert(route.gate.distanceTo(entrance) < 0.15, "Gate alignment " + gate);
       assert(
         route
           .at(route.gateTime)
