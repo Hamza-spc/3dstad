@@ -1,0 +1,128 @@
+import { matches, type Blocks, type Order } from "./model";
+export type User = {
+  id: string;
+  email: string;
+  name: string;
+  role: "ADMIN" | "SUPPORT" | "CUSTOMER";
+  verified: boolean;
+};
+export type Session = { spring: boolean; user?: User; csrf?: string };
+export type Fixture = {
+  id: number;
+  home: string;
+  away: string;
+  day: string;
+  time: string;
+  year: number;
+  place: string;
+  city: string;
+  base: number;
+  design: number;
+  open: boolean;
+  venue: number;
+  kickoff: string;
+  opens: string;
+  closes: string;
+  selling: boolean;
+  cancel_hours: number;
+};
+export const demo: Fixture[] = matches.map((m, i) => ({
+  ...m,
+  id: i,
+  year: 2027,
+  design: i,
+  open: true,
+  venue: i + 1,
+  kickoff: "",
+  opens: "",
+  closes: "",
+  selling: true,
+  cancel_hours: 24,
+}));
+export type Hold = {
+  booking: string;
+  fixture: number;
+  block: number;
+  codes: string;
+  amount: number;
+  expires: string;
+  url?: string;
+};
+export type Rule = {
+  venue: number;
+  block: number;
+  seat: number;
+  available: boolean;
+};
+export type Stock = {
+  sold: string[];
+  tickets: (Order & { codes?: string })[];
+  overrides?: Rule[];
+  match?: Fixture;
+};
+let csrf = "";
+export async function api<T = void>(path: string, body?: unknown): Promise<T> {
+  const r = await fetch("/api/tifo/" + path, {
+    cache: "no-store",
+    method: body === undefined ? "GET" : "POST",
+    headers:
+      body === undefined
+        ? {}
+        : { "Content-Type": "application/json", "X-XSRF-TOKEN": csrf },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const text = await r.text();
+  let data;
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch {
+    throw Error("Ticket office unavailable. Try again shortly.");
+  }
+  if (!r.ok)
+    throw Error(
+      data?.error ||
+        (r.status === 401
+          ? "Sign in to continue."
+          : r.status === 403
+            ? "Access denied or session expired. Reload and try again."
+            : "Could not complete your request."),
+    );
+  if (path === "session") csrf = data.csrf;
+  return data as T;
+}
+export function formatFixture(f: Fixture) {
+  const date = new Date(f.kickoff);
+  return {
+    ...f,
+    day: date.toLocaleDateString("en-US", {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+    }),
+    year: date.getFullYear(),
+    time: date.toLocaleTimeString("en-GB", {
+      hour: "2-digit",
+      minute: "2-digit",
+    }),
+  };
+}
+export function applyRules(blocks: Blocks, rules: Rule[]): Blocks {
+  if (!rules.length) return blocks;
+  const out = { ...blocks };
+  for (const b of new Set(rules.map((r) => r.block))) {
+    const map = new Map(
+      rules.filter((r) => r.block === b).map((r) => [r.seat, r.available]),
+    );
+    if (blocks[b])
+      out[b] = blocks[b].map((q) => [
+        q[0],
+        q[1],
+        q[2],
+        q[3],
+        q[4],
+        q[5],
+        Number(map.get(0) !== false && (map.get(q[0] * 1000 + q[1]) ?? q[6])),
+      ]);
+  }
+  return out;
+}

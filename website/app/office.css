@@ -1,0 +1,274 @@
+body:has(.office[open]) {
+  overflow: hidden;
+}
+.office {
+  --line: #ffffff20;
+  width: min(92vw, 440px);
+  max-width: 96vw;
+  max-height: 90dvh;
+  border: 1px solid #ffffff38;
+  border-radius: 26px;
+  background: radial-gradient(ellipse 580px 240px at 0 0, #213252, #101622 85%);
+  padding: 0;
+  color: #f5f8ff;
+  box-shadow: 0 32px 100px #0008;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.office.wide {
+  width: min(94vw, 840px);
+}
+.office::backdrop {
+  background: #030812bf;
+  backdrop-filter: blur(12px);
+}
+.officeInner {
+  padding: clamp(18px, 4vw, 32px);
+  overflow-wrap: anywhere;
+}
+.officeHead,
+.officeNav,
+.officeTools,
+.deskLine,
+.office .officeTools,
+.office form.deskLine {
+  display: flex;
+  align-items: center;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.officeHead,
+.deskLine {
+  justify-content: space-between;
+}
+.officeHead {
+  margin-bottom: 21px;
+}
+.officeHead h2 {
+  margin-top: 5px;
+  font-size: clamp(1.4rem, 4vw, 1.85rem);
+}
+.officeHead small {
+  font-size: 0.75rem;
+  letter-spacing: 0.13em;
+  color: #8ac2ff;
+  font-weight: 650;
+}
+.officeBody,
+.office form,
+.officeBox,
+.office label,
+.messages {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.office label {
+  font-size: 0.9rem;
+  color: #d9e3f5;
+  gap: 7px;
+}
+.office input:not([type="checkbox"]),
+.office select,
+.office textarea {
+  width: 100%;
+  min-width: 0;
+  color: #fff;
+  border: 1px solid #ffffff30;
+  background: #080e19cc;
+  border-radius: 11px;
+  padding: 12px;
+  font: inherit;
+  font-size: 1rem;
+  outline-offset: 3px;
+  accent-color: var(--blue);
+}
+.office textarea {
+  min-height: 93px;
+  resize: vertical;
+}
+.office button:not(.round) {
+  border-radius: 12px;
+  padding: 11px 15px;
+  font-size: 0.94rem;
+  min-height: 42px;
+}
+.office button:not(.round, .primary, .officeBox) {
+  background: #ffffff0d;
+  border: 1px solid var(--line);
+}
+.office button[aria-pressed="true"],
+.office button:not(.primary):hover {
+  background: #2179e23b !important;
+  border-color: #71b6ff99 !important;
+}
+.office p,
+.office small {
+  font-size: 0.91rem;
+  color: #c8d5e7;
+  line-height: 1.48;
+  white-space: pre-wrap;
+}
+.office h3 {
+  font-size: 1.25rem;
+  margin: 0;
+  letter-spacing: -0.025em;
+}
+.office .officeBox {
+  padding: 18px;
+  align-items: stretch;
+  gap: 7px;
+  border: 1px solid var(--line);
+  background: #ffffff08;
+  border-radius: 16px;
+  text-align: left;
+}
+.office .timer,
+.office [role="status"] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #86efc3;
+}
+.office [role="alert"],
+.office .danger {
+  color: #ffb6b2;
+}
+.office [role="alert"],
+.office [role="status"] {
+  padding: 10px 0 16px;
+  position: sticky;
+  top: 0;
+  background: #111c2e;
+  z-index: 1;
+}
+.office .deskLine {
+  border-top: 1px solid var(--line);
+  padding-top: 15px;
+}
+.office .deskLine > div,
+.officeTools > input {
+  flex: 1;
+  min-width: min(100%, 185px);
+}
+.office .officeTools select {
+  width: auto;
+}
+.office .officeNav {
+  gap: 6px;
+}
+.office .officeNav button {
+  flex: 1;
+}
+.office .officeFields,
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: end;
+}
+.metrics {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.messages article {
+  padding: 14px 18px;
+  background: #ffffff0c;
+  border-radius: 16px;
+  max-width: 90%;
+  align-self: start;
+}
+.messages .mine {
+  align-self: end;
+  background: #0d4883;
+}
+.messages small {
+  font-size: 0.8rem;
+}
+.messages p {
+  color: white;
+  margin-top: 6px;
+}
+.office .backLink {
+  align-self: start;
+}
+.officeBody:disabled {
+  opacity: 0.75;
+}
+.office input:focus,
+.office textarea:focus,
+.office select:focus {
+  outline: 2px solid #79bcff;
+}
+.accountBtn {
+  padding: 0 16px;
+  min-height: 42px;
+  max-width: 175px;
+}
+.accountBtn span {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.wallet .walletAction {
+  margin: 14px 0;
+  width: 100%;
+  padding: 13px;
+}
+@media (max-width: 600px) {
+  .office .officeFields,
+  .metrics {
+    grid-template-columns: 1fr;
+  }
+  .office .officeNav button {
+    font-size: 0.86rem;
+    padding: 9px;
+  }
+  .office .officeBox {
+    padding: 12px;
+  }
+  .accountBtn {
+    max-width: 105px;
+    padding: 0 11px;
+    gap: 5px;
+  }
+  .actions:has(.accountBtn) {
+    gap: 6px;
+  }
+  .actions:has(.accountBtn) .demo {
+    display: none;
+  }
+  .actions:has(.accountBtn) .my {
+    padding: 0 11px;
+    gap: 5px;
+  }
+  .actions:has(.accountBtn) .my svg {
+    display: none;
+  }
+}
+@media (max-width: 375px) {
+  .accountBtn svg {
+    display: none;
+  }
+  .accountBtn {
+    max-width: 80px;
+  }
+  .actions:has(.accountBtn) .my {
+    font-size: 0.84rem;
+    padding: 0 8px;
+  }
+}
+.teamCode {
+  display: inline-grid;
+  place-items: center;
+  min-width: 35px;
+  height: 28px;
+  background: #ffffff16;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}

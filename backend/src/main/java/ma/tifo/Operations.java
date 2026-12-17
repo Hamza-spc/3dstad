@@ -1,0 +1,357 @@
+package ma.tifo;
+
+import static ma.tifo.Security.check;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.time.Instant;
+import java.util.*;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/tifo")
+class Operations {
+  final JdbcTemplate db;
+  final Outbox mail;
+  final Payments payments;
+
+  Operations(JdbcTemplate db, Outbox mail, Payments payments) {
+    this.db = db;
+    this.mail = mail;
+    this.payments = payments;
+  }
+
+  void audit(User u, String action, Object detail) {
+    db.update(
+        "insert into audit(actor,action,detail) values(?,?,?)",
+        u.id(),
+        action,
+        String.valueOf(detail));
+  }
+
+  record TicketRequest(
+      @NotBlank @Size(max = 120) String subject,
+      UUID booking,
+      @NotBlank @Size(max = 3000) String body) {}
+
+  record Reply(
+      @NotBlank @Size(max = 3000) String body,
+      @Pattern(regexp = "OPEN|IN_PROGRESS|RESOLVED") String status) {}
+
+  @GetMapping("/cases")
+  Object inbox(@AuthenticationPrincipal User u) {
+    return db.queryForList(
+        """
+select c.*,customer.name,customer.email,agent.name as assignee,
+ (select body from messages where thread=c.id order by id desc limit 1) as preview
+from cases c join users customer on c.owner=customer.id left join users agent on agent.id=c.agent
+where ? or c.owner=? order by c.updated desc
+""",
+        u.staff(),
+        u.id());
+  }
+
+  @PostMapping("/cases")
+  @Transactional
+  Object create(@AuthenticationPrincipal User u, @Valid @RequestBody TicketRequest request) {
+    check(u.verified(), 403, "Verify your account to send a message.");
+    if (request.booking != null)
+      check(
+          db.queryForObject(
+              "select exists(select from bookings where id=? and owner=? and confirmed is not"
+                  + " null)",
+              Boolean.class,
+              request.booking,
+              u.id()),
+          404,
+          "Booking not found.");
+    var id =
+        db.queryForObject(
+            "insert into cases(owner,booking,subject) values(?,?,?) returning id",
+            UUID.class,
+            u.id(),
+            request.booking,
+            request.subject.strip());
+    db.update(
+        "insert into messages(thread,author,body) values(?,?,?)", id, u.id(), request.body.strip());
+    mail.notifyUser(
+        u.id(),
+        "Support request received",
+        "Your message is in the Tifo support inbox. Reference " + id);
+    return Map.of("id", id);
+  }
+
+  @GetMapping("/cases/{id}")
+  Object messages(@AuthenticationPrincipal User u, @PathVariable UUID id) {
+    return db.queryForList(
+        """
+        select m.id,m.body,m.created,a.name,a.role,a.id as author
+        from messages m join users a on m.author=a.id join cases c on c.id=m.thread
+        where c.id=? and (c.owner=? or ?) order by m.id
+        """,
+        id,
+        u.id(),
+        u.staff());
+  }
+
+  @PostMapping("/cases/{id}")
+  @Transactional
+  void reply(@AuthenticationPrincipal User u, @PathVariable UUID id, @Valid @RequestBody Reply r) {
+    var c =
+        db.queryForMap(
+            "select * from cases where id=? and (owner=? or ?) for update", id, u.id(), u.staff());
+    String status = u.staff() && r.status != null ? r.status : "OPEN";
+    db.update("insert into messages(thread,author,body) values(?,?,?)", id, u.id(), r.body.strip());
+    db.update(
+        "update cases set updated=now(),status=?,agent=? where id=?",
+        status,
+        u.staff() ? u.id() : c.get("agent"),
+        id);
+    if (u.staff()) {
+      audit(u, "Support reply", id + " · " + status);
+      mail.notifyUser(
+          (UUID) c.get("owner"),
+          "Tifo support replied",
+          "Open Support to read the reply to " + c.get("subject"));
+    } else if (c.get("agent") != null)
+      mail.notifyUser((UUID) c.get("agent"), "New customer reply", "Open support request " + id);
+  }
+
+  @GetMapping("/staff/bookings")
+  Object bookings(@RequestParam(defaultValue = "") String q) {
+    return db.queryForList(
+        """
+select b.id,b.fixture,b.block,b.price,b.created,b.status,b.owner,u.name,u.email,t.seat,t.active,t.refund_state,
+ f.kickoff-make_interval(hours=>f.cancel_hours)>now() as cancellable
+from bookings b join tickets t on t.booking=b.id join users u on u.id=b.owner join fixtures f on f.id=b.fixture
+where b.confirmed is not null and (?='' or b.id::text ilike ? or u.email ilike ?)
+order by b.created desc,t.seat limit 150
+""",
+        q,
+        q + "%",
+        q + "%");
+  }
+
+  record Cancellation(@NotNull UUID booking, int seat, @NotBlank @Size(max = 240) String reason) {}
+
+  @PostMapping("/staff/cancel")
+  @Transactional
+  void cancel(@AuthenticationPrincipal User u, @Valid @RequestBody Cancellation req) {
+    var b =
+        db.queryForMap(
+            """
+            select b.*,t.active,f.kickoff-make_interval(hours=>f.cancel_hours)>now() as allowed
+            from bookings b join tickets t on t.booking=b.id join fixtures f on f.id=b.fixture
+            where b.id=? and t.seat=? for update of b,t
+            """,
+            req.booking,
+            req.seat);
+    check(
+        (boolean) b.get("active") && "CONFIRMED".equals(b.get("status")),
+        409,
+        "Ticket is not active.");
+    check((boolean) b.get("allowed"), 409, "The cancellation deadline has passed.");
+    String refund = null, state = "demo";
+    if (b.get("intent") != null) {
+      var result =
+          payments.refund(req.booking, req.seat, (String) b.get("intent"), (int) b.get("price"));
+      refund = result.required("id").asText();
+      state = result.required("status").asText();
+      check(Set.of("pending", "succeeded").contains(state), 409, "Refund needs manual review.");
+    }
+    db.update(
+        "update tickets set active=false,refund=?,refund_state=? where booking=? and seat=?",
+        refund,
+        state,
+        req.booking,
+        req.seat);
+    db.update(
+        "update bookings set status='CANCELLED' where id=? and not exists(select from tickets where"
+            + " booking=? and active)",
+        req.booking,
+        req.booking);
+    audit(u, "Ticket cancelled", req.booking + " · " + req.seat + " · " + req.reason);
+    mail.notifyUser(
+        (UUID) b.get("owner"),
+        "Tifo ticket cancelled",
+        "Booking "
+            + req.booking
+            + ", row "
+            + (req.seat / 1000)
+            + ", seat "
+            + (req.seat % 1000)
+            + " was cancelled. Refund status: "
+            + state
+            + ".");
+  }
+
+  @GetMapping("/admin/dashboard")
+  Object dashboard() {
+    return Map.of(
+        "venues",
+        db.queryForList("select * from venues order by id"),
+        "audit",
+        db.queryForList(
+            "select a.*,u.email from audit a join users u on a.actor=u.id order by a.id desc limit"
+                + " 100"),
+        "reports",
+        db.queryForList(
+            """
+            select f.id,count(distinct b.id) as orders,count(t.seat) filter(where active) as sold,
+              count(t.seat) filter(where not active) as cancelled,
+              coalesce(sum(b.price) filter(where active),0) as revenue,
+              coalesce(sum(b.price) filter(where not active),0) as refunds
+            from fixtures f left join bookings b on b.fixture=f.id and b.confirmed is not null
+            left join tickets t on t.booking=b.id group by f.id order by f.id
+            """),
+        "sections",
+        db.queryForList(
+            "select block,count(*) as capacity from seats group by block order by block"),
+        "overrides",
+        db.queryForList("select * from overrides order by venue,block,seat"),
+        "users",
+        db.queryForList(
+            "select id,name,email,role,verified,enabled from users order by created desc"),
+        "unsent",
+        db.queryForObject("select count(*) from mail where attempts>0", Integer.class));
+  }
+
+  record Access(
+      @NotNull UUID id,
+      @NotNull @Pattern(regexp = "ADMIN|SUPPORT|CUSTOMER") String role,
+      boolean enabled) {}
+
+  @PostMapping("/admin/access")
+  @Transactional
+  void access(@AuthenticationPrincipal User u, @Valid @RequestBody Access r) {
+    check(!u.id().equals(r.id), 409, "Another administrator must change your access.");
+    check(
+        db.update(
+                "update users set role=?,enabled=? where id=? and (verified or ?='CUSTOMER')",
+                r.role,
+                r.enabled,
+                r.id,
+                r.role)
+            == 1,
+        409,
+        "Staff accounts must verify their email first.");
+    db.update("delete from sessions where owner=?", r.id);
+    audit(u, "Access changed", r.id + " · " + r.role + " · enabled " + r.enabled);
+  }
+
+  record Venue(
+      Integer id,
+      @NotBlank @Size(max = 80) String name,
+      @NotBlank @Size(max = 60) String city,
+      @Min(0) @Max(4) int design) {}
+
+  @PostMapping("/admin/venues")
+  @Transactional
+  void venue(@AuthenticationPrincipal User u, @Valid @RequestBody Venue v) {
+    if (v.id == null)
+      db.update("insert into venues(name,city,design) values(?,?,?)", v.name, v.city, v.design);
+    else
+      check(
+          db.update(
+                  "update venues set name=?,city=?,design=? where id=?",
+                  v.name,
+                  v.city,
+                  v.design,
+                  v.id)
+              == 1,
+          404,
+          "Stadium missing.");
+    audit(u, "Stadium saved", v);
+  }
+
+  record Fixture(
+      Integer id,
+      @NotBlank @Size(max = 30) String home,
+      @NotBlank @Size(max = 30) String away,
+      int venue,
+      @NotNull Instant kickoff,
+      @NotNull Instant opens,
+      @NotNull Instant closes,
+      @Min(1) @Max(5000) int base,
+      boolean selling,
+      @Min(0) @Max(720) int cancelHours) {}
+
+  @PostMapping("/admin/fixtures")
+  @Transactional
+  void fixture(@AuthenticationPrincipal User u, @Valid @RequestBody Fixture f) {
+    check(
+        f.opens.isBefore(f.closes)
+            && !f.closes.isAfter(f.kickoff)
+            && !f.home.equalsIgnoreCase(f.away),
+        400,
+        "Check teams and sales dates.");
+    var params =
+        new ArrayList<Object>(
+            List.of(
+                f.home,
+                f.away,
+                f.venue,
+                java.sql.Timestamp.from(f.kickoff),
+                java.sql.Timestamp.from(f.opens),
+                java.sql.Timestamp.from(f.closes),
+                f.base,
+                f.selling,
+                f.cancelHours));
+    if (f.id == null)
+      db.update(
+          "insert into fixtures(home,away,venue,kickoff,opens,closes,base,selling,cancel_hours)"
+              + " values(?,?,?,?,?,?,?,?,?)",
+          params.toArray());
+    else {
+      var prior = db.queryForMap("select * from fixtures where id=? for update", f.id);
+      if (db.queryForObject(
+          "select exists(select from tickets where fixture=? and active)", Boolean.class, f.id)) {
+        check(
+            prior.get("venue").equals(f.venue)
+                && prior.get("home").equals(f.home)
+                && prior.get("away").equals(f.away),
+            409,
+            "Active tickets prevent team or venue reassignment.");
+      }
+      params.add(f.id);
+      db.update(
+          "update fixtures set"
+              + " home=?,away=?,venue=?,kickoff=?,opens=?,closes=?,base=?,selling=?,cancel_hours=?"
+              + " where id=?",
+          params.toArray());
+    }
+    audit(u, "Match saved", f);
+  }
+
+  record Availability(int venue, int block, @Min(0) int seat, Boolean available) {}
+
+  @PostMapping("/admin/availability")
+  @Transactional
+  void override(@AuthenticationPrincipal User u, @Valid @RequestBody Availability a) {
+    db.queryForList("select id from fixtures where venue=? order by id for update", a.venue);
+    check(
+        db.queryForObject(
+            "select exists(select from seats where block=? and (seat=? or ?=0))",
+            Boolean.class,
+            a.block,
+            a.seat,
+            a.seat),
+        400,
+        "Unknown section or seat.");
+    if (a.available == null)
+      db.update(
+          "delete from overrides where venue=? and block=? and seat=?", a.venue, a.block, a.seat);
+    else
+      db.update(
+          "insert into overrides values(?,?,?,?) on conflict(venue,block,seat) do update set"
+              + " available=excluded.available",
+          a.venue,
+          a.block,
+          a.seat,
+          a.available);
+    audit(u, "Availability changed", a);
+  }
+}

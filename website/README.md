@@ -1,5 +1,13 @@
 # Tifo
 
+## Spring Boot edition
+
+From the project root run `bash backend/start.sh` to build the 3D frontend and serve it with Spring Boot on [127.0.0.1:8080](http://127.0.0.1:8080). See [the backend guide](../backend/README.md) for PostgreSQL, account activation, staff roles and deployment. This edition loads the match catalog, stadium assignments, prices, availability and account tickets from the Java service. Times display in the visitor's time zone.
+
+The standalone Java build uses `spring/main.tsx` and the same React components as Sites. For the Sites deployment, configure the Worker binding `TIFO_API` with the HTTPS origin of the Java service when ready to switch inventory. The gateway in `app/api/tifo/[...path]/route.ts` forwards only Tifo cookies and the CSRF token. Use the frontend origin as the backend's `APP_ORIGIN` for email links and checkout returns. Without the binding, the hosted demo uses the original D1 flow below. A configured service outage does not switch users back to D1.
+
+## Original Sites demo
+
 A working reservation demo with shared inventory for five illustrative fixtures. Five original stadium designs share a 30,000-seat layout. Dates, prices and allocations are simulated. No payments or official entry credentials are issued.
 
 Use Node 22.13+ and run from this directory.

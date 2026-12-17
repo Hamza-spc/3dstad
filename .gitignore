@@ -17,3 +17,6 @@ node_modules/
 # Keep the supplied reference material local to the production workspace.
 /vd.mp4
 /renders/reference/
+/backend/target/
+/backend/.data/
+/backend/.env*

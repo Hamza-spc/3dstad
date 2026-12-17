@@ -1,0 +1,37 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+source .data/local.env
+export PGPASSWORD="$DB_PASSWORD"
+db="tifo_qa_$$"
+createdb -h 127.0.0.1 -p 55432 -U tifo "$db"
+root=$PWD
+tempdir=$(mktemp -d "$PWD/.data/qa.XXXXXXXX")
+cd "$tempdir"
+mkdir -p .data/mail
+export APP_ORIGIN=http://127.0.0.1:18080 PORT=18080 JDBC_URL="jdbc:postgresql://127.0.0.1:55432/$db"
+unset SMTP_HOST STRIPE_TEST_KEY
+java -Xmx320m -jar "$root/target/tifo-1.0.0.jar" > server.log 2>&1 &
+pid=$!
+function cleanup_tifo_qa(){
+ kill "$pid" 2>/dev/null || true
+ wait "$pid" || true
+ dropdb -h 127.0.0.1 -p 55432 -U tifo "$db"
+}
+trap cleanup_tifo_qa EXIT
+for try in {1..50}; do
+ if curl -fs "$APP_ORIGIN/api/tifo/session" >/dev/null; then break; fi
+ sleep 1
+done
+node "$root/verify.mjs"
+cat > .data/reservations.csv <<'CSV'
+fixture,block,seat,owner,booking,amount,created
+3,114,1001,example,ad23d118-7e15-472d-8ca0-24503c1f0079,210,1766016000000
+CSV
+cat > .data/owners.csv <<'CSV'
+legacy_owner,verified_email
+example,alice@example.test
+CSV
+export PGHOST=127.0.0.1 PGPORT=55432 PGUSER=tifo PGDATABASE="$db"
+psql -X -f "$root/import-legacy.sql"
+test "$(psql -XAtc "select count(*) from tickets where fixture=3 and active")" = 1

@@ -69,10 +69,10 @@ export function tier(b: number) {
     : Math.floor(((b - 800) % 30) / 10);
 }
 export const levels = ["Lower tier", "Club level", "Upper tier"];
-export function cost(m: number, b: number) {
+export function cost(m: number, b: number, base = Number(matches[m].base)) {
   const side = section(b) % 4 === 0;
   return (
-    matches[m].base +
+    base +
     [
       [55, 165, 0],
       [115, 215, 75],

@@ -17,6 +17,8 @@ function reply(data: unknown, status = 200) {
   });
 }
 export async function GET(req: Request) {
+  if (env.TIFO_API)
+    return reply({ error: "Use the account ticket office." }, 410);
   const owner = visitor(req);
   if (!owner) return reply({ error: "Reload to reconnect." }, 401);
   const match = Number(new URL(req.url).searchParams.get("fixture"));
@@ -54,6 +56,8 @@ export async function GET(req: Request) {
   });
 }
 export async function POST(req: Request) {
+  if (env.TIFO_API)
+    return reply({ error: "Use the account ticket office." }, 410);
   const owner = visitor(req);
   if (
     !owner ||

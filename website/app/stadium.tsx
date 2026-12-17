@@ -14,6 +14,7 @@ import type { Pose, Spot, Selection } from "../lib/stadium";
 
 type Props = {
   fixture: number;
+  base?: number;
   blocks: Blocks;
   sold: string[];
   view: MutableRefObject<Pose | null>;
@@ -23,6 +24,7 @@ type Props = {
 };
 export default function Stadium({
   fixture,
+  base,
   blocks,
   sold,
   view,
@@ -176,7 +178,7 @@ export default function Stadium({
             <b className={info.seat && !info.seat.open ? "occupied" : ""}>
               {info.seat && !info.seat.open
                 ? "Taken"
-                : "€" + cost(fixture, info.b)}
+                : "€" + cost(fixture, info.b, base)}
             </b>
           </>
         )}

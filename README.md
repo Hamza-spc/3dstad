@@ -1,8 +1,12 @@
 # 3DSTAD
 
+## Spring Boot and PostgreSQL
+
+Run `bash backend/start.sh` on the Mac and open [Tifo](http://127.0.0.1:8080). The [ticket office guide](backend/README.md) covers registration, local email previews, administrator credentials, the customer service inbox, seat holds, payments in test mode, reporting, deployment and importing earlier reservations. The Java build packages the 3D React app and API together.
+
 ## Interactive stadium
 
-The [website](website/README.md) opens an interactive 3D stadium. Hover over one of 88 sections to see its price and availability, select it to zoom in, then pick a seat to see its view. The demo includes 30,000 chairs, simulated fixtures and a reservation ledger. Start in `website/` for setup and tests.
+The [website](website/README.md) opens an interactive 3D stadium. Hover over one of 88 sections to see its price and availability, select it to zoom in, then pick a seat to see its view. The demo includes 30,000 chairs, simulated fixtures and a reservation ledger.
 
 Select **naviguate** beside the seat details to walk through a simulated gate to your chosen chair. [Watch an example from Section 114](renders/walkthrough/gate-to-seat.mp4). The demo uses the stadium model for its routes. Use official venue directions at real events.
 
