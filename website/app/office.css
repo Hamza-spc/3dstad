@@ -282,3 +282,34 @@ body:has(.office[open]) {
   background: var(--line);
   flex: 1;
 }
+
+.verifyCodeDialog .officeHead > div { flex: 1; }
+.codeDestination {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+.codeDestination svg {
+  flex: none;
+  color: #8ec7ff;
+}
+.codeDestination strong {
+  display: inline-block;
+  margin-top: 3px;
+}
+.office input.emailCode[type="text"] {
+  font-size: clamp(1.4rem, 7vw, 1.85rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  letter-spacing: .42em;
+  padding: 14px 0 14px .42em;
+  text-align: center;
+}
+.office .emailCode::placeholder { color: #55657b; }
+.office input.emailCode[aria-invalid="true"] { border-color: #ffaba7; }
+.verifyCodeDialog #code-help {
+  color: #afc0da;
+  font-size: .84rem;
+  margin-top: -5px;
+}

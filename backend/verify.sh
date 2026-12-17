@@ -10,7 +10,7 @@ tempdir=$(mktemp -d "$PWD/.data/qa.XXXXXXXX")
 cd "$tempdir"
 mkdir -p .data/mail
 export APP_ORIGIN=http://127.0.0.1:18080 PORT=18080 JDBC_URL="jdbc:postgresql://127.0.0.1:55432/$db"
-unset SMTP_HOST STRIPE_TEST_KEY GOOGLE_CLIENT_ID
+unset SMTP_HOST GOOGLE_CLIENT_ID
 function cleanup_tifo_qa(){
  if [[ -n "${pid:-}" ]]; then
   kill "$pid" 2>/dev/null || true
@@ -30,6 +30,7 @@ for try in {1..50}; do
  if curl -fs "$APP_ORIGIN/api/tifo/session" >/dev/null; then break; fi
  sleep 1
 done
+export PGHOST=127.0.0.1 PGPORT=55432 PGUSER=tifo PGDATABASE="$db"
 node "$root/verify.mjs"
 cat > .data/reservations.csv <<'CSV'
 fixture,block,seat,owner,booking,amount,created
@@ -39,6 +40,5 @@ cat > .data/owners.csv <<'CSV'
 legacy_owner,verified_email
 example,alice@example.test
 CSV
-export PGHOST=127.0.0.1 PGPORT=55432 PGUSER=tifo PGDATABASE="$db"
 psql -X -f "$root/import-legacy.sql"
 test "$(psql -XAtc "select count(*) from tickets where fixture=3 and active")" = 1

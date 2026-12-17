@@ -12,12 +12,13 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.scheduling.annotation.*;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Controller;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.GetMapping;
 
 @SpringBootApplication(exclude = UserDetailsServiceAutoConfiguration.class)
 @EnableScheduling
@@ -30,7 +31,7 @@ public class Tifo {
 @Controller
 class Pages {
   private static final String ADMIN_PAGE =
-      "/admin/{section:overview|matches|stadiums|seats|users|audit|bookings|support|scanner}";
+      "/admin/{section:overview|matches|stadiums|seats|users|audit|bookings|payments|support|scanner}";
 
   @GetMapping({"/groups", "/groups/", "/admin", "/admin/", ADMIN_PAGE, ADMIN_PAGE + "/"})
   String frontend() {
@@ -137,6 +138,25 @@ class Outbox {
     db.update("insert into mail(recipient,subject,body) values(?,?,?)", to, subject, body);
   }
 
+  void verification(String email, String code, String digest) {
+    db.update(
+        "insert into mail(recipient,subject,body,verification_digest) values(?,?,?,?)",
+        email,
+        "Your WC 2030 MOROCCO verification code",
+        """
+        Your verification code is
+
+        %s
+
+        Enter this code in WC 2030 MOROCCO to verify your email address.
+        It expires in 10 minutes. Only the newest code works.
+
+        Never share this code. If you did not create an account, ignore this email.
+        """
+            .formatted(code),
+        digest);
+  }
+
   void notifyUser(UUID user, String subject, String body) {
     send(
         db.queryForObject("select email from users where id=?", String.class, user),
@@ -144,9 +164,22 @@ class Outbox {
         body + "\n" + origin);
   }
 
+  // Keep simulated receipts on the local machine even when account mail uses SMTP.
+  void demoReceipt(UUID user, String subject, String body) {
+    db.update(
+        "insert into mail(recipient,subject,body,local_only) select email,?,?,true from users where"
+            + " id=?",
+        subject,
+        body + "\n" + origin,
+        user);
+  }
+
   @Scheduled(fixedDelay = 2000)
   @Transactional
   public void deliver() {
+    db.update(
+        "delete from mail m using tokens t where m.verification_digest=t.digest and"
+            + " t.expires<=now()");
     var batch =
         db.queryForList(
             "select * from mail where due<=now() and attempts<8 order by id limit 5 for update skip"
@@ -157,9 +190,22 @@ class Outbox {
         message.setTo((String) item.get("recipient"));
         message.setSubject((String) item.get("subject"));
         message.setText((String) item.get("body"));
-        if (host.isBlank() && origin.startsWith("http://127.0.0.1:")) {
+        if ((boolean) item.get("local_only")
+            || (host.isBlank() && origin.startsWith("http://127.0.0.1:"))) {
           Path path =
               Files.createDirectories(Path.of(".data/mail")).resolve(item.get("id") + ".txt");
+          if ((boolean) item.get("local_only")) {
+            var mime = sender.createMimeMessage();
+            var receipt = new MimeMessageHelper(mime, "UTF-8");
+            receipt.setFrom("receipts@wc2030.example");
+            receipt.setTo((String) item.get("recipient"));
+            receipt.setSubject(message.getSubject());
+            receipt.setText(message.getText());
+            mime.saveChanges();
+            try (var out = Files.newOutputStream(path.resolveSibling(item.get("id") + ".eml"))) {
+              mime.writeTo(out);
+            }
+          }
           Files.writeString(
               path,
               "To: "

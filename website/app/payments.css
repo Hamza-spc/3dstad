@@ -1,0 +1,191 @@
+.office.checkoutDialog { width: min(94vw, 510px); }
+.office.paymentsDialog { width: min(94vw, 620px); }
+.checkoutDialog .officeInner { padding: clamp(17px, 3vw, 26px); }
+.checkoutDialog .officeHead { margin-bottom: 16px; }
+.payFlow, .payHistory, .payDetails, .payRefundLine {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 14px;
+}
+.payLine, .office label.payLine, .payTimer, .payTag, .paySeats, .payNote, .paySubmit span {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 7px;
+}
+.payLine { justify-content: space-between; }
+.payStub {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  padding: 17px 19px 12px;
+  border-radius: 17px;
+  border: 1px solid #c9e0ff35;
+  background: #142947;
+}
+.payStub img, .payStub::before {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -2;
+}
+.payStub::before {
+  content: "";
+  z-index: -1;
+  background: linear-gradient(95deg, #08162eef, #0c203dbd 45%, #0a18362e),
+              linear-gradient(0deg, #081529 3%, #081529c7 33%, transparent 90%);
+}
+[dir="rtl"] .payStub::before { transform: scaleX(-1); }
+.payTag, .payTimer {
+  white-space: nowrap;
+  border-radius: 6px;
+  font-weight: 650;
+  background: #051125cf;
+  color: #96f7d3;
+  padding: 5px 8px;
+  font-variant-numeric: tabular-nums;
+  font-size: .8rem;
+}
+.payTag {
+  font-size: .69rem;
+  color: #c5e5ff;
+  letter-spacing: .095em;
+  text-transform: uppercase;
+  background: #2b578bc2;
+  border: 1px solid #99c4ff3a;
+}
+.payTimer[data-urgent="true"] { color: #ffcc9e; }
+.office .payStub h3 { font-size: clamp(1.18rem, 4.8vw, 1.48rem); margin: 14px 0 3px; }
+.office .payStub p { font-size: .86rem; color: #e0ebff; }
+.office .payStub .paySeats { margin-top: 9px; color: white; }
+.paySeats svg, .payNote svg { flex: none; }
+.payTotal {
+  border-top: 1px dashed #ffffff5c;
+  margin-top: 13px;
+  padding-top: 10px;
+}
+.payTotal strong { font-size: 1.45rem; letter-spacing: -.03em; }
+.office .payTotal small { font-size: .83rem; margin-inline-start: 4px; }
+.payFlow > div > strong { display: block; font-size: .92rem; margin: 3px 0 9px; }
+.payMethods {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0,1fr));
+  gap: 8px;
+}
+.office .payMethods button:not(.round) {
+  position: relative;
+  flex-direction: column;
+  padding: 13px 0 9px;
+  gap: 6px;
+  font-size: .79rem;
+  color: #d2dff1;
+}
+.office .payMethods button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px #72baff;
+  color: white;
+}
+.payCheck {
+  position: absolute;
+  top: 6px;
+  inset-inline-end: 6px;
+  display: grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #6db9ff;
+  color: #071830;
+}
+.payMethods i {
+  font: italic 900 21px/24px Arial,sans-serif;
+  color: white;
+  letter-spacing: -.05em;
+}
+.payMethods button:last-child i { font-size: 18px; color: #a1c8ff; }
+.payMethods i span { color: #51ceff; }
+.payMC { display: flex; direction: ltr; }
+.payMC::before, .payMC::after {
+  content: "";
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #ff3542;
+}
+.payMC::after { background: #ffb200e8; margin-left: -10px; }
+.office .payScenario select {
+  width: auto;
+  font-size: .88rem;
+  padding: 7px 12px;
+}
+.office .paySubmit.primary { min-height: 50px; font-weight: 650; font-size: 1rem; }
+.office .paySubmit:disabled { opacity: 1; }
+.office .paySubmit[data-approved="true"] { background: #15755d; }
+.paySpin { animation: payTurn .95s linear infinite; }
+@keyframes payTurn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .paySpin { animation: none; } }
+.office .payNote { justify-content: center; color: #b7c8e1; font-size: .83rem; }
+.office p.payDeclined { position: static; padding: 0; background: none; font-size: .88rem; }
+.office .payFlow button.payRelease:not(.round) {
+  border: none;
+  font-size: .87rem;
+  background: none;
+  color: #c8d6eb;
+  margin: -7px 0 -9px;
+}
+.office form.paySearch button { flex-shrink: 0; white-space: nowrap; }
+.office form.paySearch { display: flex; flex-direction: row; gap: 9px; }
+.payEntry {
+  background: #08122285;
+  border-radius: 15px;
+  border: 1px solid #ffffff24;
+  overflow: hidden;
+}
+.payEntry summary {
+  padding: 16px;
+  display: grid;
+  grid-template-columns: 1fr auto 16px;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  outline-offset: -4px;
+}
+.payEntry summary::-webkit-details-marker { display: none; }
+.payEntry summary:hover { background: #ffffff08; }
+.payEntry[open] summary svg { transform: rotate(180deg); }
+.payEntry summary > span { display: grid; gap: 5px; min-width: 0; }
+.payEntry summary > span + span { text-align: end; }
+.office .payEntry small { font-size: .83rem; }
+.office .payEntry [data-state="paid"] { color: #80e6c1; }
+.office .payEntry [data-state="declined"] { color: #ffaba7; }
+.office .payEntry [data-state="refunded"] { color: #ffd191; }
+.payDetails, .office form.payRefund {
+  border-top: 1px dashed #ffffff33;
+  gap: 10px;
+}
+.payDetails { padding: 17px; }
+.office form.payRefund { padding-top: 15px; }
+.payRefundLine { gap: 3px; color: #ffd191; }
+@media (max-width: 520px) {
+  .payEntry summary { padding: 13px; gap: 7px; font-size: .9rem; }
+  .payEntry summary > span + span { max-width: 98px; }
+  .office .payEntry small { font-size: .76rem; }
+  .payStub { padding: 12px; }
+  .payFlow { gap: 11px; }
+  .payMethods button:last-child i { font-size: 16px; }
+  .payCheck { top: 3px; inset-inline-end: 3px; width: 13px; height: 13px; }
+  .office form.paySearch { flex-wrap: wrap; }
+  .office form.paySearch button { flex: 1; }
+}
+@media (max-width: 365px) {
+  .payTimer > span { display: none; }
+  .office .payMethods button:not(.round) { font-size: .72rem; padding-top: 16px; }
+  .office .payTag { font-size: .6rem; }
+  .checkoutDialog .officeHead small, .paymentsDialog .officeHead small {
+    font-size: .67rem;
+    letter-spacing: .04em;
+  }
+  .checkoutDialog .officeHead > div, .paymentsDialog .officeHead > div { flex: 1; }
+}

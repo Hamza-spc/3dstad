@@ -9,6 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.*;
 import org.springframework.http.ResponseCookie;
+import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -50,6 +51,8 @@ class Accounts {
   }
 
   record Challenge(@NotBlank @Size(max = 100) String token, String password) {}
+
+  record EmailCode(@NotNull @Pattern(regexp = "[0-9]{6}") String code) {}
 
   record Profile(@NotBlank @Size(max = 64) String name) {}
 
@@ -105,28 +108,88 @@ insert into attempts(bucket,n) values(?,1) on conflict(bucket) do update set n=a
     check(n <= max, 429, "Please wait a few minutes and try again.");
   }
 
-  private void link(UUID id, String email, String action) {
+  private void resetLink(UUID id, String email) {
     String token = secret();
     db.update(
         """
-        insert into tokens values(?,?,?,now()+interval '30 minutes')
-        on conflict(owner,purpose) do update set digest=excluded.digest,expires=excluded.expires
-        """,
+insert into tokens(digest,owner,purpose,expires) values(?,?,'reset',now()+interval '30 minutes')
+on conflict(owner,purpose) do update set digest=excluded.digest,expires=excluded.expires
+""",
         digest(token),
-        id,
-        action);
+        id);
     mail.send(
         email,
-        action.equals("verify")
-            ? "Verify your WC 2030 MOROCCO account"
-            : "Reset your WC 2030 MOROCCO password",
+        "Reset your WC 2030 MOROCCO password",
         "Open this link within 30 minutes.\n"
             + mail.origin()
-            + "/#"
-            + action
-            + "="
+            + "/#reset="
             + token
             + "\nIf you did not request this, ignore this email.");
+  }
+
+  private String newCode() {
+    return String.format(Locale.ROOT, "%06d", random.nextInt(1_000_000));
+  }
+
+  // The caller holds the account row until both the code and its email have been queued.
+  private void sendCode(UUID owner, String email) {
+    var previous =
+        db.queryForList(
+            "delete from tokens where owner=? and purpose in ('verify','email_code') returning"
+                + " digest",
+            String.class,
+            owner);
+    String code = newCode();
+    for (String old : previous)
+      if (old.startsWith("$")) while (encoder.matches(owner + ":" + code, old)) code = newCode();
+    String hash = encoder.encode(owner + ":" + code);
+    db.update(
+        "insert into tokens(digest,owner,purpose,expires)"
+            + " values(?,?,'email_code',clock_timestamp()+interval '10 minutes')",
+        hash,
+        owner);
+    mail.verification(email, code, hash);
+  }
+
+  private void lockUnverified(UUID owner) {
+    check(
+        !db.queryForObject(
+            "select verified from users where id=? and enabled for update", Boolean.class, owner),
+        409,
+        "Already verified.");
+  }
+
+  @PostMapping("/profile/verify")
+  @Transactional
+  ResponseEntity<?> verify(
+      @AuthenticationPrincipal User user, @Valid @RequestBody EmailCode input) {
+    UUID owner = user.id();
+    lockUnverified(owner);
+    var active =
+        db.queryForList(
+            "select digest,failures from tokens where owner=? and purpose='email_code' and"
+                + " expires>clock_timestamp() for update",
+            owner);
+    String expired = "Code expired or missing. Request a new code.";
+    check(!active.isEmpty(), 400, expired);
+    var challenge = active.getFirst();
+    int failures = (int) challenge.get("failures");
+    String limit = "Too many incorrect attempts. Request a new code.";
+    check(failures < 5, 429, limit);
+    String hash = (String) challenge.get("digest");
+    if (!encoder.matches(owner + ":" + input.code, hash)) {
+      db.update("update tokens set failures=failures+1 where digest=?", hash);
+      // Return the error normally so the failed attempt commits.
+      return ResponseEntity.status(failures == 4 ? 429 : 400)
+          .body(
+              Map.of("error", failures == 4 ? limit : "Incorrect code. Check your latest email."));
+    }
+    check(
+        db.update("delete from tokens where digest=? and expires>clock_timestamp()", hash) == 1,
+        400,
+        expired);
+    db.update("update users set verified=true where id=?", owner);
+    return ResponseEntity.ok().build();
   }
 
   @PostMapping("/auth/signup")
@@ -144,15 +207,16 @@ insert into attempts(bucket,n) values(?,1) on conflict(bucket) do update set n=a
             c.name.strip(),
             encoder.encode(c.password));
     check(!ids.isEmpty(), 409, "Try signing in or resetting your password.");
-    link(ids.getFirst(), c.email, "verify");
+    sendCode(ids.getFirst(), c.email);
   }
 
   @PostMapping("/auth/login")
-  void login(
+  Map<String, Boolean> login(
       @Valid @RequestBody Credentials c, HttpServletRequest req, HttpServletResponse response) {
     check(c.password.getBytes(StandardCharsets.UTF_8).length <= 72, 400, "Password is too long.");
     throttle("login" + c.email, 12);
-    var rows = db.queryForList("select id,password,enabled from users where email=?", c.email);
+    var rows =
+        db.queryForList("select id,password,enabled,verified from users where email=?", c.email);
     var row = rows.isEmpty() ? Map.of() : rows.getFirst();
     String password = (String) row.get("password");
     boolean ok = encoder.matches(c.password, password == null ? dummy : password);
@@ -161,6 +225,7 @@ insert into attempts(bucket,n) values(?,1) on conflict(bucket) do update set n=a
         401,
         "Email or password is incorrect, or this account is disabled.");
     startSession((UUID) row.get("id"), password, null, req, response);
+    return Map.of("verified", (boolean) row.get("verified"));
   }
 
   private void startSession(
@@ -281,17 +346,18 @@ insert into attempts(bucket,n) values(?,1) on conflict(bucket) do update set n=a
   void forgot(@Valid @RequestBody Email e) {
     throttle("reset" + e.email, 4);
     db.queryForList("select id from users where email=? and enabled", UUID.class, e.email)
-        .forEach(id -> link(id, e.email, "reset"));
+        .forEach(id -> resetLink(id, e.email));
   }
 
   @PostMapping("/profile/resend")
   @Transactional
   void resend(@AuthenticationPrincipal User user) {
-    check(!user.verified(), 409, "Already verified.");
+    lockUnverified(user.id());
     throttle("verify" + user.email(), 4);
-    link(user.id(), user.email(), "verify");
+    sendCode(user.id(), user.email());
   }
 
+  // Previously mailed verification links are usable until their original expiry or a resend.
   @PostMapping("/auth/{action:verify|reset}")
   @Transactional
   void confirm(@PathVariable String action, @Valid @RequestBody Challenge c) {

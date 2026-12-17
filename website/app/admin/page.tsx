@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowLeft, CalendarDays, Headphones, History, Landmark, LayoutDashboard,
-  LogOut, ScanLine, Armchair, Ticket, Users, ChevronDown,
+  LogOut, ReceiptText, ScanLine, Armchair, Ticket, Users, ChevronDown,
 } from "lucide-react";
 import { api, formatFixture, type Fixture, type Session, type Stock } from "../../lib/office";
 import type { Order } from "../../lib/model";
@@ -12,6 +12,7 @@ import GoogleButton from "../google";
 import { LanguagePicker, LanguageProvider, useLanguage } from "../language";
 import { Scanner } from "../matchday";
 import { Desk, Field, Inbox, submit, type Run } from "../office";
+import { PaymentHistory } from "../payments";
 import Management from "./management";
 import "./admin.css";
 
@@ -23,6 +24,7 @@ const pages = {
   users: { label: "Users", icon: Users },
   audit: { label: "Audit", icon: History },
   bookings: { label: "Bookings", icon: Ticket },
+  payments: { label: "Payments", icon: ReceiptText },
   support: { label: "Support inbox", icon: Headphones },
   scanner: { label: "Gate scanner", icon: ScanLine },
 };
@@ -216,6 +218,8 @@ function Workspace({ section }: { section: Section }) {
               <Inbox {...{ orders, matches, user, run }} />
             ) : section === "bookings" ? (
               <Desk {...{ matches, run, sync }} />
+            ) : section === "payments" ? (
+              <PaymentHistory admin run={run} />
             ) : section === "scanner" ? (
               <Scanner {...{ matches, run }} />
             ) : (

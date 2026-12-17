@@ -12,6 +12,7 @@ import {
 import {
   Bell,
   ArrowLeftRight,
+  ReceiptText,
   UserCircle,
   Ticket,
   Trophy,
@@ -556,18 +557,12 @@ function Home() {
     sync()
       .then(() => {
         const found = window.location.hash.match(
-          /^#(verify|reset|paid|return)=([a-f0-9-]+)$/,
+          /^#(verify|reset)=([a-f0-9-]+)$/,
         );
         if (!found) return;
         history.replaceState(null, "", window.location.pathname);
         setToken(found[2]);
-        if (found[1] === "verify" || found[1] === "reset") open(found[1]);
-        else if (found[1] === "paid")
-          api("confirm", { booking: found[2] })
-            .then(sync)
-            .then(() => showWallet(true))
-            .catch((e) => fail(e.message));
-        else showWallet(true);
+        open(found[1] === "verify" ? "verify" : "reset");
       })
       .catch(() =>
         fail("Could not connect to the ticket office. Reload to retry."),
@@ -583,9 +578,9 @@ function Home() {
   }, [refresh, live.online, spring]);
   async function finish(booking: string, release: boolean) {
     try {
-      await api(release ? "release" : "confirm", { booking });
+      if (release) await api("release", { booking });
       if (!release) {
-        const result = await api<Stock>("stock?fixture=" + active.id);
+        const result = await api<Stock>("stock?fixture=" + (hold?.fixture ?? active.id));
         const t = result.tickets.find((t) => t.booking === booking);
         if (t) {
           ++latest.current;
@@ -646,6 +641,10 @@ function Home() {
       sold.includes(block + "-" + id),
   );
   async function reserve() {
+    if (spring && user && hold) {
+      open("checkout");
+      return;
+    }
     if (unavailable || !selected.length || !session) return;
     if (spring) {
       if (!user) {
@@ -653,11 +652,7 @@ function Home() {
         return;
       }
       if (!user.verified) {
-        open("profile");
-        return;
-      }
-      if (hold) {
-        open("checkout");
+        open("verifyCode");
         return;
       }
       setBusy(true);
@@ -1121,13 +1116,15 @@ function Home() {
                       </button>
                     )}
                     <button
-                      disabled={busy || unavailable || !active.open || !session}
+                      disabled={busy || !session || (!hold && (unavailable || !active.open))}
                       className="primary"
                       onClick={reserve}
                     >
                       {busy
                         ? tr("Booking…")
-                        : !active.open
+                        : hold
+                          ? tr("Resume checkout")
+                          : !active.open
                           ? tr("Sales closed")
                           : unavailable
                             ? tr("Seat taken")
@@ -1198,6 +1195,14 @@ function Home() {
                 >
                   {tr("Review held seats · €")}
                   {hold.amount}
+                </button>
+              )}
+              {spring && user && (
+                <button className="glass walletAction" onClick={() => {
+                  showWallet(false);
+                  open("payments");
+                }}>
+                  <ReceiptText size={16} /> {tr("Payment history")}
                 </button>
               )}
               {spring && user?.verified && (

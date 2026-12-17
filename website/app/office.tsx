@@ -3,7 +3,8 @@ import { useLanguage } from "./language";
 import { useState, useEffect, useRef, type FormEvent } from "react";
 import {
   X,
-  Clock3,
+  ReceiptText,
+  MailCheck,
   ShieldCheck,
   ScanLine,
   UserCircle,
@@ -28,6 +29,7 @@ import {
 } from "./matchday";
 import GoogleButton from "./google";
 import "./office.css";
+import { Checkout, PaymentHistory } from "./payments";
 import "./matchday.css";
 
 export type Panel =
@@ -37,11 +39,13 @@ export type Panel =
   | "login"
   | "signup"
   | "forgot"
+  | "verifyCode"
   | "verify"
   | "reset"
   | "profile"
   | "support"
   | "staff"
+  | "payments"
   | "checkout";
 type Props = {
   user?: User;
@@ -113,10 +117,12 @@ const titles = {
   forgot: "Reset your password",
   reset: "Choose a new password",
   verify: "Verify your email",
+  verifyCode: "Verify your email",
   profile: "Your account",
   support: "Support",
   staff: "Ticket desk",
-  checkout: "Review your seats",
+  checkout: "Checkout",
+  payments: "Payment history",
 };
 export const date = (locale: string, v: string) =>
   new Date(v).toLocaleString(locale, {
@@ -124,69 +130,6 @@ export const date = (locale: string, v: string) =>
     timeStyle: "short",
   });
 
-function Checkout({
-  hold,
-  matches,
-  finish,
-  run,
-}: {
-  hold: Hold;
-  matches: Fixture[];
-  finish: Props["finish"];
-  run: Run;
-}) {
-  const { tr, teams } = useLanguage();
-
-  const [now, tick] = useState(Date.now());
-  useEffect(() => {
-    const id = setInterval(() => tick(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, []);
-  const left = Math.max(0, Math.ceil((Date.parse(hold.expires) - now) / 1000));
-  return (
-    <>
-      <div className="officeBox">
-        <span className="timer">
-          <Clock3 size={17} />
-          {left
-            ? tr("Held for ") +
-              Math.floor(left / 60) +
-              ":" +
-              String(left % 60).padStart(2, "0")
-            : tr("Hold ended")}
-        </span>
-        <h3>{teams(matches.find((f) => f.id === hold.fixture))}</h3>
-        <p>
-          {tr("Section")} {hold.block} · {tr(rows(JSON.parse(hold.codes)))}
-        </p>
-        <strong>
-          {tr("Total €")}
-          {hold.amount}
-        </strong>
-      </div>
-      <p>
-        {hold.url
-          ? tr("Stripe test mode. Use a test card only.")
-          : tr("Demo booking. No payment will be taken.")}
-      </p>
-      {!!left && (
-        <button
-          className="primary"
-          onClick={() =>
-            hold.url
-              ? window.location.assign(hold.url)
-              : run(() => finish(hold.booking, false))
-          }
-        >
-          {hold.url ? tr("Continue to Stripe") : tr("Confirm booking")}
-        </button>
-      )}
-      <button onClick={() => run(() => finish(hold.booking, true))}>
-        {left ? tr("Release seats") : tr("Return to seats")}
-      </button>
-    </>
-  );
-}
 export default function Office(props: Props) {
   const { tr } = useLanguage();
 
@@ -206,6 +149,8 @@ export default function Office(props: Props) {
     [notice, tell] = useState(""),
     [busy, setBusy] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
+  const codeField = useRef<HTMLInputElement>(null);
+  const [code, setCode] = useState("");
   const run: Run = async (fn) => {
     if (busy) return;
     setBusy(true);
@@ -224,6 +169,9 @@ export default function Office(props: Props) {
     d.showModal();
     return () => d.close();
   }, []);
+  useEffect(() => {
+    if (p === "verifyCode" && !busy) codeField.current?.focus();
+  }, [p, busy, u?.id]);
   function auth(v: Data) {
     run(async () => {
       if (p === "profile") {
@@ -236,13 +184,20 @@ export default function Office(props: Props) {
         await api("auth/signup", v);
         await api("auth/login", { email: v.email, password: v.password });
         await sync();
-        open("profile");
+        open("verifyCode");
         return;
       }
       if (p === "login") {
-        await api("auth/login", v);
+        const login = await api<{ verified: boolean }>("auth/login", v);
         await sync();
-        close();
+        if (login.verified) close();
+        else open("verifyCode");
+        return;
+      }
+      if (p === "verifyCode") {
+        setCode("");
+        await api("profile/verify", { code });
+        await sync();
         return;
       }
       if (p === "forgot") {
@@ -278,7 +233,7 @@ export default function Office(props: Props) {
   return (
     <dialog
       ref={dialog}
-      className={wide ? "office wide" : "office"}
+      className={wide ? "office wide" : "office " + p + "Dialog"}
       onCancel={(e) => {
         e.preventDefault();
         if (!busy) close();
@@ -365,7 +320,69 @@ export default function Office(props: Props) {
               )}
             </p>
           ) : p === "checkout" && hold ? (
-            <Checkout hold={hold} matches={matches} finish={finish} run={run} />
+            <Checkout key={hold.booking} hold={hold} matches={matches} finish={finish} run={run} />
+          ) : p === "payments" && u ? (
+            <PaymentHistory run={run} />
+          ) : p === "verifyCode" ? (
+            !u ? (
+              <button className="primary" onClick={() => open("login")}>{tr("Sign in")}</button>
+            ) : u.verified ? (
+              <>
+                <p role="status">
+                  <CheckCircle2 size={20} />{tr("Email verified. You can book your seat.")}
+                </p>
+                <button className="primary" onClick={close}>{tr("Continue")}</button>
+              </>
+            ) : (
+              <>
+                <div className="codeDestination">
+                  <MailCheck size={22} aria-hidden="true" />
+                  <div>
+                    <p>{tr("Enter the six-digit code sent to")}</p>
+                    <strong dir="ltr">{u.email}</strong>
+                  </div>
+                </div>
+                <form onSubmit={submit(auth)}>
+                  <label>
+                    {tr("Verification code")}
+                    <input
+                      ref={codeField}
+                      className="emailCode"
+                      type="text"
+                      name="code"
+                      dir="ltr"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      required
+                      pattern="[0-9]{6}"
+                      placeholder="000000"
+                      aria-describedby="code-help"
+                      aria-invalid={!!error}
+                      value={code}
+                      onChange={(e) => {
+                        // Support both Arabic-Indic and Latin digits, including pasted codes.
+                        setCode(e.target.value
+                          .replace(/[٠-٩۰-۹]/g, digit => String(digit.charCodeAt(0) & 15))
+                          .replace(/[^0-9]/g, "").slice(0, 6));
+                        fail("");
+                        tell("");
+                      }}
+                    />
+                  </label>
+                  <small id="code-help">{tr("Codes expire after 10 minutes. Use the most recent email.")}</small>
+                  <button className="primary" disabled={code.length !== 6}>
+                    {tr(busy ? "Please wait…" : "Verify email")}
+                  </button>
+                </form>
+                <button onClick={() => run(async () => {
+                  await api("profile/resend", {});
+                  setCode("");
+                  tell("A new code is on its way. Check your inbox or spam folder.");
+                })}>
+                  {tr("Resend code")}
+                </button>
+              </>
+            )
           ) : p === "profile" && u ? (
             <>
               <div className="officeBox">
@@ -381,20 +398,9 @@ export default function Office(props: Props) {
                   </span>
                 ) : (
                   <>
-                    <p>
-                      {tr(
-                        "Check your email to verify your account before booking. Open the link, then return here and refresh.",
-                      )}
-                    </p>
-                    <button
-                      onClick={() =>
-                        run(async () => {
-                          await api("profile/resend", {});
-                          tell("Verification email queued.");
-                        })
-                      }
-                    >
-                      {tr("Resend verification")}
+                    <p>{tr("Verify your email before booking.")}</p>
+                    <button className="primary" onClick={() => open("verifyCode")}>
+                      {tr("Enter verification code")}
                     </button>
                   </>
                 )}
@@ -404,6 +410,9 @@ export default function Office(props: Props) {
                 <Field label={tr("Display name")} name="name" value={u.name} />
                 <button>{tr("Save profile")}</button>
               </form>
+              <button onClick={() => open("payments")}>
+                <ReceiptText size={17} /> {tr("Payment history")}
+              </button>
               {u.role === "ADMIN" ? (
                 <>
                   <a className="officeLink primary" href="/admin">

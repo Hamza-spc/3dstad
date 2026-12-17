@@ -16,15 +16,13 @@ import org.springframework.web.bind.annotation.*;
 class Operations {
   final JdbcTemplate db;
   final Outbox mail;
-  final Payments payments;
 
   final Live live;
 
-  Operations(JdbcTemplate db, Outbox mail, Payments payments, Live live) {
+  Operations(JdbcTemplate db, Outbox mail, Live live) {
     this.live = live;
     this.db = db;
     this.mail = mail;
-    this.payments = payments;
   }
 
   void audit(User u, String action, Object detail) {
@@ -152,6 +150,90 @@ order by b.created desc,t.seat limit 150
   @PostMapping("/staff/cancel")
   @Transactional
   void cancel(@AuthenticationPrincipal User u, @Valid @RequestBody Cancellation req) {
+    refund(u, new Refund(req.booking, UUID.randomUUID(), List.of(req.seat), req.reason), true);
+  }
+
+  record Refund(
+      @NotNull UUID booking,
+      @NotNull UUID requestId,
+      @NotNull @Size(min = 1, max = 6) List<@NotNull Integer> seats,
+      @NotBlank @Size(max = 240) String reason) {}
+
+  @PostMapping("/admin/refunds")
+  @Transactional
+  Object refund(@AuthenticationPrincipal User u, @Valid @RequestBody Refund req) {
+    return refund(u, req, false);
+  }
+
+  private Object refund(User u, Refund req, boolean allowLegacy) {
+    var seats = req.seats.stream().distinct().sorted().toList();
+    check(seats.size() == req.seats.size(), 400, "Choose distinct seats.");
+    var order = db.queryForMap("select * from bookings where id=? for update", req.booking);
+    var prior = db.queryForList("select * from demo_refunds where request_id=?", req.requestId);
+    if (!prior.isEmpty()) {
+      var r = prior.getFirst();
+      check(
+          req.booking.equals(r.get("booking"))
+              && u.id().equals(r.get("actor"))
+              && req.reason.strip().equals(r.get("reason"))
+              && seats.equals(
+                  db.queryForList(
+                      "select seat from demo_refund_items where refund=? order by seat",
+                      Integer.class,
+                      r.get("id"))),
+          409,
+          "Refund request already used.");
+      return Map.of("id", r.get("id"), "amount", r.get("amount"));
+    }
+    check("CONFIRMED".equals(order.get("status")), 409, "Ticket is not active.");
+    check(order.get("intent") == null, 409, "This payment needs manual review.");
+    boolean simulated =
+        db.queryForObject(
+            "select exists(select from demo_payments where booking=? and status='SUCCEEDED')",
+            Boolean.class,
+            req.booking);
+    check(simulated || allowLegacy, 409, "No completed simulated payment.");
+    int amount = seats.size() * (int) order.get("price");
+    UUID id = null;
+    if (simulated) {
+      id =
+          db.queryForObject(
+              "insert into demo_refunds(request_id,booking,actor,reason,amount) values(?,?,?,?,?)"
+                  + " returning id",
+              UUID.class,
+              req.requestId,
+              req.booking,
+              u.id(),
+              req.reason.strip(),
+              amount);
+    }
+    for (int seat : seats) {
+      cancelSeat(u, new Cancellation(req.booking, seat, req.reason), id);
+      if (simulated)
+        db.update(
+            "insert into demo_refund_items(booking,seat,refund) values(?,?,?)",
+            req.booking,
+            seat,
+            id);
+    }
+    if (!simulated) return Map.of();
+    audit(u, "Simulated refund", id + " · " + req.booking + " · EUR " + amount);
+    mail.demoReceipt(
+        (UUID) order.get("owner"),
+        "WC 2030 MOROCCO · Simulated refund",
+        "Refund "
+            + id
+            + "\nBooking "
+            + req.booking
+            + "\nEUR "
+            + amount
+            + " · "
+            + seats.size()
+            + " ticket(s) cancelled. No money moved. Open Payment history for details.");
+    return Map.of("id", id, "amount", amount);
+  }
+
+  private void cancelSeat(User u, Cancellation req, UUID refundId) {
     var b =
         db.queryForMap(
             """
@@ -167,14 +249,8 @@ where b.id=? and t.seat=? for update of b,t
         "Ticket is not active.");
     check(b.get("admitted") == null, 409, "This ticket has already been used.");
     check((boolean) b.get("allowed"), 409, "The cancellation deadline has passed.");
-    String refund = null, state = "demo";
-    if (b.get("intent") != null) {
-      var result =
-          payments.refund(req.booking, req.seat, (String) b.get("intent"), (int) b.get("price"));
-      refund = result.required("id").asText();
-      state = result.required("status").asText();
-      check(Set.of("pending", "succeeded").contains(state), 409, "Refund needs manual review.");
-    }
+    String refund = refundId == null ? null : refundId.toString();
+    String state = refundId == null ? "demo" : "succeeded";
     db.update(
         "update tickets set active=false,refund=?,refund_state=? where booking=? and seat=?",
         refund,
@@ -199,18 +275,19 @@ where b.id=? and t.seat=? for update of b,t
             req.seat))
       live.notice(recipient, "revoked", b.get("fixture"), b.get("block"), req.seat);
     audit(u, "Ticket cancelled", req.booking + " · " + req.seat + " · " + req.reason);
-    mail.notifyUser(
-        (UUID) b.get("owner"),
-        "WC 2030 MOROCCO ticket cancelled",
-        "Booking "
-            + req.booking
-            + ", row "
-            + (req.seat / 1000)
-            + ", seat "
-            + (req.seat % 1000)
-            + " was cancelled. Refund status: "
-            + state
-            + ".");
+    if (refundId == null)
+      mail.notifyUser(
+          (UUID) b.get("owner"),
+          "WC 2030 MOROCCO ticket cancelled",
+          "Booking "
+              + req.booking
+              + ", row "
+              + (req.seat / 1000)
+              + ", seat "
+              + (req.seat % 1000)
+              + " was cancelled. Refund status: "
+              + state
+              + ".");
   }
 
   @GetMapping("/admin/dashboard")

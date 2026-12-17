@@ -35,14 +35,37 @@ Restart with `bash backend/start.sh`. The local launcher enables SMTP connection
 
 The server [verifies the Google ID token](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token) against Google's signing keys, the configured client ID, issuer, time bounds and a one-use browser challenge. The database links the stable Google subject to the existing user ID. WC 2030 MOROCCO never saves Google tokens or requests Gmail or Drive permissions. Staff roles stay in the WC 2030 MOROCCO database.
 
+### Email verification
+
+The signed-in user enters a six-digit code on the website. Email signup uses the existing account mail configuration. With Brevo enabled, the code goes to the registered email address. With local mail previews, open the matching text file. A code expires after ten minutes or five wrong guesses. **Resend code** replaces it, resets the attempt count and cancels any unsent copy of the previous code. The server allows four resends per account in a ten-minute window.
+
+The browser sends the code as a string to `POST /api/tifo/profile/verify` to preserve leading zeros. Verification and `POST /api/tifo/profile/resend` require the account session and CSRF token. The challenge stores an account-bound BCrypt hash. Successful verification consumes the challenge and unlocks booking without a page reload. Verification links issued before the change remain usable until their original expiry or a resend. Password reset emails keep their single-use links. Google sign-in follows its existing verification rules.
+
 ### Try the three roles
 
-1. Choose **Sign in → Create account**. Use a password with at least 12 characters. Open the newest text file for that email address in `backend/.data/mail/` and follow the verification link. Choose **Verify email**. The local mail folder also receives reset links, booking receipts and support updates.
-2. Select a match, section and chair. Review the view or play **naviguate**. Add another seat in the same section and choose **Book**. The server holds the group for up to five minutes in demo mode. Confirm or release it. **My tickets** lets you resume a hold or reopen a confirmed booking.
+1. Choose **Sign in → Create account**. Use a password with at least 12 characters. Signup signs you in and opens **Verify your email**. Enter the six-digit code from your inbox and choose **Verify email**. With SMTP disabled, read the newest message for that address in `backend/.data/mail/`. To finish later, sign in again or choose **Your account → Enter verification code**.
+2. Select a match, section and chair. Review the view or play **naviguate**. Add another seat in the same section and choose **Book**. The server holds the group for up to five minutes in demo mode. Choose a simulated payment method or release the seats. **My tickets** lets you resume a hold or reopen a confirmed booking.
 3. Use **My tickets → Contact support → New request**. Link a booking and specify the row and seat to cancel.
 4. In a separate browser profile, sign in with the generated `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `backend/.data/local.env`. Open your profile and choose **Admin dashboard**. To set up support, register and verify a second account, select **Users**, set its role to **SUPPORT**, then save. The staff member signs in again after a role change.
 5. Open **Support inbox** as the agent, read the conversation, reply, and choose a status. For a linked booking, confirm the exact ticket and record a cancellation reason. Remaining seats stay in the wallet. Messages refresh every ten seconds. A customer reply reopens a resolved case.
 6. Administrators can edit or add stadiums and matches, assign one of five 3D designs, change base prices, manage sales windows, switch a section or seat on or off, disable accounts and inspect reports and the audit trail. The admin editor uses local time, and PostgreSQL stores instants. Seat premiums follow the original tier schedule. Closing inventory controls new sales. Cancel existing tickets individually through the ticket desk.
+
+## Simulated payments
+
+The Spring edition runs the entire payment simulation on this machine. It needs no processor, API key, card number or PayPal account. Amounts use whole euros like the existing ticket price. These demo tickets have no official affiliation or admission value.
+
+1. Sign in as a verified fan and choose **Get tickets**, a section, an available seat and **Book seat**. Use **Add seat** first to try a partial refund. A hold covers one to six seats until five minutes elapse or sales close, whichever comes first.
+2. Select **Visa**, **Mastercard** or **PayPal**. Choose **Decline** in **Test outcome** and press **Simulate payment** to exercise a failure. No ticket is issued. The retry defaults to **Approve** and keeps the original deadline. You can change the method, close and resume from **My tickets**, or release the seats. An expired hold requires a new selection. The server checks the deadline at confirmation and sweeps abandoned holds every ten seconds.
+3. After approval, view the ticket and QR. Open **My tickets → Payment history** or **Your account → Payment history**. Expand an entry for its transaction ID, booking ID, match and seats. Approved attempts include a downloadable text receipt. Refund entries show each returned seat and the remaining total. The original buyer keeps the receipt after a ticket transfer. Declines are listed separately.
+4. To request a refund, open **My tickets → Contact support** and identify the booking and seats. An admin can open [Payments](http://localhost:8080/admin/payments), search by email, match, booking or receipt ID and expand an approved payment. Select specific eligible tickets for a partial refund or **Select all** for all remaining eligible tickets. Enter a reason, review the amount, then confirm. The staff booking desk also records a refund when it cancels a paid demo ticket. Admission and the match cancellation deadline prevent refunds. Used seats cannot be selected. Refunding a transferred ticket also cancels the holder's pass.
+5. Payment and refund confirmations are queued with the booking transaction. The local mail worker writes a mail-app-readable `.eml` and a matching `.txt` preview to `backend/.data/mail/`. They stay local even when SMTP is configured for account or support mail. Keep that folder private.
+
+### API and consistency
+
+- `POST /api/tifo/confirm` expects `booking`, a fresh UUID `requestId`, `method` (VISA, MASTERCARD or PAYPAL), `scenario` (APPROVE or DECLINE) and the displayed `amount`. The server calculates the amount from the locked booking. A decline is a recorded outcome. Use the same ID and payload after an uncertain network result and a new ID for an intentional retry. A hold permits up to 20 attempts.
+- `GET /api/tifo/payments` returns the signed-in buyer's history. `GET /api/tifo/admin/payments?q=...` searches global history for administrators. Both accept zero-based `page` and return up to 20 entries with a `more` flag.
+- `POST /api/tifo/admin/refunds` expects `booking`, `requestId`, a nonempty list of distinct seat codes in `seats` and a `reason`. The server refunds the original price per cancelled ticket. The order lock and database uniqueness constraints prevent duplicate approvals and double refunds. Replaying the same request returns the same result. Changing its payload returns a conflict. Invalid multi-seat refunds roll back the whole operation. Only admins see the internal reason in payment history.
+- Flyway V4 adds a separate ledger. Existing bookings keep their tickets and do not acquire fabricated payment records. Historical external test intents require manual review. The previous optional external test gateway has been removed. The standalone guest site retains its original booking flow.
 
 ## Match day
 
@@ -59,7 +82,7 @@ The service retains the original internal package name, URL paths, session cooki
 
 ## Verification
 
-After a local build, run `bash backend/verify.sh`. It creates a disposable database, runs Google login and linking tests using ephemeral RSA keys, starts the packaged service on port 18080, exercises the API, then stops that instance and drops only that temporary database. The script exercises verification, invalid links, password recovery, session revocation, access restrictions, venue and fixture edits, closing sales, hold expiry, simultaneous buyers, booking privacy, support replies, partial cancellation, sales reports, WebSocket stock and private event routing, per-seat transfer decisions, QR rotation, concurrency at the gate and notification privacy. Test email previews and logs are under `backend/.data/qa.*`. A live popup test requires a registered web client and access to a Google account.
+After a local build, run `bash backend/verify.sh`. It creates a disposable database, runs Google login and linking tests using ephemeral RSA keys, starts the packaged service on port 18080, exercises the API, then stops that instance and drops only that temporary database. The script exercises verification codes, expiry, failed attempts, resends, single use, password recovery, session revocation, access restrictions, venue and fixture edits, closing sales, hold expiry, simultaneous buyers, booking privacy, support replies, partial cancellation, payment decline and retry, concurrent approvals, replay, payment history, refund rollback, full and partial refunds, local receipts, sales reports, WebSocket stock and private event routing, per-seat transfer decisions, QR rotation, concurrency at the gate and notification privacy. Test email previews and logs are under `backend/.data/qa.*`. A live popup test requires a registered web client and access to a Google account.
 
 ## Administration pages
 
@@ -74,6 +97,7 @@ Sign in as an administrator and open **Your account → Admin dashboard**, or op
 | Users and roles | `/admin/users` |
 | Audit log | `/admin/audit` |
 | Bookings | `/admin/bookings` |
+| Payments and refunds | `/admin/payments` |
 | Support inbox | `/admin/support` |
 | Gate scanner | `/admin/scanner` |
 
@@ -86,18 +110,15 @@ The repository root Dockerfile builds the frontend and the Java 21 JAR. For a Ja
 | Environment setting | Purpose |
 | --- | --- |
 | JDBC_URL, DB_USER, DB_PASSWORD | PostgreSQL JDBC connection, username and password. Use the provider's TLS settings. |
-| APP_ORIGIN | Exact HTTPS frontend origin, without a trailing slash. Used for mail links, secure cookies and Stripe returns. Defaults to Render's RENDER_EXTERNAL_URL when present. Set explicitly for a custom domain. |
+| APP_ORIGIN | Exact HTTPS frontend origin, without a trailing slash. Used for mail links and secure cookies. Defaults to Render's RENDER_EXTERNAL_URL when present. Set explicitly for a custom domain. |
 | GOOGLE_CLIENT_ID | Optional public OAuth web client ID for the website origin. Enables Google sign-in and account linking on the Spring edition. |
 | ADMIN_EMAIL, ADMIN_PASSWORD | Bootstrap a verified admin only if no administrator exists. Use unique credentials and remove both settings after provisioning. |
 | SMTP_HOST, SMTP_PORT, SMTP_USERNAME, SMTP_PASSWORD, MAIL_FROM | SMTP submission with STARTTLS. Default port 587. Local loopback previews write mail to disk if SMTP_HOST is empty. |
-| STRIPE_TEST_KEY | Optional Stripe sandbox secret. Only sk_test_ credentials are accepted. Omit to use simulated confirmations. |
 | PORT, BIND_ADDRESS | Defaults to 8080 and loopback when running the JAR directly. |
 
 Use the host's secret settings. Do not put secrets in the frontend, image, or Git. The existing private Sites frontend can also relay to this API through the server binding `TIFO_API`. See [website setup](../website/README.md). Use one canonical frontend origin per deployment.
 
 Authentication uses Spring Security, BCrypt, a seven-day random HttpOnly session cookie, and a CSRF token returned by GET `/api/tifo/session`. POST requests include the X-XSRF-TOKEN header. Password recovery links are single use and expire after 30 minutes. Public browsing includes price and availability. The server checks ownership, roles, verification, the sale window and the quoted total. A partial unique database index prevents simultaneous active tickets for the same seat and fixture.
-
-Payments remain in test mode. With a Stripe test key, Stripe Checkout receives a server-computed total in euro cents and a 32-minute expiration. The API looks up the Checkout Session on return and polls pending sessions in the background. It checks payment state, booking reference, currency and total before issuing tickets. Cancelling a paid seat requests a partial refund using a stable idempotency key. Pending refunds are polled and the ticket desk shows the status. No live card payments or stadium admission credentials are issued. Monitor delayed mail, failed refunds and reconciliation logs before any real launch. This build has not been load tested.
 
 ## Moving earlier D1 demo bookings
 

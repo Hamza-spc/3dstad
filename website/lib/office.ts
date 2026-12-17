@@ -52,7 +52,6 @@ export type Hold = {
   codes: string;
   amount: number;
   expires: string;
-  url?: string;
 };
 export type Rule = {
   venue: number;

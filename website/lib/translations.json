@@ -299,14 +299,6 @@
     "Vérifié",
     "تم التحقق"
   ],
-  "Check your email to verify your account before booking. Open the link, then return here and refresh.": [
-    "Vérifiez votre adresse e-mail avant de réserver. Ouvrez le lien reçu puis revenez actualiser cette page.",
-    "تحقق من بريدك قبل الحجز. افتح الرابط ثم عد إلى الصفحة وحدّثها."
-  ],
-  "Resend verification": [
-    "Renvoyer le lien",
-    "إعادة إرسال رابط التحقق"
-  ],
   "Display name": [
     "Nom affiché",
     "اسم العرض"
@@ -999,22 +991,6 @@
     "Réservation expirée",
     "انتهت المهلة"
   ],
-  "Stripe test mode. Use a test card only.": [
-    "Stripe en mode test. Utilisez une carte de test.",
-    "وضع Stripe التجريبي. استخدم بطاقة اختبار فقط."
-  ],
-  "Demo booking. No payment will be taken.": [
-    "Réservation démo. Aucun montant ne sera débité.",
-    "حجز تجريبي. لن يتم خصم أي مبلغ."
-  ],
-  "Continue to Stripe": [
-    "Continuer vers Stripe",
-    "المتابعة إلى Stripe"
-  ],
-  "Confirm booking": [
-    "Confirmer la réservation",
-    "تأكيد الحجز"
-  ],
   "Release seats": [
     "Libérer les places",
     "تحرير المقاعد"
@@ -1046,10 +1022,6 @@
   "FAN ACCESS": [
     "ESPACE SUPPORTER",
     "حساب المشجع"
-  ],
-  "Verification email queued.": [
-    "E-mail de vérification en attente d’envoi.",
-    "تمت جدولة رسالة التحقق."
   ],
   "Support inbox": [
     "Boîte de réception",
@@ -1437,7 +1409,7 @@
   ],
   "This ticket has already been used.": [
     "Ce billet a déjà été utilisé.",
-    "تم استخدام التذكرة."
+    "سبق استعمال هذه التذكرة."
   ],
   "This ticket cannot be transferred.": [
     "Ce billet ne peut pas être transféré.",
@@ -1718,5 +1690,253 @@
   "This page requires an administrator account.": [
     "Cette page nécessite un compte administrateur.",
     "تتطلب هذه الصفحة حساب مسؤول."
+  ],
+  "Checkout": [
+    "Paiement",
+    "الدفع"
+  ],
+  "Payment history": [
+    "Historique des paiements",
+    "سجل المدفوعات"
+  ],
+  "Payments": [
+    "Paiements",
+    "المدفوعات"
+  ],
+  "Approve": [
+    "Accepter",
+    "قبول"
+  ],
+  "Clear selection": [
+    "Tout désélectionner",
+    "إلغاء التحديد"
+  ],
+  "Confirm refund": [
+    "Confirmer le remboursement",
+    "تأكيد الاسترداد"
+  ],
+  "Declined": [
+    "Refusé",
+    "مرفوض"
+  ],
+  "Demo only. No money will be charged.": [
+    "Simulation uniquement. Aucun débit réel.",
+    "محاكاة فقط. لن يتم خصم أي مبلغ."
+  ],
+  "Digital receipt": [
+    "Reçu numérique",
+    "إيصال رقمي"
+  ],
+  "Download receipt": [
+    "Télécharger le reçu",
+    "تنزيل الإيصال"
+  ],
+  "Email, match, receipt or booking": [
+    "E-mail, match, reçu ou réservation",
+    "البريد أو المباراة أو الإيصال أو الحجز"
+  ],
+  "Net total": [
+    "Total net",
+    "المجموع الصافي"
+  ],
+  "Next": [
+    "Suivant",
+    "التالي"
+  ],
+  "No payments found.": [
+    "Aucun paiement trouvé.",
+    "لم يتم العثور على أي دفعات."
+  ],
+  "Paid": [
+    "Payé",
+    "مدفوع"
+  ],
+  "Partially refunded": [
+    "Partiellement remboursé",
+    "مسترد جزئياً"
+  ],
+  "Payment approved": [
+    "Paiement accepté",
+    "تم قبول الدفع"
+  ],
+  "Payment attempt": [
+    "Tentative de paiement",
+    "محاولة الدفع"
+  ],
+  "Payment declined. Your seats are still held. Retry to approve.": [
+    "Paiement refusé. Vos places restent réservées. Réessayez pour valider.",
+    "تم رفض الدفع. ما زالت مقاعدك محجوزة مؤقتاً. أعد المحاولة للقبول."
+  ],
+  "Payment method": [
+    "Mode de paiement",
+    "طريقة الدفع"
+  ],
+  "Previous": [
+    "Précédent",
+    "السابق"
+  ],
+  "Processing…": [
+    "Traitement en cours…",
+    "جارٍ تنفيذ العملية…"
+  ],
+  "Reason": [
+    "Motif",
+    "السبب"
+  ],
+  "Receipt": [
+    "Reçu",
+    "الإيصال"
+  ],
+  "Reference": [
+    "Référence",
+    "المرجع"
+  ],
+  "Refund confirmed": [
+    "Remboursement confirmé",
+    "تم تأكيد الاسترداد"
+  ],
+  "Refund tickets": [
+    "Rembourser des billets",
+    "استرداد قيمة التذاكر"
+  ],
+  "Refunded": [
+    "Remboursé",
+    "مسترد بالكامل"
+  ],
+  "Retry payment": [
+    "Réessayer le paiement",
+    "إعادة محاولة الدفع"
+  ],
+  "Review refund": [
+    "Vérifier le remboursement",
+    "مراجعة الاسترداد"
+  ],
+  "Search payments": [
+    "Rechercher des paiements",
+    "البحث في المدفوعات"
+  ],
+  "Select all": [
+    "Tout sélectionner",
+    "تحديد الكل"
+  ],
+  "Simulate payment": [
+    "Simuler le paiement",
+    "محاكاة الدفع"
+  ],
+  "Simulated payments only": [
+    "Paiements simulés uniquement",
+    "مدفوعات تجريبية فقط"
+  ],
+  "Simulation": [
+    "Simulation",
+    "محاكاة"
+  ],
+  "Test outcome": [
+    "Résultat du test",
+    "نتيجة الاختبار"
+  ],
+  "These tickets will be cancelled and the seats released.": [
+    "Ces billets seront annulés et les places libérées.",
+    "سيتم إلغاء هذه التذاكر وإتاحة المقاعد من جديد."
+  ],
+  "Payment request already used.": [
+    "Cette demande de paiement a déjà été utilisée.",
+    "تم استعمال طلب الدفع هذا من قبل."
+  ],
+  "Refund request already used.": [
+    "Cette demande de remboursement a déjà été utilisée.",
+    "تم استعمال طلب الاسترداد هذا من قبل."
+  ],
+  "Too many attempts. Release the seats and try again.": [
+    "Trop de tentatives. Libérez les places et réessayez.",
+    "محاولات كثيرة. حرّر المقاعد وأعد المحاولة."
+  ],
+  "Booking already confirmed.": [
+    "Réservation déjà confirmée.",
+    "سبق تأكيد الحجز."
+  ],
+  "Release this old hold and select seats again.": [
+    "Libérez ces places et refaites votre sélection.",
+    "حرّر هذا الحجز القديم واختر المقاعد مجدداً."
+  ],
+  "This payment needs manual review.": [
+    "Ce paiement nécessite une vérification manuelle.",
+    "هذه الدفعة تتطلب مراجعة يدوية."
+  ],
+  "No completed simulated payment.": [
+    "Aucun paiement simulé validé.",
+    "لا توجد دفعة تجريبية مكتملة."
+  ],
+  "Invalid search.": [
+    "Recherche non valide.",
+    "بحث غير صالح."
+  ],
+  "Time left": [
+    "Temps restant",
+    "الوقت المتبقي"
+  ],
+  "Used tickets and tickets past the cancellation deadline cannot be refunded.": [
+    "Les billets utilisés ou hors délai d’annulation ne sont pas remboursables.",
+    "لا يمكن استرداد قيمة التذاكر المستعملة أو التي تجاوزت مهلة الإلغاء."
+  ],
+  "Ticket is not active.": [
+    "Ce billet est inactif.",
+    "التذكرة غير نشطة."
+  ],
+  "The cancellation deadline has passed.": [
+    "Le délai d’annulation est dépassé.",
+    "انتهت مهلة الإلغاء."
+  ],
+  "Resume checkout": [
+    "Reprendre le paiement",
+    "متابعة الدفع"
+  ],
+  "Verification code": [
+    "Code de vérification",
+    "رمز التحقق"
+  ],
+  "Continue": [
+    "Continuer",
+    "متابعة"
+  ],
+  "Enter the six-digit code sent to": [
+    "Saisissez le code à six chiffres envoyé à",
+    "أدخل الرمز المكوّن من ستة أرقام المرسل إلى"
+  ],
+  "Codes expire after 10 minutes. Use the most recent email.": [
+    "Le code expire après 10 minutes. Utilisez le dernier e-mail reçu.",
+    "تنتهي صلاحية الرمز بعد 10 دقائق. استخدم أحدث رسالة وصلتك."
+  ],
+  "A new code is on its way. Check your inbox or spam folder.": [
+    "Un nouveau code est en route. Vérifiez votre boîte de réception et vos indésirables.",
+    "تم طلب رمز جديد. تحقّق من بريدك الوارد ومجلد الرسائل غير المرغوب فيها."
+  ],
+  "Resend code": [
+    "Renvoyer le code",
+    "إعادة إرسال الرمز"
+  ],
+  "Verify your email before booking.": [
+    "Vérifiez votre adresse e-mail avant de réserver.",
+    "تحقّق من بريدك الإلكتروني قبل الحجز."
+  ],
+  "Enter verification code": [
+    "Saisir le code de vérification",
+    "إدخال رمز التحقق"
+  ],
+  "Code expired or missing. Request a new code.": [
+    "Code expiré ou introuvable. Demandez un nouveau code.",
+    "الرمز منتهي الصلاحية أو غير موجود. اطلب رمزاً جديداً."
+  ],
+  "Too many incorrect attempts. Request a new code.": [
+    "Trop de tentatives incorrectes. Demandez un nouveau code.",
+    "تجاوزت عدد المحاولات المسموح بها. اطلب رمزاً جديداً."
+  ],
+  "Incorrect code. Check your latest email.": [
+    "Code incorrect. Vérifiez le dernier e-mail reçu.",
+    "الرمز غير صحيح. تحقّق من آخر رسالة وصلتك."
+  ],
+  "Already verified.": [
+    "Adresse déjà vérifiée.",
+    "تم التحقّق من البريد الإلكتروني مسبقاً."
   ]
 }

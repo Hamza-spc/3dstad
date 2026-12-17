@@ -2,9 +2,15 @@
 
 ## Spring Boot and PostgreSQL
 
-From the project folder, run `./run.sh` to start the local database and app. Then open [WC 2030 MOROCCO](http://127.0.0.1:8080). The [ticket office guide](backend/README.md) covers registration, local email previews, administrator credentials, the customer service inbox, seat holds, payments in test mode, reporting, deployment and importing earlier reservations. The Java build packages the 3D React app and API together.
+From the project folder, run `./run.sh` to start the local database and app. Then open [WC 2030 MOROCCO](http://127.0.0.1:8080). The [ticket office guide](backend/README.md) covers registration, local email previews, administrator credentials, the customer service inbox, seat holds, simulated payments and refunds, reporting, deployment and importing earlier reservations. The Java build packages the 3D React app and API together.
 
 See the [match-day guide](backend/README.md#match-day) to try live seat updates, QR scanning, ticket transfers, in-app alerts, English, French and Arabic, and admin reports.
+
+## Simulated checkout
+
+Sign in with a verified account, choose a seat in the stadium and select **Book seat**. Choose Visa, Mastercard or PayPal. Set **Test outcome** to **Decline** to see a retry, or **Approve** to receive the demo ticket. Open **My tickets → Payment history** for downloadable receipts. Administrators can review payments and refund tickets at [Payments](http://localhost:8080/admin/payments).
+
+See the [checkout](renders/checkout/checkout.png), [mobile retry](renders/checkout/retry-mobile.png), [refund review](renders/checkout/refund.png) and [payment guide](backend/README.md#simulated-payments). The simulator runs locally, collects no card details and moves no money. This is an independent concept with no official tournament affiliation.
 
 ## Interactive stadium
 

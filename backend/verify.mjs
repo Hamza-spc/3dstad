@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { setTimeout as wait } from "node:timers/promises";
 const origin = process.env.APP_ORIGIN;
@@ -50,14 +51,56 @@ async function token(email, action) {
   }
   throw Error("Email missing");
 }
+async function verificationCode(email, after = 0) {
+  for (let i = 0; i < 80; i++) {
+    for (const file of readdirSync(".data/mail")) {
+      const id = Number(file.split(".")[0]);
+      if (!file.endsWith(".txt") || id <= after) continue;
+      const message = readFileSync(".data/mail/" + file, "utf8");
+      if (!message.startsWith("To: " + email + "\n")) continue;
+      assert(!message.includes("#verify="));
+      const code = message.match(/^([0-9]{6})$/m)?.[1];
+      if (code) return { id, code };
+    }
+    await wait(150);
+  }
+  throw Error("Verification code missing");
+}
+
 async function signup(name) {
   const c = await client(),
     email = name + "@example.test";
   await c("auth/signup", { email, password, name });
-  await c("auth/login", { email, password });
-  const link = await token(email, "verify");
-  await c("auth/verify", { token: link });
-  await c("auth/verify", { token: link }, 400);
+  assert.equal((await c("auth/login", { email, password })).verified, false);
+  let current = await verificationCode(email);
+  if (name === "alice") {
+    await (await client())("profile/verify", { code: current.code }, 401);
+    await c("holds", { fixture: 0, block: 114, seats: [1001], amount: 180 }, 403);
+    await c("profile/verify", { code: "12345" }, 400);
+    const wrong = String((Number(current.code) + 1) % 1000000).padStart(6, "0");
+    for (let attempt = 1; attempt <= 5; attempt++)
+      await c("profile/verify", { code: wrong }, attempt === 5 ? 429 : 400);
+    await c("profile/verify", { code: current.code }, 429);
+    await c("profile/resend", {});
+    const next = await verificationCode(email, current.id);
+    assert(current.code !== next.code);
+    await c("profile/verify", { code: current.code }, 400);
+    assert.equal((await c("session")).user.verified, false);
+    current = next;
+  }
+  if (name === "bill") {
+    // Advance only this challenge in the disposable verify.sh database.
+    assert.equal(process.env.PGHOST, "127.0.0.1");
+    assert.match(process.env.PGDATABASE, /^tifo_qa_[0-9]+$/);
+    execFileSync("psql", ["-X", "-v", "ON_ERROR_STOP=1", "-c",
+      "update tokens set expires=now()-interval '1 second' where purpose='email_code' and owner=(select id from users where email='bill@example.test')"]);
+    await c("profile/verify", { code: current.code }, 400);
+    await c("profile/resend", {});
+    current = await verificationCode(email, current.id);
+  }
+  await c("profile/verify", { code: current.code });
+  await c("profile/verify", { code: current.code }, 409);
+  await c("profile/resend", {}, 409);
   assert.equal((await c("session")).user.verified, true);
   return c;
 }
@@ -67,6 +110,7 @@ const [admin, a, b, agent] = await Promise.all([
   signup("bill"),
   signup("agent"),
 ]);
+console.log("Email code checks passed including expiry, retries, lockout, resend, session binding and single use.");
 await admin("auth/login", {
   email: process.env.ADMIN_EMAIL,
   password: process.env.ADMIN_PASSWORD,
@@ -119,7 +163,10 @@ await admin("admin/fixtures", {
 });
 const temporary = await a("holds", probe);
 await wait(2200);
-await a("confirm", { booking: temporary.booking }, 409);
+function payment(booking, amount, method = "VISA", scenario = "APPROVE") {
+  return { booking, amount, method, scenario, requestId: crypto.randomUUID() };
+}
+await a("confirm", payment(temporary.booking, 165), 409);
 assert.deepEqual((await a("stock?fixture=" + last.id)).sold, []);
 const choice = { fixture: 0, block: 114, seats: [1001, 1002], amount: 360 };
 await a("holds", choice, 409);
@@ -139,9 +186,39 @@ assert.equal(
 assert.match(String(both.find((x) => x.status === "rejected").reason), /409/);
 const [owner, other] = both[0].status === "fulfilled" ? [a, b] : [b, a];
 const { booking } = await owner("holds");
-await other("confirm", { booking }, 404);
-await owner("confirm", { booking });
-await owner("confirm", { booking });
+const pay = payment(booking, 360);
+await other("confirm", pay, 404);
+const noToken = await fetch(origin + "/api/tifo/confirm", {
+  method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(pay),
+});
+assert.equal(noToken.status, 403);
+await owner("confirm", { booking }, 400);
+await owner("confirm", { ...pay, amount: 1 }, 409);
+await owner("confirm", { ...pay, method: "CASH" }, 400);
+await owner("confirm", { ...pay, scenario: "BAD" }, 400);
+await owner("confirm", { ...pay, card: "forbidden" }, 400);
+await (await client())("payments", undefined, 401);
+await owner("admin/payments", undefined, 403);
+await agent("admin/payments", undefined, 403);
+const decline = payment(booking, 360, "MASTERCARD", "DECLINE");
+const failed = await owner("confirm", decline);
+assert.equal(failed.status, "DECLINED");
+assert.deepEqual(await owner("confirm", decline), failed);
+await owner("confirm", { ...decline, scenario: "APPROVE" }, 409);
+assert.equal((await owner("holds")).booking, booking);
+assert.equal((await owner("stock?fixture=0")).tickets.length, 0);
+const approvals = await Promise.all([owner("confirm", pay), owner("confirm", pay)]);
+assert.equal(approvals[0].status, "SUCCEEDED");
+assert.deepEqual(approvals[0], approvals[1]);
+await owner("confirm", payment(booking, 360), 409);
+await owner("release", { booking }, 409);
+const entries = (await owner("payments")).entries;
+assert.deepEqual(entries.map(e => e.status), ["SUCCEEDED", "DECLINED"]);
+assert.equal(entries[0].email, null);
+assert.equal(entries[0].id, approvals[0].id);
+assert.equal((await other("payments")).entries.length, 0);
+assert.equal((await admin("admin/payments?q=" + booking)).entries.length, 2);
+assert.equal((await admin("admin/payments?q=absent")).entries.length, 0);
 assert.equal((await other("stock?fixture=0")).tickets.length, 0);
 assert.equal((await owner("stock?fixture=0")).tickets[0].amount, 360);
 const request = {
@@ -170,6 +247,9 @@ const hold = await other("holds", { ...choice, seats: [1002], amount: 180 });
 await other("release", { booking: hold.booking });
 assert.equal((await admin("admin/dashboard")).reports[0].sold, 1);
 const ws = new WebSocket(origin.replace("http:", "ws:") + "/api/tifo/live");
+async function waitForSignal(predicate) {
+  for (let i = 0; i < 60 && !predicate(); i++) await wait(50);
+}
 const events = [];
 ws.onmessage = (event) => events.push(event.data);
 await new Promise((resolve, reject) => {
@@ -177,16 +257,17 @@ await new Promise((resolve, reject) => {
   ws.onerror = reject;
   setTimeout(() => reject(Error("WebSocket unavailable")), 4000).unref();
 });
+await wait(250);
 const liveHold = await owner("holds", {
   ...choice,
   seats: [1002],
   amount: 180,
 });
-await wait(150);
-assert.ok(events.includes("stock:0"));
+await waitForSignal(() => events.includes("stock:0"));
+assert.ok(events.includes("stock:0"), JSON.stringify({events, state: ws.readyState}));
 assert.ok((await other("stock?fixture=0")).sold.includes("114-1002"));
 await owner("release", { booking: liveHold.booking });
-await wait(150);
+await waitForSignal(() => events.length >= 2);
 assert.equal(events.filter((x) => x === "stock:0").length, 2);
 assert(!events.includes("inbox"));
 ws.close();
@@ -226,7 +307,7 @@ await owner(
   400,
 );
 const offer = await owner("transfers", invitation);
-await wait(150);
+await waitForSignal(() => privateEvents.length);
 assert.deepEqual(privateEvents, ["inbox"]);
 assert.deepEqual(otherEvents, []);
 recipientSocket.close();
@@ -282,6 +363,65 @@ assert((await owner("notifications")).unread > 0);
 console.log(
   "WebSocket stock, transfer privacy, decline, revocation, QR rotation, concurrent admission and private notices passed.",
 );
+const firstReceipt = (await owner("payments")).entries[0];
+assert.ok(JSON.parse(firstReceipt.items)[1].refund);
+assert.equal(JSON.parse(firstReceipt.items)[1].reason, null);
+const refund = (booking, seats) => ({
+  booking, seats, reason: "Customer request", requestId: crypto.randomUUID(),
+});
+await admin("admin/refunds", refund(booking, [1001]), 409); // already admitted
+const second = await owner("holds", { ...choice, fixture: 1, amount: 370 });
+const paypal = payment(second.booking, 370, "PAYPAL");
+await owner("confirm", { ...paypal, requestId: pay.requestId }, 409);
+const racePayments = await Promise.allSettled([
+  owner("confirm", paypal),
+  owner("confirm", { ...paypal, requestId: crypto.randomUUID() }),
+]);
+assert.equal(racePayments.filter(r => r.status === "fulfilled").length, 1);
+assert.match(String(racePayments.find(r => r.status === "rejected").reason), /409/);
+const partial = refund(second.booking, [1002]);
+await owner("admin/refunds", partial, 403);
+await agent("admin/refunds", partial, 403);
+await admin("admin/refunds", refund(second.booking, [1001,1001]), 400);
+await admin("admin/refunds", { ...partial, reason: "  " }, 400);
+await admin("admin/refunds", refund(second.booking, [1001,9999]), 404);
+assert.equal((await owner("stock?fixture=1")).tickets[0].amount, 370);
+const refunds = await Promise.all([admin("admin/refunds", partial), admin("admin/refunds", partial)]);
+assert.deepEqual(refunds[0], refunds[1]);
+assert.equal(refunds[0].amount, 185);
+await admin("admin/refunds", { ...partial, seats: [1001] }, 409);
+await admin("admin/refunds", refund(second.booking, [1002]), 409);
+assert.equal((await owner("stock?fixture=1")).tickets[0].amount, 185);
+const updated = (await admin("admin/payments?q=" + second.booking)).entries[0];
+assert.equal(JSON.parse(updated.items)[1].reason, partial.reason);
+await admin("admin/refunds", refund(second.booking, [1001]));
+assert.equal((await owner("stock?fixture=1")).tickets.length, 0);
+const third = await owner("holds", { ...choice, fixture: 1, amount: 370 });
+await owner("confirm", payment(third.booking, 370, "MASTERCARD"));
+const full = refund(third.booking, choice.seats);
+assert.equal((await admin("admin/refunds", full)).amount, 370);
+assert.equal((await admin("admin/refunds", full)).amount, 370);
+assert.deepEqual((await owner("stock?fixture=1")).sold, []);
+// The transactional outbox delivers at most five messages per cycle.
+for (let tries = 0; tries < 100; tries++) {
+  const ready = readdirSync(".data/mail");
+  const receipts = ready.filter(f => f.endsWith(".eml") && ready.includes(f.replace(".eml", ".txt")));
+  if (receipts.length >= 7) break;
+  await wait(150);
+}
+const files = readdirSync(".data/mail");
+const receipts = files.filter(f => f.endsWith(".txt")).map(f => readFileSync(".data/mail/" + f, "utf8"))
+  .filter(m => m.includes("Simulated payment confirmed") && m.includes(booking));
+assert.equal(receipts.length, 1);
+const messages = files.filter(f => f.endsWith(".eml"));
+assert.equal(messages.length, 7); // three approvals, one staff and three admin refunds
+for (const file of messages) {
+  const mail = readFileSync(".data/mail/" + file, "utf8");
+  assert.match(mail, /From: receipts@wc2030.example/i);
+  assert.match(mail, /Content-Type: text\/plain/i);
+}
+assert.ok(receipts[0].includes(approvals[0].id) && receipts[0].includes("EUR 360"));
+console.log("Payments passed. Declines, retries, concurrent replay, expiration, access, receipts, partial and full refunds, rollback and rebooking.");
 await a("auth/forgot", { email: "alice@example.test" });
 await a("auth/reset", {
   token: await token("alice@example.test", "reset"),
