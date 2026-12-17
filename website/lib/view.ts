@@ -1,3 +1,4 @@
+import { lightScene } from "./lighting";
 import { createWalk, seatEye, type Walk } from "./walk";
 import { entrance, openGate } from "./entrance";
 import { software } from "./software";
@@ -16,16 +17,8 @@ export function preload() {
   });
   return pending;
 }
-export type WalkProgress = {
-  seconds: number;
-  duration: number;
-  phase: string;
-  paused: boolean;
-};
 export type ViewControls = {
-  start: (block: number, report: (state: WalkProgress | null) => void) => void;
-  toggle: () => void;
-  seek: (seconds: number) => void;
+  start: (block: number, onWalking: (walking: boolean) => void) => void;
   finish: () => void;
 };
 export async function viewer(
@@ -33,7 +26,6 @@ export async function viewer(
   seat: Seat,
   blocks: Blocks,
   abort: AbortSignal,
-  marker?: HTMLElement | null,
   fixture = 0,
 ): Promise<ViewControls | undefined> {
   const [[base, chair], [, roof], strip] = await Promise.all([
@@ -81,6 +73,7 @@ export async function viewer(
  gl_Position=projectionMatrix*modelViewMatrix*p;
  }`,
     fragmentShader: `
+ uniform bool daylight;
  varying vec3 tint,loc,n;
  void main(){
  vec3 c=tint;
@@ -97,11 +90,19 @@ export async function viewer(
   #endif
   c+=.035*max(0.,n.z);
  }
+ if(daylight){
+   float sun=abs(dot(normalize(n),normalize(vec3(-.5,.34,.8))));
+   vec3 natural=tint*(vec3(.61,.67,.78)+vec3(.52,.44,.30)*sun);
+   if(loc.z<.02 && tint.g>tint.r) natural=mix(c,natural,.55)*(.86+.18*smoothstep(-45.,-22.,loc.y-.22*loc.x));
+   c=mix(natural,vec3(.76,.88,.99),.14*smoothstep(35.,175.,length(cameraPosition-loc)));
+ }
  gl_FragColor=vec4(c,1.);
  }`,
   });
+  lightScene(scene, shade, abort, draw);
   const stands = new T.Mesh(bowl, shade);
-  scene.add(stands, new T.Mesh(roof, shade));
+  const canopy = new T.Mesh(roof, shade);
+  scene.add(stands, canopy);
   const seats: Seat[] = [];
   const accents: number[] = [];
   const bays: Seat[] = [];
@@ -192,19 +193,17 @@ export async function viewer(
   let raf = 0,
     tick = 0,
     seconds = 0,
-    last = 0,
-    paused = false,
-    reported = -1;
+    last = 0;
   let path: Walk | undefined;
-  let report: (state: WalkProgress | null) => void;
+  let onWalking: ((walking: boolean) => void) | undefined;
   let extras:
     | {
         portal: T.Mesh;
         cut: T.BufferGeometry;
+        roofCut: T.BufferGeometry;
         seat: T.InstancedMesh<T.BufferGeometry>;
       }
     | undefined;
-  const projected = new T.Vector3();
   function draw() {
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
@@ -223,36 +222,10 @@ export async function viewer(
       camera.lookAt(
         frame.position.x + Math.cos(frame.heading),
         frame.position.y + Math.sin(frame.heading),
-        frame.position.z + Math.tan(frame.pitch + 0.16 * entry),
+        frame.position.z + Math.tan(frame.pitch),
       );
       camera.updateProjectionMatrix();
-      camera.updateMatrixWorld();
       extras.seat.visible = frame.settle < 0.3;
-      if (marker) {
-        projected.copy(path.target);
-        projected.z += 1.03;
-        projected.project(camera);
-        const inView =
-          seconds > path.gateTime - 1 &&
-          seconds < path.chairTime - 0.22 &&
-          Math.abs(projected.x) < 0.8 &&
-          Math.abs(projected.y) < 0.72 &&
-          Math.abs(projected.z) < 1;
-        marker.style.display = inView ? "block" : "none";
-        if (inView) {
-          marker.style.left = (projected.x + 1) * 50 + "%";
-          marker.style.top = (1 - projected.y) * 50 + "%";
-        }
-      }
-      if (Math.abs(seconds - reported) > 0.075) {
-        reported = seconds;
-        report({
-          seconds,
-          duration: path.duration,
-          phase: frame.phase,
-          paused,
-        });
-      }
     } else {
       camera.position.copy(eye);
       camera.fov = canvas.closest(".compareScene")
@@ -266,7 +239,7 @@ export async function viewer(
       );
     }
     updateDetail(camera.position, path && !context ? 7.5 : 13);
-    render(scene, camera, !!path && !paused);
+    render(scene, camera, !!path);
   }
   function size() {
     const w = canvas.clientWidth,
@@ -281,12 +254,15 @@ export async function viewer(
     tick = 0;
     path = undefined;
     previousRadius = 0;
-    if (marker) marker.style.display = "none";
+    onWalking?.(false);
+    onWalking = undefined;
     if (!extras) return;
     stands.geometry = bowl;
+    canopy.geometry = roof;
     scene.remove(extras.portal, extras.seat);
     extras.portal.geometry.dispose();
     extras.cut.dispose();
+    extras.roofCut.dispose();
     extras.seat.geometry.dispose();
     extras.seat.dispose();
     extras = undefined;
@@ -297,10 +273,9 @@ export async function viewer(
     yaw = centeredYaw;
     tilt = centeredTilt;
     size();
-    report(null);
   }
   function animate(now: number) {
-    if (!path || paused || abort.aborted) return;
+    if (!path || abort.aborted) return;
     seconds += Math.max(0, Math.min((now - last) / 1000, 0.25));
     last = now;
     if (seconds >= path.duration) {
@@ -310,7 +285,7 @@ export async function viewer(
     draw();
     tick = requestAnimationFrame(animate);
   }
-  function start(block: number, notify: (state: WalkProgress | null) => void) {
+  function start(block: number, notify: (walking: boolean) => void) {
     if (path || abort.aborted) return;
     pointer = false;
     const route = createWalk(block, seat);
@@ -320,39 +295,23 @@ export async function viewer(
       route.accessible === "Wheelchair space" ? bayModel() : chair.clone();
     const color = selected.attributes.color;
     for (let i = 0; i < color.count; i++) color.setXYZ(i, 0.11, 0.98, 1);
-    extras = { portal, cut, seat: add(selected, 1) };
+    // Some roof supports intersect the approach, including the upper Fès gates.
+    const roofCut = openGate(roof, route);
+    extras = { portal, cut, roofCut, seat: add(selected, 1) };
     extras.seat.setMatrixAt(
       0,
       matrix.makeRotationZ(seat[5]).setPosition(seat[2], seat[3], seat[4]),
     );
     stands.geometry = cut;
+    canopy.geometry = roofCut;
     scene.add(portal);
     path = route;
-    report = notify;
+    onWalking = notify;
     seconds = 0;
-    paused = false;
-    reported = -1;
+    notify(true);
     size();
     last = performance.now();
     tick = requestAnimationFrame(animate);
-  }
-  function toggle() {
-    if (!path) return;
-    paused = !paused;
-    cancelAnimationFrame(tick);
-    reported = -1;
-    draw();
-    if (!paused) {
-      last = performance.now();
-      tick = requestAnimationFrame(animate);
-    }
-  }
-  function seek(time: number) {
-    if (!path) return;
-    seconds = T.MathUtils.clamp(time, 0, path.duration);
-    last = performance.now();
-    reported = -1;
-    draw();
   }
   const resize = new ResizeObserver(size);
   resize.observe(canvas);
@@ -417,5 +376,5 @@ export async function viewer(
     });
     renderer.dispose();
   });
-  return { start, toggle, seek, finish };
+  return { start, finish };
 }

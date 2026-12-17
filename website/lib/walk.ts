@@ -16,6 +16,11 @@ function travel(t: number, ramp = 0.15) {
   return (u - ramp / 2) / (1 - ramp);
 }
 
+// Keep the gate sign in frame, then look down the aisle.
+function tunnelPitch(t: number) {
+  return lerp(0.02, -0.18, smoothstep(t, 0.6, 2.5));
+}
+
 export function seatEye(q: Seat) {
   return new Vector3(q[2], q[3], q[4] + 1.19);
 }
@@ -139,10 +144,14 @@ export function createWalk(block: number, seat: Seat) {
       const heading = turn(
         turn(inward, along, smoothstep(t, gateTime - 0.7, gateTime + 0.65)),
         finalYaw,
-        smoothstep(t, rowTime - 0.64, rowTime + 0.96),
+        smoothstep(t, rowTime - 1.03, rowTime + 0.58),
       );
       const pitch = lerp(
-        lerp(0.04, -0.42, smoothstep(t, gateTime - 1, gateTime + 0.6)),
+        lerp(
+          tunnelPitch(t),
+          -0.65,
+          smoothstep(t, gateTime - 1.45, gateTime + 0.32),
+        ),
         finalPitch,
         settle,
       );
@@ -227,7 +236,7 @@ export function createWalk(block: number, seat: Seat) {
       finalYaw,
       smoothstep(t, chairTime - 0.08, duration - 0.18),
     );
-    const aim = lerp(0.045, -0.48, lookDown);
+    const aim = lerp(tunnelPitch(t), -0.62, lookDown);
     const inspect = lerp(
       -0.34,
       -1.1,

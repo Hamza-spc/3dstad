@@ -34,7 +34,9 @@ export function LanguageProvider({
       const translated = words[title];
       document.title =
         "WC 2030 MOROCCO · " +
-        (lang === "en" ? title : translated?.[lang === "fr" ? 0 : 1] ?? title);
+        (lang === "en"
+          ? title
+          : (translated?.[lang === "fr" ? 0 : 1] ?? title));
     }
   }, [lang, title]);
   return (
@@ -53,8 +55,9 @@ export function LanguageProvider({
 }
 
 const words: Record<string, string[]> = dictionary;
-export function useLanguage() {
-  const { lang, change } = useContext(Context);
+export function useLanguage(override?: Language) {
+  const { lang: current, change } = useContext(Context);
+  const lang = override ?? current;
   const locale = locales[lang];
   function word(s: string) {
     return lang === "en" || !Object.hasOwn(words, s)

@@ -67,6 +67,8 @@ for (const venue of profiles) {
     for (const seat of blocks[block]) {
       const route = createWalk(block, seat);
       assert.equal(route.gateName, gateCode(block));
+      const turn = route.at(route.rowTime).position;
+      assert(Math.hypot(turn.x - route.aisle.x, turn.y - route.aisle.y) < 1e-6);
       const entrance = first.gate.clone();
       if (route.accessible) {
         entrance.addScaledVector(first.out, 1.25);

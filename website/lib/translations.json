@@ -163,10 +163,6 @@
     "s",
     "ث"
   ],
-  "Walkthrough progress": [
-    "Progression du parcours",
-    "تقدم المسار"
-  ],
   "Skip to seat": [
     "Aller à la place",
     "الانتقال إلى المقعد"
@@ -926,14 +922,6 @@
   "View from seat. Drag or use arrow keys to look around.": [
     "Vue depuis la place. Faites glisser ou utilisez les flèches pour regarder autour de vous.",
     "المشهد من المقعد. اسحب أو استخدم الأسهم للنظر حولك."
-  ],
-  "Resume walkthrough": [
-    "Reprendre le parcours",
-    "متابعة المسار"
-  ],
-  "Pause walkthrough": [
-    "Mettre en pause",
-    "إيقاف مؤقت"
   ],
   "Face value": [
     "Valeur faciale",
@@ -2202,5 +2190,89 @@
   "Follow the Atlantic coast from Tangier to Agadir, or head inland to the medinas of Fès and Marrakech.": [
     "Longez la côte atlantique de Tanger à Agadir ou partez à la découverte des médinas de Fès et de Marrakech.",
     "اتبع ساحل المحيط الأطلسي من طنجة إلى أكادير، أو اتجه إلى الداخل لاستكشاف المدينتين العتيقتين في فاس ومراكش."
+  ],
+  "Forecasts": [
+    "Prévisions",
+    "التوقعات"
+  ],
+  "Atlas guides": [
+    "Guides Atlas",
+    "أدلة أطلس"
+  ],
+  "Risk review": [
+    "Contrôle des risques",
+    "مراجعة المخاطر"
+  ],
+  "Tournament predictions": [
+    "Pronostics du tournoi",
+    "توقعات البطولة"
+  ],
+  "Independent simulation using historical results. No official affiliation.": [
+    "Simulation indépendante de résultats historiques, sans affiliation officielle.",
+    "محاكاة مستقلة بالنتائج التاريخية دون أي ارتباط رسمي."
+  ],
+  "Chances of advancing": [
+    "Chances de qualification",
+    "فرص التأهل"
+  ],
+  "Draw": [
+    "Nul",
+    "تعادل"
+  ],
+  "Top 8": [
+    "Top 8",
+    "أفضل 8"
+  ],
+  "Last 32": [
+    "Seizièmes",
+    "دور 32"
+  ],
+  "Last 16": [
+    "Huitièmes",
+    "دور 16"
+  ],
+  "Quarter-final": [
+    "Quarts",
+    "ربع النهائي"
+  ],
+  "Semi-final": [
+    "Demies",
+    "نصف النهائي"
+  ],
+  "Final": [
+    "Finale",
+    "النهائي"
+  ],
+  "Winner": [
+    "Vainqueur",
+    "البطل"
+  ],
+  "Team": [
+    "Équipe",
+    "الفريق"
+  ],
+  "Model and evaluation": [
+    "Modèle et évaluation",
+    "النموذج والتقييم"
+  ],
+  "matches": [
+    "matchs",
+    "مباريات"
+  ],
+  "simulations": [
+    "simulations",
+    "محاكاة"
+  ],
+  "accuracy": [
+    "précision",
+    "الدقة"
+  ],
+  "baseline": [
+    "référence",
+    "خط الأساس"
+  ],
+  "Neutral pitch, two teams per group plus eight third-place teams. Random knockout draw and equal chances on ties.": [
+    "Terrain neutre, les deux premiers de chaque groupe et les huit meilleurs troisièmes. Tirage aléatoire, chances égales en cas de nul en élimination directe.",
+    "ملعب محايد، أول فريقين من كل مجموعة وأفضل ثمانية من المركز الثالث. قرعة عشوائية وحظوظ متساوية عند التعادل في الأدوار الإقصائية."
   ]
 }

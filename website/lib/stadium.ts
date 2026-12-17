@@ -84,6 +84,7 @@ function tint(g: T.BufferGeometry, c: number[]) {
   g.setAttribute("color", new T.BufferAttribute(colors, 3));
   return g;
 }
+import { lightScene } from "./lighting";
 function material() {
   return new T.ShaderMaterial({
     side: T.DoubleSide,
@@ -102,6 +103,7 @@ function material() {
  gl_Position=projectionMatrix*modelViewMatrix*p;
  }`,
     fragmentShader: `
+ uniform bool daylight;
  varying vec3 worldPos,normalDir,base;
  void main(){
  vec3 c=base;
@@ -139,6 +141,16 @@ function material() {
  if(p.z>=0.&&r<44.){
  float wash=exp(-pow(abs((p.x+18.)*.013+(p.y-15.)*.038),2.));
  c+=vec3(.13,.094,.06)*wash;
+ }
+ if(daylight){
+   vec3 sun = normalize(vec3(-.5,.34,.8));
+   float incidence=abs(dot(normalize(normalDir),sun));
+   vec3 albedo=base;
+   if(p.z<-.38) albedo=vec3(.64,.70,.62)+.04*grain;
+   vec3 lit=albedo*(vec3(.60,.68,.79)+vec3(.50,.42,.29)*incidence);
+   if(p.z<.04 && r<36.)lit*=.88+.13*smoothstep(-45.,-24.,p.y-.22*p.x);
+   gl_FragColor=vec4(mix(lit+.014*grain,vec3(.77,.88,.97),smoothstep(85.,264.,r)),1.);
+   return;
  }
  // Fade the district into the same night sky beyond the last buildings.
  float edge=smoothstep(242.,304.,max(abs(p.x),abs(p.y)));
@@ -360,6 +372,7 @@ export async function stadium(
   const scene = new T.Scene(),
     shade = material();
   scene.background = new T.Color(0x090d19);
+  lightScene(scene, shade, signal, draw);
   const plaza = tint(
     new T.PlaneGeometry(1500, 1500).translate(0, 0, -0.52),
     [0.063, 0.073, 0.106],

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { setTimeout as wait } from "node:timers/promises";
+import {evaluate,evaluateSignals} from "./atlas/evaluate.mjs";
 const origin = process.env.APP_ORIGIN;
 assert.equal(origin, "http://127.0.0.1:18080");
 const password = crypto.randomUUID();
@@ -120,6 +121,10 @@ const id = (await agent("session")).user.id;
 await admin("admin/access", { id, role: "SUPPORT", enabled: true });
 await agent("auth/login", { email: "agent@example.test", password });
 await agent("admin/dashboard", undefined, 403);
+if(process.env.TIFO_ATLAS_QA==="1"){
+  await evaluate(admin,await client(),a);
+  await evaluateSignals(admin,a);
+}
 const active = await admin("catalog");
 const inventory = await admin("admin/dashboard");
 assert.deepEqual(active.map(f=>f.design), [5,6,7,8,9,10]);
@@ -220,6 +225,12 @@ assert.equal((await admin("admin/payments?q=" + booking)).entries.length, 2);
 assert.equal((await admin("admin/payments?q=absent")).entries.length, 0);
 assert.equal((await other("stock?fixture=5")).tickets.length, 0);
 assert.equal((await owner("stock?fixture=5")).tickets[0].amount, 360);
+if(process.env.TIFO_ATLAS_QA==="1"){
+ const mine=await owner("atlas/mine");
+ assert.equal(mine.length,1);assert.equal((await other("atlas/mine")).length,0);
+ const forecast=(await admin("admin/forecast")).find(f=>f.id===first.id);
+ assert(forecast.sold>=2 && forecast.gateLoad>0 && forecast.peak!==null);
+}
 const request = {
   subject: "Extra ticket",
   body: "Please remove seat 2",
@@ -229,6 +240,13 @@ await other("cases", request, 404);
 const thread = (await owner("cases", request)).id;
 assert.equal((await other("cases/" + thread)).length, 0);
 assert.equal((await agent("cases"))[0].booking, booking);
+if(process.env.TIFO_ATLAS_QA==="1"){
+  const brief=await agent("staff/atlas/"+thread);
+  assert(brief.summary.length && brief.suggestion);
+  const triage=(await agent("cases"))[0];
+  assert.equal(triage.category,"refund");assert(triage.auto_answer && triage.priority>=2);
+  await other("staff/atlas/"+thread,undefined,403);
+}
 await agent("cases/" + thread, {
   body: "Removing the second seat.",
   status: "IN_PROGRESS",

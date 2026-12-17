@@ -2,22 +2,27 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  ArrowLeft, CalendarDays, Headphones, History, Landmark, LayoutDashboard,
+  ChartSpline, BookOpen, ShieldAlert, ArrowLeft, CalendarDays, Headphones, History, Landmark, LayoutDashboard,
   LogOut, ReceiptText, ScanLine, Armchair, Ticket, Users, ChevronDown,
 } from "lucide-react";
 import { api, formatFixture, type Fixture, type Session, type Stock } from "../../lib/office";
 import type { Order } from "../../lib/model";
+import Light from "../light";
 import Brand from "../brand";
 import GoogleButton from "../google";
 import { LanguagePicker, LanguageProvider, useLanguage } from "../language";
 import { Scanner } from "../matchday";
 import { Desk, Field, Inbox, submit, type Run } from "../office";
 import { PaymentHistory } from "../payments";
+import {LibraryPanel,ForecastPanel,RiskPanel} from "./atlas";
 import Management from "./management";
 import "./admin.css";
 
 const pages = {
   overview: { label: "Overview", icon: LayoutDashboard },
+  intelligence:{label:"Forecasts",icon:ChartSpline},
+  knowledge:{label:"Atlas guides",icon:BookOpen},
+  risk:{label:"Risk review",icon:ShieldAlert},
   matches: { label: "Matches", icon: CalendarDays },
   stadiums: { label: "Stadiums", icon: Landmark },
   seats: { label: "Seats", icon: Armchair },
@@ -49,6 +54,15 @@ export default function AdminPage() {
 
 function Menu({ section }: { section: Section }) {
   const { tr } = useLanguage();
+  const [alerts,setAlerts]=useState(0);
+  useEffect(()=>{
+   let active=true;
+   const update=()=>api<unknown[]>("admin/risk").then(r=>{if(active)setAlerts(r.length)}).catch(()=>{});
+   void update();
+   const timer=setInterval(update,30000);
+   window.addEventListener("atlasReviewed",update);
+   return()=>{active=false;clearInterval(timer);window.removeEventListener("atlasReviewed",update)}
+  },[]);
   return (
     <>
       <nav className="adminMenu" aria-label={tr("Administration")}>
@@ -61,7 +75,7 @@ function Menu({ section }: { section: Section }) {
               aria-current={section === key ? "page" : undefined}
             >
               <Icon size={18} aria-hidden="true" />
-              {tr(label)}
+              {tr(label)}{key==="risk"&&alerts>0&&<strong className="riskCount">{alerts}</strong>}
             </a>
           );
         })}
@@ -73,7 +87,7 @@ function Menu({ section }: { section: Section }) {
           onChange={(event) => location.assign(event.target.value)}
         >
           {sections.map((key) => (
-            <option value={href(key)} key={key}>{tr(pages[key].label)}</option>
+            <option value={href(key)} key={key}>{tr(pages[key].label)}{key==="risk"&&alerts?" ("+alerts+")":""}</option>
           ))}
         </select>
         <ChevronDown size={18} aria-hidden="true" />
@@ -186,7 +200,7 @@ function Workspace({ section }: { section: Section }) {
           <a className="adminReturn" href="/" aria-label={tr("Back to matches")}>
             <ArrowLeft size={17} /> <span>{tr("Back to matches")}</span>
           </a>
-          <LanguagePicker />
+          <Light/><LanguagePicker />
           {user && (
             <button onClick={signOut} disabled={busy} aria-label={tr("Sign out")} className="glass">
               <LogOut size={17} /> <span>{tr("Sign out")}</span>
@@ -214,7 +228,7 @@ function Workspace({ section }: { section: Section }) {
               <SignIn {...{ session, run, sync }} />
             ) : !admin ? (
               <p role="alert">{tr("This page requires an administrator account.")}</p>
-            ) : section === "support" ? (
+            ) : section==="intelligence"? <ForecastPanel run={run}/> : section==="knowledge"? <LibraryPanel run={run}/> : section==="risk"? <RiskPanel run={run}/> : section === "support" ? (
               <Inbox {...{ orders, matches, user, run }} />
             ) : section === "bookings" ? (
               <Desk {...{ matches, run, sync }} />

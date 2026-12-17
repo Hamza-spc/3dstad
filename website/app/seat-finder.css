@@ -1,6 +1,5 @@
 .finderToggle,
-.comparePrompt,
-.compareStart {
+.comparePrompt {
   position: absolute;
   z-index: 4;
   left: 50%;
@@ -26,9 +25,29 @@
 .comparePrompt {
   bottom: max(80px, calc(env(safe-area-inset-bottom) + 58px));
 }
-.compareStart {
-  top: calc(20% + 52px);
-  height: 40px;
+.pointActions .compareStart {
+  height: 44px;
+  min-width: 44px;
+  padding: 0 12px;
+  border-radius: 24px;
+  border: 1px solid #ffffff36;
+  background: #ffffff0d;
+  font-size: 0.9rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.compareStart:hover:enabled {
+  background: #ffffff1c;
+}
+@media (max-width: 1350px) {
+  .previewButtons + .pointActions .compareStart span {
+    display: none;
+  }
+}
+@media (max-width: 1050px) {
+  .compareStart span {
+    display: none;
+  }
 }
 .compareStart svg,
 .comparePrompt svg {
@@ -383,10 +402,9 @@
   .pointIdentity small {
     white-space: normal;
   }
-  .compareStart {
-    top: calc(15% + 54px);
-    height: 35px;
-    font-size: 13px;
+  .pointActions .more,
+  .pointActions .primary {
+    padding-inline: 8px;
   }
   .step4 .pointIdentity {
     min-width: 0;
@@ -412,10 +430,6 @@
   }
 }
 @media (max-height: 520px) {
-  .compareStart {
-    top: 66px;
-    height: 32px;
-  }
   .step4:has(.compareStart) header {
     top: 10px;
   }

@@ -41,7 +41,8 @@ export function software(canvas: HTMLCanvasElement) {
       vertical = new T.Vector3(),
       sample = new T.Vector3();
     const rgb = new Uint32Array(pixels.data.buffer);
-    rgb.fill(0xff1b0d08);
+    const day = scene.userData.day;
+    rgb.fill(day ? 0xfff7c589 : 0xff1b0d08);
     z.fill(0);
     camera.updateMatrixWorld();
     const mat = new T.Matrix4(),
@@ -159,12 +160,19 @@ export function software(canvas: HTMLCanvasElement) {
                 Math.abs(pos[offset + 1]) - 34,
               );
           const fog = Math.max(0, Math.min(0.98, (distance - 85) / 160));
-          const brightness = 255 * light * (1 - fog);
+          const brightness =
+            255 * (day ? 0.37 + 0.66 * light : light) * (1 - fog);
           const col =
             0xff000000 |
-            Math.floor(brightness * r + 9 * fog) |
-            (Math.floor(brightness * g + 13 * fog) << 8) |
-            (Math.floor(brightness * blue + 26 * fog) << 16);
+            Math.floor(Math.min(255, brightness * r + (day ? 196 : 9) * fog)) |
+            (Math.floor(
+              Math.min(255, brightness * g + (day ? 221 : 13) * fog),
+            ) <<
+              8) |
+            (Math.floor(
+              Math.min(255, brightness * blue + (day ? 247 : 26) * fog),
+            ) <<
+              16);
           if (a.z > near) clipped(a, b, c, col);
           else if (b.z > near) clipped(b, c, a, col);
           else if (c.z > near) clipped(c, a, b, col);

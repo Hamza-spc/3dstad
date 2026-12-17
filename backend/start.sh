@@ -7,6 +7,9 @@ if [[ -x /opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home/bin/java
   export PATH="$JAVA_HOME/bin:$PATH"
 fi
 bash local-db.sh
+if [[ ! -f .data/atlas/.ready ]]; then
+  bash atlas/setup.sh || echo "Atlas encoder unavailable. Run bash backend/atlas/setup.sh to enable semantic search."
+fi
 source .data/local.env
 # Use the local Brevo file only when fully configured. Never source it as shell code.
 set --

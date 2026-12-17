@@ -1,0 +1,66 @@
+[
+  [
+    "refund",
+    "Refunds & extra tickets",
+    "For an unwanted or extra ticket, open Support, select the booking and specify the seat. An agent checks the cancellation deadline and can issue a partial or full simulated refund.",
+    "Pour un billet en trop, ouvrez Assistance, indiquez la réservation et la place. Un agent vérifie le délai et peut effectuer un remboursement simulé partiel ou total.",
+    "لاسترجاع تذكرة زائدة أو إلغائها افتح الدعم وحدد الحجز والمقعد. يتحقق الموظف من المهلة ويعالج الاسترجاع التجريبي الكلي أو الجزئي.",
+    "إلا شريتي تذكرة زايدة وبغيتي ترجع الفلوس، دخل للدعم واختار الحجز وكتب رقم البلاصة. الموظف غادي يشوف الأجل وإمكانية الاسترجاع التجريبي."
+  ],
+  [
+    "payment",
+    "Simulated payments",
+    "Checkout simulates Visa, Mastercard and PayPal. No money moves. Retry a declined payment before the five-minute reservation expires. Find receipts in payment history.",
+    "Le paiement Visa, Mastercard ou PayPal est simulé. En cas de refus, réessayez avant la fin des cinq minutes. Consultez les reçus dans l’historique des paiements.",
+    "الدفع تجريبي بفيزا أو ماستركارد أو بايبال. إذا رُفض الدفع أعد المحاولة قبل انتهاء الحجز بعد خمس دقائق. الإيصالات في سجل الدفع.",
+    "الخلاص بفيزا ولا ماستركارد ولا بايبال تجريبي. إلا ترفض عاود جرّب قبل ما يدوزو خمس دقايق. التوصيل فالسجل ديال الخلاص."
+  ],
+  [
+    "access",
+    "Accessible seating",
+    "In Find seats, select a wheelchair space or step-free seat. Use Level route in the 3D preview. The illustrated route is a simulation. Follow venue signage on match day.",
+    "Dans Trouver des places, choisissez un emplacement fauteuil roulant ou un accès sans marches. Lancez le trajet de plain-pied. Ce parcours est illustratif.",
+    "اختر مكان كرسي متحرك أو مقعدا دون درج في البحث عن المقاعد ثم افتح المسار المستوي. المسارات توضيحية.",
+    "قلب على بلاصة للكرسي المتحرك ولا بلا درج، ومن بعد اختار الطريق المستوية فالمعاينة. المسار غير توضيحي."
+  ],
+  [
+    "account",
+    "Verification and sign-in",
+    "Enter the six-digit verification code sent to your email after sign-up. Check spam or request a new code if needed. Use Forgot password on the sign-in screen for a password reset.",
+    "Saisissez le code à six chiffres reçu par e-mail. Vérifiez les indésirables ou demandez un nouveau code. Utilisez Mot de passe oublié pour le réinitialiser.",
+    "أدخل رمز التحقق المكون من ستة أرقام المرسل إلى بريدك. افحص البريد المزعج أو اطلب رمزا جديدا. لإعادة تعيين كلمة المرور اختر نسيت كلمة المرور.",
+    "دخل الكود ديال ستة أرقام اللي وصلك فالإيميل. قلب فسبام ولا طلب كود جديد. إلا نسيتي الموط دو باس اختار نسيت كلمة السر."
+  ],
+  [
+    "transfer",
+    "Ticket transfers",
+    "Open My tickets, select an active ticket and use Transfer. The recipient needs an account and must accept the invitation before kickoff.",
+    "Ouvrez Mes billets et choisissez Transférer sur un billet actif. Le destinataire doit accepter l’invitation avec son compte avant le coup d’envoi.",
+    "افتح تذاكري واختر تحويل تذكرة نشطة. على المستلم قبول الدعوة من حسابه قبل بداية المباراة.",
+    "حل تذاكري واختار تحويل باش تصيفط تيكي لصاحبك. خاصو يقبل الدعوة فالحساب ديالو قبل الماتش."
+  ],
+  [
+    "gate",
+    "Entry and seat directions",
+    "Open the 3D seat view and select naviguate or Level route to watch the walk from the gate to your seat. Select Skip to go straight to the seat view. Use My tickets to display a confirmed pass.",
+    "Ouvrez la vue 3D du siège et choisissez Itinéraire pour voir le trajet depuis la porte. Appuyez sur Passer pour aller directement à votre place. Retrouvez votre billet dans Mes billets.",
+    "افتح العرض الثلاثي الأبعاد لمقعدك واختر المسار لمشاهدة الطريق من البوابة. اضغط على تخطي للانتقال مباشرة إلى مقعدك. تجد تذكرتك المؤكدة في تذاكري.",
+    "حل المعاينة ديال البلاصة ديالك واختار المسار باش تشوف الطريق من الباب. إلا بغيتي تمشي نيشان للبلاصة ديالك، ضغط على تخطي. التيكي ديالك فتذاكري."
+  ],
+  [
+    "seating",
+    "Adjacent seats and prices",
+    "Select Find seats for up to six seats together in one row. The budget is per person. Compare the views or open the seat preview to review the total before booking.",
+    "Utilisez la recherche pour six places côte à côte au maximum. Le budget est par personne. Vérifiez le total dans la vue de la place avant de réserver.",
+    "يمكنك اختيار ستة مقاعد متجاورة كحد أقصى في الصف نفسه. الميزانية للفرد. راجع المجموع في معاينة المقعد قبل الحجز.",
+    "تقدر تختار حتى لستة ديال البلايص حد بعضياتهم فنفس الصف. الثمن لكل واحد. شوف المجموع قبل الحجز."
+  ],
+  [
+    "hold",
+    "Reservation expiration",
+    "A seat hold lasts five minutes. Resume checkout in My tickets. After expiry the seats are released and availability must be checked again.",
+    "Une réservation temporaire dure cinq minutes. Reprenez le paiement dans Mes billets. Après expiration, les places sont libérées.",
+    "تنتهي مهلة الحجز المؤقت بعد خمس دقائق. تابع الدفع من تذاكري. بعد انتهاء المهلة يتم تحرير المقاعد.",
+    "الحجز المؤقت كيبقى خمس دقايق. كمل الخلاص من تذاكري. من بعد كيرجعو البلايص متاحين."
+  ]
+]

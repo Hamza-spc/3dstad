@@ -19,7 +19,10 @@ class Operations {
 
   final Live live;
 
-  Operations(JdbcTemplate db, Outbox mail, Live live) {
+  final Atlas atlas;
+
+  Operations(JdbcTemplate db, Outbox mail, Live live, Atlas atlas) {
+    this.atlas = atlas;
     this.live = live;
     this.db = db;
     this.mail = mail;
@@ -49,10 +52,11 @@ class Operations {
 select c.*,customer.name,customer.email,agent.name as assignee,
  (select body from messages where thread=c.id order by id desc limit 1) as preview
 from cases c join users customer on c.owner=customer.id left join users agent on agent.id=c.agent
-where ? or c.owner=? order by c.updated desc
+where ? or c.owner=? order by case when ? and c.status<>'RESOLVED' then c.priority else 0 end desc,c.updated desc
 """,
         u.staff(),
-        u.id());
+        u.id(),
+        u.staff());
   }
 
   @PostMapping("/cases")
@@ -78,6 +82,7 @@ where ? or c.owner=? order by c.updated desc
             request.subject.strip());
     db.update(
         "insert into messages(thread,author,body) values(?,?,?)", id, u.id(), request.body.strip());
+    atlas.classify(id, request.subject + " " + request.body);
     live.notice(u.id(), "supportOpened");
     for (var staff :
         db.queryForList(
@@ -117,6 +122,7 @@ where ? or c.owner=? order by c.updated desc
         status,
         u.staff() ? u.id() : c.get("agent"),
         id);
+    if (!u.staff()) atlas.classify(id, r.body);
     if (u.staff()) {
       live.notice((UUID) c.get("owner"), "supportReply");
       audit(u, "Support reply", id + " · " + status);

@@ -97,7 +97,7 @@ class Accounts {
   }
 
   // Committed independently of a failed login attempt.
-  private void throttle(String key, int max) {
+  void throttle(String key, int max) {
     int n =
         db.queryForObject(
             """

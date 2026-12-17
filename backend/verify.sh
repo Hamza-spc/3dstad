@@ -6,6 +6,7 @@ export PGPASSWORD="$DB_PASSWORD"
 db="tifo_qa_$$"
 createdb -h 127.0.0.1 -p 55432 -U tifo "$db"
 root=$PWD
+export ATLAS_HOME="$root"
 tempdir=$(mktemp -d "$PWD/.data/qa.XXXXXXXX")
 cd "$tempdir"
 mkdir -p .data/mail

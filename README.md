@@ -6,6 +6,14 @@ From the project folder, run `./run.sh` to start the local database and app. The
 
 See the [match-day guide](backend/README.md#match-day) to try live seat updates, QR scanning, ticket transfers, in-app alerts, English, French and Arabic, and admin reports.
 
+## Daylight, directions and Atlas AI
+
+Use the sun or moon in the header or stadium camera controls to switch lighting. The choice stays in this browser. Select **naviguate** or **Level route** in a seat preview to watch the walkthrough from the gate to your seat. Select **Skip** to jump straight to your seat view.
+
+Open **Atlas AI** using the floating chat icon in the bottom-right corner of the match selection page. Try “Two seats for Tunisia under €95 each” followed by “Closer to the pitch”. Open the suggested view in 3D, or select Book and confirm to go to simulated checkout. Use **Groups → Tournament predictions** for the independent 48-team simulation. Administrators have separate Forecasts, Atlas guides and Risk review pages.
+
+See [Atlas setup, data sources and verification](backend/atlas/README.md) for the local model, PostgreSQL search, privacy, forecasts and tests.
+
 ## Simulated checkout
 
 Sign in with a verified account, choose a seat in the stadium and select **Book seat**. Choose Visa, Mastercard or PayPal. Set **Test outcome** to **Decline** to see a retry, or **Approve** to receive the demo ticket. Open **My tickets → Payment history** for downloadable receipts. Administrators can review payments and refund tickets at [Payments](http://localhost:8080/admin/payments).
@@ -81,6 +89,15 @@ done
 Use `VENUES=0,2` on either generation command to rebuild just the first and third designs. The Blender check reopens all five files and compares each chair's identifier, position and orientation with the inventory. See the [website tests](website/README.md) for the browser assets and seat picking.
 
 ## Saved versions
+
+[State 4](https://github.com/Hamza-spc/3dstad/tree/state-4) captures the six Moroccan stadiums, intelligent seat selection, day and night lighting, the Skip-only walkthrough and [Atlas AI](backend/atlas/README.md) before Phase 4. The Spring Boot project includes migrations through V10. To open this checkpoint in a separate folder, run these commands from the repository root.
+
+```sh
+git fetch origin tag state-4
+git worktree add --detach ../3dstad-state-4 refs/tags/state-4
+```
+
+[State 3](https://github.com/Hamza-spc/3dstad/tree/state-3) includes simulated checkout, refunds and email signup codes.
 
 [State 2](https://github.com/Hamza-spc/3dstad/tree/state-2) adds the approved **naviguate** walkthrough and playback controls. Use `state-2` in the commands below to open that version.
 

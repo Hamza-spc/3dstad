@@ -1556,7 +1556,8 @@ small {
   left: 50%;
   transform: translateX(-50%);
   padding: 10px;
-  gap: 20px;
+  flex-wrap: wrap;
+  gap: 10px 20px;
   justify-content: center;
   max-width: 96%;
   width: max-content;
@@ -1577,7 +1578,6 @@ small {
 }
 @media (max-width: 850px) {
   .pointDock {
-    flex-wrap: wrap;
     border-radius: 24px;
     gap: 10px;
   }
@@ -1585,11 +1585,11 @@ small {
     display: none;
   }
   .pointIdentity {
-    flex: 1;
+    flex: 1 1 330px;
     min-width: max-content;
   }
   .pointActions {
-    margin-left: auto;
+    margin-inline-start: auto;
   }
   .pointActions button {
     font-size: 0.9rem;
@@ -1608,6 +1608,9 @@ small {
   }
   .pointActions {
     width: 100%;
+  }
+  .pointActions .more {
+    max-width: 34%;
   }
   .pointActions .primary {
     flex: 1;
@@ -1785,93 +1788,25 @@ small {
   background: #0b81db27;
   border: 1px solid #91dbff59;
 }
-.walkStart:hover,
-.walkSkip:hover {
+.walkStart:hover {
   background: #199fff40;
 }
 .walking .live {
   cursor: default;
 }
-.walkPlayer {
+.walkSkip {
   position: absolute;
-  inset: 0;
+  right: max(20px, 3vw, env(safe-area-inset-right));
+  bottom: max(18px, 4vh, env(safe-area-inset-bottom));
+  padding: 0 18px;
+  background-color: #080f1dd9;
+  color: #fff;
 }
-.walkDestination,
-.walkBar {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  width: max-content;
-  background-color: #080f1de6;
+.walkSkip:hover {
+  background-color: #162943;
 }
-.walkDestination {
-  top: max(22px, env(safe-area-inset-top));
-  gap: 10px;
-  padding: 12px 18px;
-  font-size: 0.92rem;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.walkDestination svg {
-  color: #83eaff;
-}
-.walkBar {
-  padding: 10px;
-  bottom: max(4vh, 16px, env(safe-area-inset-bottom));
-  width: min(470px, 94vw);
-  gap: 16px;
-}
-.walkTimeline {
-  flex: 1;
-  min-width: 0;
-}
-.walkTimeline > div {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 4px;
-  font-size: 0.92rem;
-}
-.walkTimeline small {
-  color: #becbde;
-  font-variant-numeric: tabular-nums;
-}
-.walkTimeline input {
-  accent-color: #6be4ff;
-  display: block;
-  margin: 2px 0 0;
-  width: 100%;
-  height: 20px;
-  cursor: pointer;
-}
-.walkMarker {
-  display: none;
-  position: absolute;
-  pointer-events: none;
-  transform: translate(-50%, calc(-100% - 15px));
-  color: #001c29;
-  font-size: 0.84rem;
-  font-weight: 700;
-  background: #76faff;
-  padding: 7px 12px;
-  border-radius: 24px;
-  white-space: nowrap;
-  box-shadow: 0 3px 16px #05142e66;
-}
-.walkMarker:after {
-  content: "";
-  position: absolute;
-  top: 100%;
-  left: 50%;
-  width: 2px;
-  height: 16px;
-  background: #76faff;
-}
-@media (max-width: 1150px) {
+@media (max-width: 1350px) {
   .pointDock:has(.previewButtons) {
-    flex-wrap: wrap;
     border-radius: 27px;
     gap: 10px;
   }
@@ -1891,23 +1826,9 @@ small {
     font-size: 0.85rem;
     gap: 5px;
   }
-  .walkDestination {
-    font-size: 0.84rem;
-    top: max(14px, env(safe-area-inset-top));
-  }
-  .walkBar {
-    gap: 10px;
-  }
-  .walkSkip {
-    padding: 0 9px;
-  }
-  .walkTimeline > div {
-    font-size: 0.83rem;
-  }
 }
 @media (max-width: 390px) {
-  .walkStart svg,
-  .walkSkip svg {
+  .walkStart svg {
     display: none;
   }
   .pointIdentity small {
@@ -1918,22 +1839,6 @@ small {
   }
   .walkStart {
     padding: 0 8px;
-  }
-  .walkTimeline small {
-    display: none;
-  }
-}
-@media (max-height: 485px) {
-  .walkDestination {
-    left: 18px;
-    top: 10px;
-    transform: none;
-    font-size: 0.8rem;
-    padding: 8px 12px;
-  }
-  .walkBar {
-    bottom: 10px;
-    padding: 5px 10px;
   }
 }
 

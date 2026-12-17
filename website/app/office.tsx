@@ -544,6 +544,10 @@ export default function Office(props: Props) {
 }
 
 type Thread = {
+  category?: string;
+  priority?: number;
+  sentiment?: string;
+  auto_answer?: string;
   id: string;
   subject: string;
   email: string;
@@ -574,6 +578,10 @@ export function Inbox({
 }) {
   const { tr, teams, locale } = useLanguage();
 
+  const [brief, updateBrief] = useState<{
+    summary: string[];
+    suggestion: string;
+  }>();
   const [draft, setDraft] = useState("");
   const [list, set] = useState<Thread[]>([]),
     [active, pick] = useState(""),
@@ -607,6 +615,19 @@ export function Inbox({
       clearInterval(t);
     };
   }, [active]);
+  useEffect(() => {
+    updateBrief(undefined);
+    if (!active || active === "new" || !staff) return;
+    let disposed = false;
+    api<{ summary: string[]; suggestion: string }>("staff/atlas/" + active)
+      .then((b) => {
+        if (!disposed) updateBrief(b);
+      })
+      .catch(() => {});
+    return () => {
+      disposed = true;
+    };
+  }, [active, staff, msgs.at(-1)?.id]);
   if (active === "new")
     return (
       <form
@@ -685,6 +706,37 @@ export function Inbox({
             )}
           </div>
         )}
+        {staff && brief && (
+          <div className="officeBox">
+            <strong>
+              Atlas · {current.category} · {current.sentiment} ·{" "}
+              {current.priority === 3
+                ? "Urgent"
+                : current.priority === 2
+                  ? "High"
+                  : "Normal"}
+            </strong>
+            {brief.summary.map((s, i) => (
+              <small key={i}>{s}</small>
+            ))}
+            <p>{brief.suggestion}</p>
+            <button
+              onClick={() =>
+                setDraft((d) =>
+                  d ? d + "\n" + brief.suggestion : brief.suggestion,
+                )
+              }
+            >
+              Use suggested reply
+            </button>
+          </div>
+        )}
+        {!staff && current.auto_answer && current.status === "OPEN" && (
+          <div className="officeBox">
+            <strong>Atlas AI · {tr("Support")}</strong>
+            <p dir="auto">{current.auto_answer}</p>
+          </div>
+        )}
         <div className="messages" aria-live="polite">
           {msgs.map((x) => (
             <article className={x.author === user.id ? "mine" : ""} key={x.id}>
@@ -756,6 +808,17 @@ export function Inbox({
               {tr(x.status)} · {date(locale, x.updated)} · {x.email}
             </small>
             <strong>{x.subject}</strong>
+            {staff && x.category && (
+              <small>
+                {x.category} ·{" "}
+                {x.priority === 3
+                  ? "Urgent"
+                  : x.priority === 2
+                    ? "High"
+                    : "Normal"}{" "}
+                · {x.sentiment}
+              </small>
+            )}
             <p>{x.preview.slice(0, 150)}</p>
           </button>
         ))}

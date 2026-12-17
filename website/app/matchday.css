@@ -355,8 +355,7 @@ header .brand {
   margin: 0;
   margin-inline-start: auto;
 }
-[dir="rtl"] .switcher > div,
-[dir="rtl"] .walkTimeline input {
+[dir="rtl"] .switcher > div {
   direction: ltr;
 }
 [dir="rtl"] .messages .mine {

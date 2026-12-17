@@ -1,4 +1,5 @@
 "use client";
+import Light from "./light";
 import { useLanguage } from "./language";
 import { useEffect, useRef, useState, type MutableRefObject } from "react";
 import {
@@ -245,6 +246,7 @@ export default function Stadium({
         </button>
       )}
       <div className="cameraTools glass">
+        <Light/>
         <button
           aria-label={tr("Zoom out")}
           title={tr("Zoom out")}

@@ -1,0 +1,114 @@
+.predictions {
+  background:
+    radial-gradient(ellipse at 15% 0%, #183957, transparent 60%), #0c1728;
+  padding: clamp(15px, 3vw, 42px);
+  color: #ecf4ff;
+  border-radius: 24px;
+  border: 1px solid #b5d4fc30;
+  min-width: 0;
+  max-width: 100%;
+  margin-top: 28px;
+  scroll-margin-top: 12px;
+}
+.predictions > small {
+  color: #7cdbcc;
+  letter-spacing: 0.13em;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.predictions h2 {
+  font-size: clamp(24px, 3.5vw, 40px);
+  margin: 12px 0;
+  letter-spacing: -0.035em;
+}
+.predictions p,
+.predictions details {
+  color: #b5c6da;
+  line-height: 1.5;
+  font-size: 14px;
+}
+.predictions summary {
+  margin-top: 16px;
+  cursor: pointer;
+}
+.predictions .matchOdds,
+.forecastRank,
+.probLabels,
+.probBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.predictions .matchOdds {
+  margin-top: 24px;
+  font-size: clamp(19px, 3vw, 34px);
+}
+.predictions select {
+  font: inherit;
+  font-size: 14px;
+  max-width: 36%;
+  padding: 10px 6px;
+  color: #eef6ff;
+  background: #1b344c;
+  border: 1px solid #adc5e041;
+  border-radius: 12px;
+}
+.matchOdds select {
+  width: 200px;
+}
+.probBar {
+  height: 10px;
+  overflow: hidden;
+  border-radius: 12px;
+  margin: 18px 0 8px;
+  gap: 3px;
+  direction: ltr;
+}
+.probBar span {
+  height: 100%;
+  background: #56dec4;
+}
+.probBar span:nth-child(2) {
+  background: #7994ad;
+}
+.probBar span:last-child {
+  background: #4f96fe;
+}
+.probLabels {
+  font-size: clamp(11px, 1.4vw, 15px);
+  direction: ltr;
+}
+.forecastRank {
+  margin-top: 26px;
+}
+.forecastRank h3 {
+  font-size: 18px;
+}
+.predictionTable {
+  overflow: auto;
+}
+.predictions table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.predictions :is(th, td) {
+  white-space: nowrap;
+  padding: 12px 9px;
+  text-align: end;
+  border-bottom: 1px solid #c8e6ff20;
+}
+.predictions th:first-child {
+  text-align: start;
+}
+.predictions thead {
+  color: #9bb8d6;
+}
+.predictions td:last-child {
+  color: #6fe6c9;
+  font-weight: 650;
+}

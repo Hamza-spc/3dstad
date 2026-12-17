@@ -1,25 +1,14 @@
 "use client";
 
+import Predictions from "../predictions";
+import Light from "../light";
 import { useLanguage, LanguageProvider, LanguagePicker } from "../language";
 import { ChevronLeft, Trophy } from "lucide-react";
 import Brand from "../brand";
 import "../matchday.css";
 import "./groups.css";
 
-const groups = [
-  ["Morocco", "Brazil", "Switzerland", "Ghana"],
-  ["Argentina", "Denmark", "Egypt", "New Zealand"],
-  ["France", "Colombia", "South Korea", "Tunisia"],
-  ["Spain", "Uruguay", "Saudi Arabia", "South Africa"],
-  ["England", "Japan", "Nigeria", "Costa Rica"],
-  ["Portugal", "Croatia", "Australia", "Cameroon"],
-  ["Netherlands", "Mexico", "Algeria", "Iraq"],
-  ["Germany", "Senegal", "Canada", "Uzbekistan"],
-  ["Belgium", "Ecuador", "Qatar", "Jamaica"],
-  ["Italy", "Ivory Coast", "Iran", "Panama"],
-  ["United States", "Austria", "Paraguay", "China"],
-  ["Turkey", "Norway", "Chile", "Honduras"],
-];
+import groups from "../../lib/groups.json";
 
 const flags: Record<string, string> = {
   Morocco: "🇲🇦", Brazil: "🇧🇷", Switzerland: "🇨🇭", Ghana: "🇬🇭",
@@ -44,7 +33,7 @@ function Content() {
         <a className="groupsBack" href="/" aria-label={tr("Back to the stadium")}>
           <ChevronLeft size={19} /> <Brand />
         </a>
-        <LanguagePicker />
+        <div className="lightPair"><Light/><LanguagePicker /></div>
       </header>
       <section className="groupsHero">
         <span className="groupsEyebrow"><Trophy size={15} /> {tr("2030 · SAMPLE DRAW")}</span>
@@ -63,6 +52,7 @@ function Content() {
           </article>
         ))}
       </section>
+      <Predictions/>
       <footer className="groupsFooter">{tr("This fictional draw is for the demo.")}</footer>
     </main>
   );

@@ -31,7 +31,7 @@ public class Tifo {
 @Controller
 class Pages {
   private static final String ADMIN_PAGE =
-      "/admin/{section:overview|matches|stadiums|seats|users|audit|bookings|payments|support|scanner}";
+      "/admin/{section:overview|matches|stadiums|seats|users|audit|bookings|payments|support|scanner|intelligence|knowledge|risk}";
 
   @GetMapping({
     "/stadiums",

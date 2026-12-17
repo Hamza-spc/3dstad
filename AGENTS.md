@@ -1,6 +1,8 @@
 # Project checkpoints
 
-In this repository, “go back to state 1” means restore `refs/tags/state-1`. “Go back to state 2” means restore `refs/tags/state-2`, which includes the approved gate-to-seat walkthrough. Keep both annotated tags fixed as development continues on `main`.
+In this repository, “go back to state 1” means restore `refs/tags/state-1`. “Go back to state 2” means restore `refs/tags/state-2`, which includes the approved gate-to-seat walkthrough. “Go back to state 3” means restore `refs/tags/state-3`, the simulated checkout and signup code checkpoint. “Go back to state 4” means restore `refs/tags/state-4`, the Atlas AI and day/night checkpoint before Phase 4. Keep all four annotated tags fixed as development continues on `main`.
+
+The State 4 website has tree ID `ef57b4f6f33a81864909cc88b23a672e3e8c3a4c`.
 
 - Work from the root repository. The website in the State 1 snapshot has tree ID `2fa731c4b6a1d1286837a91128148285d33cc729`. Its original private deployment source commit was `2934852e569476f139da834b54d9c058507b6ef4`.
 - The State 2 website has tree ID `4a273598cb8c8bf3021edf32b34de9e040e9811e` and private deployment source commit `8d1ecab52104b1320e3ed6109ce4ae38a4c7e3fd`. Verify the walking routes with `node_modules/.bin/jiti tests/walk.ts` from `website/` for versions containing this feature.

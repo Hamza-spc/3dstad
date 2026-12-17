@@ -86,6 +86,10 @@ where f.id=? returning *
             total,
             b.get("fixture"));
     UUID id = (UUID) p.get("id");
+    db.update(
+        "insert into atlas_events(actor,event,result) values(?,'Payment',?)",
+        user.id(),
+        status.equals("DECLINED") ? 402 : 200);
     if (status.equals("SUCCEEDED")) {
       db.update(
           "update bookings set status='CONFIRMED',confirmed=? where id=?",

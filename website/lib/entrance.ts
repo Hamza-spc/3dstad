@@ -93,8 +93,8 @@ export function entrance(route: Walk, theme: Venue) {
   box(black, 0, -4.05, 2.79, 3.7, 8.25, 0.16);
   if (route.accessible) {
     // A continuous gallery extends from the wide gate to the rear of the bay.
-    box(0x445666, 1.7, 0.76, -0.035, 7.5, 2.1, 0.07);
-    box(0x37cbd4, 1.9, 0.18, 0.018, 4.2, 0.085, 0.018);
+    // Keep its surface 12 mm above the existing terrace to avoid flicker.
+    box(0x445666, 1.7, 0.76, -0.023, 7.5, 2.1, 0.07);
   }
   // Entry arch, illuminated lane markers and flanking scanners.
   for (const side of [-1, 1]) {
@@ -181,7 +181,7 @@ export function entrance(route: Walk, theme: Venue) {
       box(steel, side * 1.57, y + 0.5, 1.41, 0.15, 0.054, 2.78);
     }
     box(0xaab8ca, side * 1.45, -4, 0.99, 0.063, 8, 0.068);
-    box(trim, side * 0.54, -4.05, 0.032, 0.038, 8.1, 0.012);
+    box(steel, side * 0.54, -4.05, 0.032, 0.024, 8.1, 0.012);
     box(white, side * 1.27, -4, 2.68, 0.07, 8.05, 0.046);
     for (let i = 0; i < 3; i++) {
       box(0x293447, side * (2.4 + i * 1.45), -9.8, 0.64, 0.18, 0.18, 1.28);
@@ -203,19 +203,6 @@ export function entrance(route: Walk, theme: Venue) {
     box(0x242e43, 0, -7.5 + i, 2.68, 3.14, 0.092, 0.084);
     box(0x2b364e, 0, -7.5 + i, 0.028, 3.4, 0.016, 0.004);
     if (i % 2 === 0) box(white, 0, -7.5 + i, 2.625, 1.37, 0.23, 0.052);
-  }
-  for (let i = 0; i < 6; i++) {
-    for (const side of [-1, 1])
-      box(
-        trim,
-        side * 0.126,
-        -10.45 + i * 1.84,
-        0.044,
-        0.33,
-        0.06,
-        0.01,
-        -side * 0.58,
-      );
   }
   box(black, 0, -1.4, 2.46, 2.62, 0.13, 0.42);
   text("SECTION " + route.block, -1.48, 2.45, 1.75, white);

@@ -1,4 +1,5 @@
 "use client";
+import Light from "../light";
 import { useEffect, useState } from "react";
 import {
   ArrowLeft,
@@ -172,7 +173,7 @@ function Directory() {
             <ArrowLeft size={16} />
             {tr(venue ? "All stadiums" : "Back to matches")}
           </a>
-          <LanguagePicker />
+          <div className="lightPair"><Light/><LanguagePicker /></div>
         </div>
       </nav>
       {venue ? (

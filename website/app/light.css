@@ -1,0 +1,201 @@
+.lightPair {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.lightButton {
+  color: #ffd591;
+}
+:root[data-light="day"] .lightButton {
+  color: #19578f;
+  background: #f1faff;
+}
+:root[data-light="day"] .step0 .theater:before {
+  filter: blur(18px) brightness(1.65);
+  opacity: 0.4;
+}
+:root[data-light="day"] .step0 .theater {
+  background: #cfe5fc;
+}
+:root[data-light="day"] .step0 .backdrop {
+  filter: brightness(1.25) saturate(1.14);
+}
+:root[data-light="day"] .step0 .shade {
+  background: linear-gradient(
+    #e1f2fff2,
+    transparent 32%,
+    #cddff1b0 63%,
+    #eef5ff
+  );
+}
+:root[data-light="day"] .step4 .shade {
+  background: linear-gradient(
+    #12284463,
+    transparent 20%,
+    transparent 83%,
+    #11243a57
+  );
+}
+:root[data-light="day"] :is(.step0, .step4) header .glass,
+:root[data-light="day"] .step0 :is(.fixture, .switcher .glass, .atlasExplore),
+:root[data-light="day"] .pointDock,
+:root[data-light="day"] :is(.groupsPage, .atlasPage) .glass {
+  background: #f7fbffff;
+  border-color: #afc7df;
+  color: #123053;
+  box-shadow: 0 5px 22px #112d491f;
+}
+:root[data-light="day"]
+  :is(.step0, .groupsPage, .atlasPage)
+  :is(
+    header,
+    .wcBrand,
+    .demo,
+    .switcher,
+    .groupsEyebrow,
+    .storyEyebrow,
+    .storyNumber
+  ) {
+  color: #0d2e4f;
+}
+:root[data-light="day"] .step0 .switcher h1 {
+  background: #eff8ffed;
+  padding: 7px 15px;
+  border-radius: 25px;
+  text-shadow: none;
+}
+:root[data-light="day"]
+  :is(.step0 .fixture, .pointDock, .groupsPage, .moroccoStory)
+  :is(small, .cardtop, p, .groupsFooter) {
+  color: #405c78;
+}
+:root[data-light="day"]
+  .pointDock
+  :is(.walkStart, .compareStart, .previewButtons button:not(.here), .round) {
+  color: #14527c;
+  background: #deedfc;
+  border-color: #bad4eb;
+}
+:root[data-light="day"] .pointDock .compareStart svg {
+  color: #14527c;
+}
+:root[data-light="day"] :is(.groupsPage, main.atlasPage, .moroccoStory) {
+  background: #edf5fb;
+  color: #122b45;
+}
+:root[data-light="day"]
+  :is(.groupCard, .storyCard, .atlasPanels article, .atlasCaption) {
+  background: #fff;
+  color: #102f4e;
+  border-color: #c3d6eb;
+}
+:root[data-light="day"] .groupCard :is(.groupSeed, h2) {
+  color: #2165a0;
+}
+:root[data-light="day"]
+  .atlasPage
+  :is(.atlasHero, .atlasPanels, .atlasGrid, .atlasGate) {
+  color: white;
+}
+@media (max-width: 410px) {
+  .actions .lightButton {
+    width: 32px;
+    height: 32px;
+    min-height: 32px;
+  }
+  .step4 .actions,
+  .step0 .actions {
+    gap: 4px;
+  }
+}
+@media (max-width: 360px) {
+  .actions .lightButton {
+    position: absolute;
+    top: 48px;
+    inset-inline-end: 0;
+  }
+}
+:root[data-light="day"] .fixture :is(.cardfoot, .cardfoot b, .vs, .pick) {
+  color: #294f78;
+}
+:root[data-light="day"] .fixture .cardfoot {
+  border-color: #20385844;
+}
+:root[data-light="day"] .dots button:before {
+  background: #6f8fad;
+}
+:root[data-light="day"] .dots button.on:before {
+  background: #194880;
+}
+:root[data-light="day"]
+  :is(
+    .atlasIntro p,
+    .atlasCaption p,
+    .atlasPage footer,
+    .storyFooter,
+    .storyLink,
+    .cityChips span,
+    .groupCard h2 span,
+    .atlasIntro .atlasKicker
+  ) {
+  color: #34516b;
+}
+:root[data-light="day"] :is(.atlasTop, .groupsNav, .switcher, .demo) {
+  text-shadow: none;
+}
+:root[data-light="day"] .cityChips span {
+  background: #ebf3fd;
+  border-color: #d5e5f6;
+}
+:root[data-light="day"] .storyFooter {
+  padding-bottom: 20px;
+}
+:root[data-light="day"] .fixture .vs {
+  color: #456588;
+}
+:root[data-light="day"] .groupCard li {
+  border-color: #dceafd;
+}
+:root[data-light="day"] .step4 .walkStart svg {
+  color: #11508c;
+}
+@media (max-width: 465px) {
+  .actions:has(.bell) .lightButton {
+    position: absolute;
+    top: 48px;
+    inset-inline-end: 0;
+  }
+}
+:root[data-light="day"] .adminPage {
+  background: #edf4fb;
+  --admin-line: #b0c4db75;
+}
+:root[data-light="day"] .adminTop {
+  background: white;
+}
+:root[data-light="day"]
+  .adminPage
+  :is(
+    .adminReturn,
+    .adminTop .wcBrand,
+    .adminMenu a,
+    .adminLayout .adminHeading,
+    .adminLayout .adminHeading span
+  ) {
+  color: #123454;
+  text-shadow: none;
+}
+:root[data-light="day"] .adminMenu a[aria-current] {
+  background: #d3e4fa;
+}
+:root[data-light="day"] .adminMenu a:hover {
+  background: #c3ddfb;
+}
+:root[data-light="day"] .adminPage .officeBody:has(.kpiGrid) {
+  background: #111c2d;
+  border-radius: 20px;
+  padding: 16px;
+}
+:root[data-light="day"] .adminActions .lightButton {
+  padding: 0;
+}

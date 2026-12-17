@@ -1,4 +1,6 @@
 "use client";
+import Assistant from "./assistant";
+import Light from "./light";
 import { useLanguage, LanguageProvider, LanguagePicker } from "./language";
 import {
   createContext,
@@ -26,9 +28,7 @@ import {
   X,
   MapPin,
   Rotate3D,
-  Navigation,
-  Pause,
-  Play,
+  Footprints,
   SkipForward,
   Printer,
   AlertCircle,
@@ -49,14 +49,14 @@ import {
 import Stadium from "./stadium";
 import Brand from "./brand";
 import { Comparison, Finder } from "./seat-finder";
-import { defaults, type Choice } from "../lib/finder";
+import { defaults, available, type Result, type Choice } from "../lib/finder";
 import themes, {
   accessType,
   gateCode,
   loadLayout,
   venueFor,
 } from "../lib/designs";
-import type { ViewControls, WalkProgress } from "../lib/view";
+import type { ViewControls } from "../lib/view";
 import type { Spot, Pose } from "../lib/stadium";
 import { useLive, passes, type SeatRef } from "./matchday";
 import Office, { type Panel } from "./office";
@@ -173,9 +173,15 @@ function Scene({
 }) {
   const { tr } = useLanguage();
 
-  const marker = useRef<HTMLDivElement>(null);
   const ref = useRef<HTMLCanvasElement>(null);
   const [mode, setMode] = useState("loading");
+  const [showHint, setShowHint] = useState(true);
+
+  useEffect(() => {
+    if (mode !== "live" || !showHint) return;
+    const timer = window.setTimeout(() => setShowHint(false), 3000);
+    return () => window.clearTimeout(timer);
+  }, [mode, showHint]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -188,7 +194,6 @@ function Scene({
             seat,
             blocks,
             controller.signal,
-            marker.current,
             fixture,
           );
           if (!controller.signal.aborted && controls) {
@@ -216,6 +221,10 @@ function Scene({
       <canvas
         ref={ref}
         tabIndex={walking ? -1 : 0}
+        onPointerDown={() => setShowHint(false)}
+        onKeyDown={(event) => {
+          if (event.key.startsWith("Arrow")) setShowHint(false);
+        }}
         aria-label={
           walking
             ? tr("Animated route from the gate to your seat")
@@ -223,10 +232,7 @@ function Scene({
         }
         className={"live " + mode}
       />
-      <div ref={marker} className="walkMarker" aria-hidden="true">
-        {tr("Seat")} {seat[1]}
-      </div>
-      {!walking && (
+      {!walking && (mode === "loading" || showHint) && (
         <div className="help">
           {mode === "loading" ? (
             <>
@@ -242,66 +248,6 @@ function Scene({
         </div>
       )}
     </>
-  );
-}
-function WalkPlayer({
-  state,
-  api,
-  block,
-  seat,
-}: {
-  state: WalkProgress;
-  api: ViewControls;
-  block: number;
-  seat: Seat;
-}) {
-  const { tr } = useLanguage();
-
-  const { seconds, duration, paused, phase } = state;
-  return (
-    <div className="walkPlayer">
-      <div className="walkDestination glass">
-        <Navigation size={17} aria-hidden="true" />
-        {tr("Section")} {block} {tr("· Row")} {seat[0]} {tr("· Seat")} {seat[1]}
-      </div>
-      <footer className="walkBar glass">
-        <button
-          autoFocus
-          className="round glass"
-          aria-label={
-            paused ? tr("Resume walkthrough") : tr("Pause walkthrough")
-          }
-          onClick={api.toggle}
-        >
-          {paused ? <Play /> : <Pause />}
-        </button>
-        <div className="walkTimeline">
-          <div>
-            <strong aria-live="polite">{tr(phase)}</strong>
-            <small>
-              {Math.ceil(duration - seconds)}
-              {tr("s")}
-            </small>
-          </div>
-          <input
-            aria-label={tr("Walkthrough progress")}
-            type="range"
-            min={0}
-            max={duration}
-            step="any"
-            value={seconds}
-            onChange={(e) => api.seek(e.currentTarget.valueAsNumber)}
-          />
-        </div>
-        <button
-          className="walkSkip"
-          onClick={api.finish}
-          aria-label={tr("Skip to seat")}
-        >
-          {tr("Skip")} <SkipForward size={16} />
-        </button>
-      </footer>
-    </div>
   );
 }
 function Pass({
@@ -513,7 +459,7 @@ function Home() {
   const [stockId, setStockId] = useState<number>();
   const [adding, add] = useState(false);
   const [controls, setControls] = useState<ViewControls | null>(null);
-  const [walk, setWalk] = useState<WalkProgress | null>(null);
+  const [walk, setWalk] = useState(false);
   const stadiumView = useRef<Pose | null>(null);
   const [tickets, setTickets] = useState<Order[]>([]),
     [order, setOrder] = useState<Order | null>(null);
@@ -756,6 +702,45 @@ function Home() {
       !seats.find((q) => code(q) === id)?.[6] ||
       sold.includes(block + "-" + id),
   );
+  async function previewAtlas(f: Fixture, r: Result, checkout: boolean) {
+    const [stock, layout] = await Promise.all([
+      api<Stock>("stock?fixture=" + f.id),
+      loadLayout(f.design, new AbortController().signal),
+    ]);
+    const live = stock.match;
+    if (
+      !live?.open ||
+      live.design !== f.design ||
+      cost(0, r.block, live.base) !== r.price ||
+      !available(
+        r,
+        applyRules(layout, stock.overrides ?? []),
+        new Set(stock.sold),
+      )
+    ) {
+      throw Error("Seats or price changed. Search again.");
+    }
+    if (checkout && user?.verified) {
+      if (hold)
+        throw Error("Finish or release your previous hold in My tickets.");
+      const h = await api<Hold>("holds", {
+        fixture: f.id,
+        block: r.block,
+        seats: r.seats,
+        amount: r.price * r.seats.length,
+      });
+      setHold(h);
+    }
+    ++latest.current;
+    setMatch(indexFor(f.id));
+    setLayout({ design: f.design, blocks: layout });
+    setRules(stock.overrides ?? []);
+    setStockId(f.id);
+    setSold(stock.sold);
+    previewGroup(r);
+    if (checkout)
+      open(!user ? "login" : !user.verified ? "verifyCode" : "checkout");
+  }
   async function reserve() {
     if (spring && user && hold) {
       open("checkout");
@@ -846,7 +831,7 @@ function Home() {
               fixture={active.design}
               seat={chosen}
               blocks={blocks}
-              walking={!!walk}
+              walking={walk}
               ready={setControls}
             />
           )}
@@ -872,6 +857,7 @@ function Home() {
                 <Trophy size={17} aria-hidden="true" />
                 {tr("Groups")}
               </a>
+              <Light />
               <LanguagePicker />
               {spring && user && (
                 <button
@@ -1035,16 +1021,18 @@ function Home() {
                     ))}
                   </div>
                 </div>
-                <a
-                  className="atlasExplore glass"
-                  href={profile ? "/stadiums/" + profile.id : "/stadiums"}
-                >
-                  <MapPin size={17} />
-                  {profile
-                    ? tr("Stadium guide") + " · " + tr(active.city)
-                    : tr("Explore Morocco’s six stadiums")}{" "}
-                  <ChevronRight size={17} />
-                </a>
+                <div className="fanTools">
+                  <a
+                    className="atlasExplore glass"
+                    href={profile ? "/stadiums/" + profile.id : "/stadiums"}
+                  >
+                    <MapPin size={17} />
+                    {profile
+                      ? tr("Stadium guide") + " · " + tr(active.city)
+                      : tr("Explore Morocco’s six stadiums")}{" "}
+                    <ChevronRight size={17} />
+                  </a>
+                </div>
                 <section className="moroccoStory" aria-labelledby="story-title">
                   <div className="storyIntro">
                     <span className="storyEyebrow">
@@ -1216,136 +1204,138 @@ function Home() {
               />
             )}
             {stage === 4 && chosen && walk && controls && (
-              <WalkPlayer
-                state={walk}
-                api={controls}
-                block={block}
-                seat={chosen}
-              />
+              <button
+                autoFocus
+                className="walkSkip glass"
+                onClick={controls.finish}
+                aria-label={tr("Skip to seat")}
+              >
+                {tr("Skip")} <SkipForward size={16} aria-hidden="true" />
+              </button>
             )}
             {stage === 4 && chosen && !walk && (
-              <>
-                <button
-                  className="compareStart glass"
-                  disabled={busy}
-                  onClick={() => {
-                    stadiumView.current = null;
-                    pin({ block, seats: selected, preview });
-                    change(1);
-                  }}
-                >
-                  <Columns2 size={17} />
-                  {tr("Compare views")}
-                </button>
-                <footer className="pointDock glass">
-                  <div className="pointIdentity">
-                    <button
-                      className="round glass"
-                      disabled={busy}
-                      onClick={back}
-                      aria-label={tr("Back to seats")}
-                      title={tr("Back to seats")}
-                    >
-                      <ChevronLeft />
-                    </button>
-                    <div>
-                      <strong>{tr(rows([code(chosen)]))}</strong>
-                      <small>
-                        {tr("Section")} {block} · €{cost(m, block, active.base)}{" "}
-                        {tr("per seat")}
-                        {accessType(block, code(chosen)) && (
-                          <> · {tr(accessType(block, code(chosen))!)}</>
-                        )}
-                        {profile && (
-                          <>
-                            {" "}
-                            · {tr("Gate")} <bdi>{gateCode(block)}</bdi>
-                          </>
-                        )}
-                      </small>
-                    </div>
-                    <button
-                      className="walkStart"
-                      title={tr(
-                        accessType(block, code(chosen))
-                          ? "Level route"
-                          : "Walk from the gate to this seat",
+              <footer className="pointDock glass">
+                <div className="pointIdentity">
+                  <button
+                    className="round glass"
+                    disabled={busy}
+                    onClick={back}
+                    aria-label={tr("Back to seats")}
+                    title={tr("Back to seats")}
+                  >
+                    <ChevronLeft />
+                  </button>
+                  <div>
+                    <strong>{tr(rows([code(chosen)]))}</strong>
+                    <small>
+                      {tr("Section")} {block} · €{cost(m, block, active.base)}{" "}
+                      {tr("per seat")}
+                      {accessType(block, code(chosen)) && (
+                        <> · {tr(accessType(block, code(chosen))!)}</>
                       )}
-                      disabled={busy || !controls}
-                      onClick={() => controls?.start(block, setWalk)}
-                    >
-                      <Navigation size={16} aria-hidden="true" />
-                      {accessType(block, code(chosen))
-                        ? tr("Level route")
-                        : tr("naviguate")}
-                    </button>
+                      {profile && (
+                        <>
+                          {" "}
+                          · {tr("Gate")} <bdi>{gateCode(block)}</bdi>
+                        </>
+                      )}
+                    </small>
                   </div>
-                  {selected.length > 1 && (
-                    <div className="previewButtons">
-                      {selected.map((id, i) => (
-                        <button
-                          disabled={busy}
-                          key={id}
-                          className={preview === i ? "here" : ""}
-                          onClick={() => look(i)}
-                          aria-label={tr("Preview ") + tr(rows([id]))}
-                        >
-                          {i + 1}
-                        </button>
-                      ))}
-                      <button
-                        disabled={busy}
-                        aria-label={tr("Remove this seat")}
-                        title={tr("Remove this seat")}
-                        onClick={() => {
-                          select(selected.filter((_, i) => i !== preview));
-                          look(0);
-                        }}
-                      >
-                        <X size={16} />
-                      </button>
-                    </div>
-                  )}
-                  <div className="pointActions">
-                    {!unavailable && selected.length < 6 && (
-                      <button
-                        className="more"
-                        disabled={busy}
-                        onClick={() => {
-                          change(1);
-                          add(true);
-                        }}
-                      >
-                        {tr("Add seat")}
-                      </button>
+                  <button
+                    className="walkStart"
+                    title={tr(
+                      accessType(block, code(chosen))
+                        ? "Level route"
+                        : "Walk from the gate to this seat",
                     )}
+                    disabled={busy || !controls}
+                    onClick={() => controls?.start(block, setWalk)}
+                  >
+                    <Footprints size={16} aria-hidden="true" />
+                    {accessType(block, code(chosen))
+                      ? tr("Level route")
+                      : tr("naviguate")}
+                  </button>
+                </div>
+                {selected.length > 1 && (
+                  <div className="previewButtons">
+                    {selected.map((id, i) => (
+                      <button
+                        disabled={busy}
+                        key={id}
+                        className={preview === i ? "here" : ""}
+                        onClick={() => look(i)}
+                        aria-label={tr("Preview ") + tr(rows([id]))}
+                      >
+                        {i + 1}
+                      </button>
+                    ))}
                     <button
-                      disabled={
-                        busy ||
-                        !session ||
-                        (!hold && (unavailable || !active.open))
-                      }
-                      className="primary"
-                      onClick={reserve}
+                      disabled={busy}
+                      aria-label={tr("Remove this seat")}
+                      title={tr("Remove this seat")}
+                      onClick={() => {
+                        select(selected.filter((_, i) => i !== preview));
+                        look(0);
+                      }}
                     >
-                      {busy
-                        ? tr("Booking…")
-                        : hold
-                          ? tr("Resume checkout")
-                          : !active.open
-                            ? tr("Sales closed")
-                            : unavailable
-                              ? tr("Seat taken")
-                              : tr("Book ") +
-                                (selected.length > 1
-                                  ? selected.length + tr(" seats")
-                                  : tr("seat")) +
-                                " · " +
-                                money(subtotal)}
+                      <X size={16} />
                     </button>
                   </div>
-                </footer>
-              </>
+                )}
+                <div className="pointActions">
+                  <button
+                    className="compareStart"
+                    aria-label={tr("Compare views")}
+                    title={tr("Compare views")}
+                    disabled={busy}
+                    onClick={() => {
+                      stadiumView.current = null;
+                      pin({ block, seats: selected, preview });
+                      change(1);
+                    }}
+                  >
+                    <Columns2 size={17} aria-hidden="true" />
+                    <span>{tr("Compare views")}</span>
+                  </button>
+                  {!unavailable && selected.length < 6 && (
+                    <button
+                      className="more"
+                      disabled={busy}
+                      onClick={() => {
+                        change(1);
+                        add(true);
+                      }}
+                    >
+                      {tr("Add seat")}
+                    </button>
+                  )}
+                  <button
+                    disabled={
+                      busy ||
+                      !session ||
+                      (!hold && (unavailable || !active.open))
+                    }
+                    className="primary"
+                    onClick={reserve}
+                  >
+                    {busy
+                      ? tr("Booking…")
+                      : hold
+                        ? tr("Resume checkout")
+                        : !active.open
+                          ? tr("Sales closed")
+                          : unavailable
+                            ? tr("Seat taken")
+                            : tr("Book ") +
+                              (selected.length > 1
+                                ? selected.length + tr(" seats")
+                                : tr("seat")) +
+                              " · " +
+                              money(subtotal)}
+                  </button>
+                </div>
+              </footer>
             )}
             {stage === 5 && order && (
               <div className="success">
@@ -1374,6 +1364,23 @@ function Home() {
             )}
           </section>
         }
+        {stage === 0 && spring && !panel && !wallet && (
+          <Assistant
+            key={user?.id ?? "guest"}
+            user={user}
+            matches={matches}
+            current={active}
+            preview={previewAtlas}
+            account={(support) => {
+              if (!user) open("login");
+              else if (support) open("support");
+              else {
+                void refresh();
+                showWallet(true);
+              }
+            }}
+          />
+        )}
         {wallet && (
           <div className="overlay" onClick={() => showWallet(false)}>
             <div

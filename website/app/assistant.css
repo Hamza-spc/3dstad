@@ -1,0 +1,339 @@
+.askAtlas,
+.atlasChat {
+  font-family: inherit;
+  color: #f6faff;
+}
+.askAtlas {
+  position: fixed;
+  z-index: 6;
+  right: calc(clamp(16px, 2vw, 32px) + env(safe-area-inset-right));
+  bottom: calc(clamp(16px, 3vh, 32px) + env(safe-area-inset-bottom));
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  color: white;
+  border: 1px solid #b3eaffaa;
+  background: radial-gradient(
+    ellipse at 26% 0%,
+    #68dfff,
+    #1686ff 46%,
+    #104ac8 92%
+  );
+  box-shadow:
+    inset 0 2px 3px #ffffff54,
+    0 4px 16px #03174455,
+    0 0 24px #228cff55;
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease;
+}
+.askAtlas svg {
+  width: 55%;
+  filter: drop-shadow(0 2px 2px #00399644);
+}
+.askAtlas::after {
+  content: attr(aria-label);
+  position: absolute;
+  right: calc(100% + 10px);
+  width: max-content;
+  padding: 8px 13px;
+  border: 1px solid #badfff42;
+  border-radius: 22px;
+  background: #0b172cef;
+  color: white;
+  font-size: 14px;
+  font-weight: 600;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+.askAtlas:focus-visible::after {
+  opacity: 1;
+}
+@media (hover: hover) {
+  .askAtlas:hover::after {
+    opacity: 1;
+  }
+  .askAtlas:hover {
+    transform: translateY(-3px) scale(1.04);
+    box-shadow:
+      inset 0 2px 3px #ffffff54,
+      0 5px 24px #007bff88;
+  }
+}
+.askAtlas:has(+ .atlasChat[open]) {
+  opacity: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .askAtlas,
+  .askAtlas::after {
+    transition: none;
+  }
+  .askAtlas:hover {
+    transform: none;
+  }
+}
+.chatHead > svg,
+.chatIntro svg {
+  color: #7ef4da;
+}
+.atlasChat {
+  margin: auto 22px auto auto;
+  width: min(420px, 94vw);
+  max-width: none;
+  height: min(740px, 93dvh);
+  max-height: 96dvh;
+  overflow: hidden;
+  border: 1px solid #bbddff40;
+  border-radius: 26px;
+  padding: 0;
+  box-shadow: 0 24px 90px #02061388;
+  background:
+    radial-gradient(ellipse at top right, #1c344e, transparent 48%), #0c1423;
+}
+.atlasChat[open] {
+  display: flex;
+  flex-direction: column;
+}
+.atlasChat::backdrop {
+  background: #060b1880;
+  backdrop-filter: blur(4px);
+}
+.chatHead,
+.atlasChat form,
+.chatMenu,
+.chatMatch,
+.chatLog article div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.chatHead {
+  padding: 18px 16px;
+  border-bottom: 1px solid #ffffff20;
+}
+.chatHead strong {
+  margin-inline-end: auto;
+  font-size: 19px;
+}
+.chatHead select,
+.atlasChat button {
+  font: inherit;
+  color: inherit;
+  border: 1px solid #c3d6ff2b;
+  background: #daeaff0a;
+  border-radius: 25px;
+  min-height: 37px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 550;
+}
+.chatHead select {
+  max-width: 94px;
+}
+.chatHead button {
+  width: 37px;
+}
+.atlasChat button:hover {
+  background-color: #1470be40;
+}
+.atlasChat button:disabled {
+  opacity: 0.5;
+}
+.atlasChat button svg,
+.chatMatch svg {
+  width: 16px;
+}
+.chatLog {
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 18px;
+  line-height: 1.45;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.chatIntro {
+  padding: 12% 4% 0;
+}
+.chatIntro h2 {
+  font-size: 32px;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+  margin: 12px 0;
+}
+.chatIntro p,
+.chatLog small {
+  color: #aac0d9;
+}
+.chatLog small {
+  font-size: 12px;
+  margin-top: 4px;
+}
+.chatLog p {
+  white-space: pre-line;
+}
+.chatLog .query {
+  width: fit-content;
+  max-width: 85%;
+  margin: 18px 0 18px auto;
+  border-radius: 18px 18px 3px 18px;
+  padding: 10px 14px;
+  background: #115cad;
+}
+.chatLog [role="alert"] {
+  color: #ffc9c3;
+}
+.atlasChat .chatMatch,
+.chatLog article {
+  margin-top: 9px;
+  width: 100%;
+  border-radius: 16px;
+  border: 1px solid #bfe4ff26;
+  padding: 13px;
+  background: #a2cdff0e;
+  color: inherit;
+  text-decoration: none;
+  text-align: start;
+  justify-content: space-between;
+}
+.chatLog article strong {
+  float: inline-end;
+  color: #7af4dc;
+}
+.chatLog article div {
+  margin-top: 10px;
+}
+.chatLog article button {
+  flex: 1;
+}
+.chatLog article button:last-child,
+.atlasChat form button {
+  background: #126ee2;
+  color: white;
+}
+.chatMenu {
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  gap: 5px;
+}
+.chatMenu button {
+  font-size: 12px;
+  min-height: 32px;
+  padding: 4px 9px;
+  color: #b5deff;
+}
+.atlasChat form {
+  background: #0003;
+  border: 1px solid #c2e1ff4d;
+  padding: 6px;
+  margin: 0 14px 14px;
+  border-radius: 28px;
+}
+.atlasChat form input {
+  flex: 1;
+  min-width: 0;
+  padding: 0 10px;
+  border: none;
+  outline: none;
+  background: none;
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+}
+.atlasChat form:focus-within {
+  border-color: #63c8ff;
+}
+.atlasChat form button {
+  width: 39px;
+  height: 39px;
+}
+@media (max-width: 630px) {
+  .atlasChat {
+    width: 100%;
+    margin: auto 0 0;
+    border-radius: 22px 22px 0 0;
+    height: 92dvh;
+  }
+  .askAtlas {
+    width: 50px;
+    height: 50px;
+  }
+  .askAtlas::after {
+    display: none;
+  }
+  .chatHead {
+    padding: 12px;
+  }
+  .chatMenu {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    flex-shrink: 0;
+  }
+  .chatMenu button {
+    white-space: nowrap;
+  }
+}
+.fanTools {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 24px;
+  padding-inline: 10px;
+}
+.step0 .fanTools .atlasExplore {
+  position: static;
+  transform: none;
+  margin: 0;
+  white-space: normal;
+  min-height: 44px;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+@media (max-width: 560px) {
+  .step0 .fanTools .atlasExplore {
+    font-size: 12px;
+    min-height: 40px;
+    gap: 5px;
+    padding: 9px 11px;
+    flex-shrink: 1;
+    line-height: 1.25;
+  }
+  .step0 .fanTools .atlasExplore svg:last-child {
+    display: none;
+  }
+  .step0 .home {
+    padding-bottom: 10px;
+  }
+}
+.chatIntro small {
+  line-height: 1.6;
+  margin-top: 18px;
+  max-width: 28ch;
+}
+.chatLog {
+  position: relative;
+}
+
+.step0:has(.askAtlas) .moroccoStory {
+  padding-bottom: calc(90px + env(safe-area-inset-bottom));
+}
+@media (max-width: 560px) and (max-height: 610px) {
+  .step0 .home {
+    padding-top: 36svh;
+  }
+}
+
+@media (max-width: 430px) {
+  .step0 .fanTools .atlasExplore {
+    max-width: calc(100vw - 152px - 2 * env(safe-area-inset-right));
+    text-align: center;
+    text-wrap: balance;
+  }
+}
+@media (max-width: 350px) {
+  .step0 .fanTools .atlasExplore svg {
+    display: none;
+  }
+}
