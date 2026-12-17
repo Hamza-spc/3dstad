@@ -231,36 +231,6 @@ body:has(.office[open]) {
   .office .officeBox {
     padding: 12px;
   }
-  .accountBtn {
-    max-width: 105px;
-    padding: 0 11px;
-    gap: 5px;
-  }
-  .actions:has(.accountBtn) {
-    gap: 6px;
-  }
-  .actions:has(.accountBtn) .demo {
-    display: none;
-  }
-  .actions:has(.accountBtn) .my {
-    padding: 0 11px;
-    gap: 5px;
-  }
-  .actions:has(.accountBtn) .my svg {
-    display: none;
-  }
-}
-@media (max-width: 375px) {
-  .accountBtn svg {
-    display: none;
-  }
-  .accountBtn {
-    max-width: 80px;
-  }
-  .actions:has(.accountBtn) .my {
-    font-size: 0.84rem;
-    padding: 0 8px;
-  }
 }
 .teamCode {
   display: inline-grid;

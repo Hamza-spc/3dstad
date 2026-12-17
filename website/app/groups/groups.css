@@ -1,0 +1,137 @@
+.groupsPage {
+  height: auto;
+  min-height: 100dvh;
+  overflow: visible;
+  padding: 28px clamp(20px, 5vw, 76px) 48px;
+  background: radial-gradient(ellipse at 50% -18%, #204267, #101b2a 38%, #080e18 78%);
+  color: #f5f7fc;
+}
+.groupsPage > * {
+  max-width: 1360px;
+  margin-inline: auto;
+}
+.groupsNav {
+  position: static;
+}
+.groupsBack {
+  color: inherit;
+  text-decoration: none;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+}
+.groupsBack:hover {
+  color: #b4d6ff;
+}
+[dir="rtl"] .groupsBack svg {
+  transform: rotate(180deg);
+}
+.groupsHero {
+  margin-block: clamp(40px, 6vh, 75px) 32px;
+}
+.groupsEyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #acd6ff;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+.groupsHero h1 {
+  font-size: clamp(38px, 5.5vw, 76px);
+  line-height: 1.05;
+  margin: 15px 0 13px;
+  letter-spacing: -0.06em;
+  font-weight: 700;
+}
+.groupsHero p, .groupsFooter {
+  line-height: 1.5;
+  color: #bfcde1;
+}
+.groupsGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.groupCard {
+  border: 1px solid #ffffff1c;
+  border-radius: 20px;
+  background: linear-gradient(145deg, #1c2a40ef, #101a2adf);
+  padding: 17px 20px 9px;
+}
+.groupCard:first-child {
+  background: linear-gradient(145deg, #392232, #161d2c 85%);
+  border-color: #e9697d59;
+}
+.groupCard h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin-bottom: 9px;
+  font-size: 24px;
+  font-weight: 750;
+}
+.groupCard h2 span {
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: #a1c2e3;
+}
+.groupCard:first-child h2 span {
+  color: #ffabb8;
+}
+.groupCard ol {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.groupCard li {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 44px;
+  border-top: 1px solid #ffffff12;
+}
+.groupSeed {
+  font: 600 11px Arial, sans-serif;
+  color: #94a9c2;
+  min-width: 18px;
+}
+.teamFlag {
+  font-size: 21px;
+  line-height: 1;
+}
+.teamName {
+  font-size: 15px;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.groupsFooter {
+  margin-top: 26px;
+  font-size: 13px;
+}
+[dir="rtl"] .groupsPage :is(h1, h2, h2 span, .groupsEyebrow) {
+  letter-spacing: normal;
+  line-height: 1.35;
+}
+@media (max-width: 1030px) {
+  .groupsGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 750px) {
+  .groupsPage { padding: 18px 15px 36px; }
+  .groupsGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .groupCard { padding: 14px 12px 7px; }
+  .groupCard li { gap: 7px; }
+  .teamName { font-size: 13px; }
+  .teamFlag { font-size: 18px; }
+  .groupsHero p { font-size: 14px; }
+}
+@media (max-width: 510px) {
+  .groupSeed { display: none; }
+}
+@media (max-width: 359px) {
+  .groupsGrid { grid-template-columns: 1fr; }
+}

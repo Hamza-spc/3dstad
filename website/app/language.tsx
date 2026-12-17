@@ -15,7 +15,13 @@ const Context = createContext<{
   lang: Language;
   change: (lang: Language) => void;
 }>({ lang: "en", change: () => {} });
-export function LanguageProvider({ children }: { children: ReactNode }) {
+export function LanguageProvider({
+  children,
+  title = "Stadium tickets",
+}: {
+  children: ReactNode;
+  title?: string;
+}) {
   const [lang, set] = useState<Language>("en");
   useEffect(() => {
     const stored = localStorage.getItem("wc2030.language");
@@ -25,13 +31,12 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     if (document.documentElement) {
       document.documentElement.lang = lang;
       document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+      const translated = words[title];
       document.title =
         "WC 2030 MOROCCO · " +
-        { en: "Stadium tickets", ar: "تذاكر المباريات", fr: "Billetterie" }[
-          lang
-        ];
+        (lang === "en" ? title : translated?.[lang === "fr" ? 0 : 1] ?? title);
     }
-  }, [lang]);
+  }, [lang, title]);
   return (
     <Context.Provider
       value={{

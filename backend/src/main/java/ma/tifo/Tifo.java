@@ -15,6 +15,8 @@ import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.scheduling.annotation.*;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.transaction.annotation.Transactional;
 
 @SpringBootApplication(exclude = UserDetailsServiceAutoConfiguration.class)
@@ -22,6 +24,14 @@ import org.springframework.transaction.annotation.Transactional;
 public class Tifo {
   public static void main(String[] args) {
     SpringApplication.run(Tifo.class, args);
+  }
+}
+
+@Controller
+class Pages {
+  @GetMapping({"/groups", "/groups/"})
+  String groups() {
+    return "forward:/index.html";
   }
 }
 

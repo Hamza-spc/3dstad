@@ -2,7 +2,7 @@
 
 ## Spring Boot and PostgreSQL
 
-Run `bash backend/start.sh` on the Mac and open [WC 2030 MOROCCO](http://127.0.0.1:8080). The [ticket office guide](backend/README.md) covers registration, local email previews, administrator credentials, the customer service inbox, seat holds, payments in test mode, reporting, deployment and importing earlier reservations. The Java build packages the 3D React app and API together.
+From the project folder, run `./run.sh` to start the local database and app. Then open [WC 2030 MOROCCO](http://127.0.0.1:8080). The [ticket office guide](backend/README.md) covers registration, local email previews, administrator credentials, the customer service inbox, seat holds, payments in test mode, reporting, deployment and importing earlier reservations. The Java build packages the 3D React app and API together.
 
 See the [match-day guide](backend/README.md#match-day) to try live seat updates, QR scanning, ticket transfers, in-app alerts, English, French and Arabic, and admin reports.
 

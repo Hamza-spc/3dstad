@@ -14,6 +14,7 @@ import {
   ArrowLeftRight,
   UserCircle,
   Ticket,
+  Trophy,
   ChevronLeft,
   ChevronRight,
   Maximize,
@@ -755,6 +756,10 @@ function Home() {
 
             <div className="actions">
               <span className="demo">{tr("Demo")}</span>
+              <a className="glass groupsButton" href="/groups">
+                <Trophy size={17} aria-hidden="true" />
+                {tr("Groups")}
+              </a>
               <LanguagePicker />
               {spring && user && (
                 <button
