@@ -12,6 +12,20 @@ bash backend/start.sh
 
 Open [WC 2030 MOROCCO](http://127.0.0.1:8080). The script creates a private local database under `backend/.data/pg` on 127.0.0.1 port 55432, installs missing web dependencies, builds the UI and launches the JAR. Use the same address when returning from an email link. The script saves generated local credentials in `backend/.data/local.env`. Keep this directory private. Restart with the same command. Ctrl+C stops Java. To stop the local database separately, run `pg_ctl -D backend/.data/pg stop`.
 
+### Local Brevo email
+
+The Mac launcher reads `backend/.data/brevo.properties` when all three identity fields below have values and `SMTP_HOST` is unset. The file stays outside Git. Keep it private with file mode 600. Use the SMTP login from Brevo, a dedicated SMTP key and an address verified for sending. Keep credentials out of chat, logs and shell history.
+
+```properties
+spring.mail.username=
+spring.mail.password=
+tifo.mail-from=
+spring.mail.host=smtp-relay.brevo.com
+spring.mail.port=2525
+```
+
+Restart with `bash backend/start.sh`. The local launcher enables SMTP connection testing and TLS hostname checks when the file is complete. Blank fields keep the default local preview mode. For deployment use the environment settings below.
+
 ### Google sign-in
 
 1. In the [Google Auth Platform](https://console.cloud.google.com/auth/clients), choose your project and finish the app branding and audience setup. Choose **External** to support personal accounts. If testing access is restricted, add the appropriate test users.
@@ -54,7 +68,7 @@ The repository root Dockerfile builds the frontend and the Java 21 JAR. For a Ja
 | Environment setting | Purpose |
 | --- | --- |
 | JDBC_URL, DB_USER, DB_PASSWORD | PostgreSQL JDBC connection, username and password. Use the provider's TLS settings. |
-| APP_ORIGIN | Exact HTTPS frontend origin, without a trailing slash. Used for mail links, secure cookies and Stripe returns. |
+| APP_ORIGIN | Exact HTTPS frontend origin, without a trailing slash. Used for mail links, secure cookies and Stripe returns. Defaults to Render's RENDER_EXTERNAL_URL when present. Set explicitly for a custom domain. |
 | GOOGLE_CLIENT_ID | Optional public OAuth web client ID for the website origin. Enables Google sign-in and account linking on the Spring edition. |
 | ADMIN_EMAIL, ADMIN_PASSWORD | Bootstrap a verified admin only if no administrator exists. Use unique credentials and remove both settings after provisioning. |
 | SMTP_HOST, SMTP_PORT, SMTP_USERNAME, SMTP_PASSWORD, MAIL_FROM | SMTP submission with STARTTLS. Default port 587. Local loopback previews write mail to disk if SMTP_HOST is empty. |
