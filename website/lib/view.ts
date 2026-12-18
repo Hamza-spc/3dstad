@@ -8,7 +8,7 @@ import { code, type Blocks, type Seat } from "./model";
 
 import themes, { accessType } from "./designs";
 import { bayModel, chairModel, venueBowl } from "./venues";
-import { geometry, accent, recolor, interior, venueMeshes } from "./venues";
+import { geometry, accent, recolor, interior, venueRoof } from "./venues";
 let pending: Promise<[T.BufferGeometry, T.BufferGeometry]> | undefined;
 export function preload() {
   if (!pending) pending = Promise.all([geometry("bowl", 280), chairModel()]);
@@ -28,9 +28,9 @@ export async function viewer(
   abort: AbortSignal,
   fixture = 0,
 ): Promise<ViewControls | undefined> {
-  const [[base, chair], [, roof], strip] = await Promise.all([
+  const [[base, chair], roof, strip] = await Promise.all([
     fixture >= 5 ? Promise.all([venueBowl(fixture), chairModel()]) : preload(),
-    venueMeshes(fixture),
+    venueRoof(fixture),
     fixture >= 5 ? loadBoards() : undefined,
   ]);
   if (abort.aborted) return;

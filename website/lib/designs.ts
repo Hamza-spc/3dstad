@@ -93,7 +93,12 @@ export function expandLayout(design: number, data: Bank[]): Blocks {
   if (total !== venue.capacity) throw Error("Incomplete venue");
   return result;
 }
+// Only the immutable layout is reused. Each stock response applies its own
+// closures and reservations, even when switching between games at one venue.
+let layoutCache: { design: number; blocks: Blocks } | undefined;
 export async function loadLayout(design: number, signal: AbortSignal) {
+  signal.throwIfAborted();
+  if (layoutCache?.design === design) return layoutCache.blocks;
   const profile = venueFor(design);
   const response = await fetch(
     profile ? "/venues/" + profile.id + "-layout.json" : "/seats.json",
@@ -102,5 +107,7 @@ export async function loadLayout(design: number, signal: AbortSignal) {
   if (!response.ok) throw Error("Unable to load seat data");
   const data = await response.json();
   signal.throwIfAborted();
-  return profile ? expandLayout(design, data as Bank[]) : (data as Blocks);
+  const blocks = profile ? expandLayout(design, data as Bank[]) : (data as Blocks);
+  layoutCache = { design, blocks };
+  return blocks;
 }

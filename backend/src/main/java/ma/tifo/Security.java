@@ -60,6 +60,9 @@ class Security {
     return "";
   }
 
+  @Value("${TIFO_METRICS_TOKEN:}")
+  String metricsToken;
+
   @Bean
   PasswordEncoder passwords() {
     return new BCryptPasswordEncoder(12);
@@ -88,6 +91,20 @@ class Security {
                         "/api/tifo/stock",
                         "/api/tifo/auth/**")
                     .permitAll()
+                    .requestMatchers("/actuator/health", "/actuator/health/**")
+                    .permitAll()
+                    .requestMatchers("/actuator/prometheus")
+                    .hasAnyRole("METRICS", "ADMIN")
+                    .requestMatchers(
+                        "/actuator",
+                        "/actuator/**",
+                        "/v3/api-docs",
+                        "/v3/api-docs/**",
+                        "/v3/api-docs.yaml",
+                        "/swagger-ui.html",
+                        "/swagger-ui/**",
+                        "/webjars/**")
+                    .hasRole("ADMIN")
                     .requestMatchers("/api/tifo/admin/**")
                     .hasRole("ADMIN")
                     .requestMatchers("/api/tifo/staff/**")
@@ -102,12 +119,34 @@ class Security {
               protected void doFilterInternal(
                   HttpServletRequest req, HttpServletResponse res, FilterChain chain)
                   throws IOException, ServletException {
+                String path = req.getServletPath();
+                if (path.isEmpty()) path = req.getRequestURI();
+                String auth = req.getHeader("Authorization");
+                if (path.equals("/actuator/prometheus")
+                    && metricsToken.length() >= 32
+                    && auth != null
+                    && MessageDigest.isEqual(
+                        ("Bearer " + metricsToken).getBytes(StandardCharsets.UTF_8),
+                        auth.getBytes(StandardCharsets.UTF_8))) {
+                  SecurityContextHolder.getContext()
+                      .setAuthentication(
+                          new UsernamePasswordAuthenticationToken(
+                              "scraper",
+                              null,
+                              List.of(new SimpleGrantedAuthority("ROLE_METRICS"))));
+                }
                 String hash = session(req);
-                if (!hash.isEmpty() && req.getRequestURI().startsWith("/api/")) {
+                if (!hash.isEmpty()
+                    && (path.startsWith("/api/")
+                        || path.startsWith("/actuator")
+                        || path.startsWith("/swagger-ui")
+                        || path.startsWith("/v3/api-docs")
+                        || path.startsWith("/webjars/"))) {
                   var users =
                       db.query(
-                          "select u.* from users u join sessions s on u.id=s.owner where s.digest=?"
-                              + " and s.expires>now() and u.enabled",
+                          "select u.id,u.email,u.name,u.role,u.verified from users u join sessions"
+                              + " s on u.id=s.owner where s.digest=? and s.expires>now() and"
+                              + " u.enabled",
                           (r, i) ->
                               new User(
                                   r.getObject("id", UUID.class),

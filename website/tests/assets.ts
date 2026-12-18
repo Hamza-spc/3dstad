@@ -1,0 +1,54 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { loadLayout } from "../lib/designs";
+import { applyRules } from "../lib/office";
+import { venueMeshes, venueRoof } from "../lib/venues";
+
+async function checkAssets() {
+  const requests: string[] = [];
+  const fetch = globalThis.fetch;
+  let fail = false;
+  globalThis.fetch = async (input) => {
+    const path = String(input);
+    requests.push(path);
+    assert.match(path, /^\/venues\/[a-z0-9-]+\.(bin|json)$/);
+    return fail
+      ? new Response(null, { status: 503 })
+      : new Response(new Uint8Array(readFileSync("public" + path)));
+  };
+  try {
+    const signal = new AbortController().signal;
+    const base = await loadLayout(10, signal);
+    const closed = applyRules(base, [
+      { venue: 10, block: 10001, seat: 1001, available: false },
+    ]);
+    assert.equal(closed[10001][0][6], 0);
+    assert.equal((await loadLayout(10, signal))[10001][0][6], 1);
+    await assert.rejects(loadLayout(10, AbortSignal.abort()), { name: "AbortError" });
+    assert.deepEqual(requests, ["/venues/fes-layout.json"]);
+    await loadLayout(9, signal);
+    await loadLayout(10, signal);
+    assert.equal(requests.length, 3, "only one expanded layout should be retained");
+
+    requests.length = 0;
+    fail = true;
+    await assert.rejects(venueRoof(10), /Geometry/);
+    fail = false;
+    const roof = await venueRoof(10);
+    assert.deepEqual(requests, ["/venues/fes-roof.bin", "/venues/fes-roof.bin"]);
+    const meshes = await venueMeshes(10);
+    assert.equal(meshes[1], roof);
+    assert.deepEqual(requests.slice(2), [
+      "/venues/fes-shell.bin",
+      "/venues/fes-district.bin",
+    ]);
+    meshes.forEach((mesh) => mesh.dispose());
+    console.log("Asset retries, layout eviction, live overrides and roof reuse passed");
+  } finally {
+    globalThis.fetch = fetch;
+  }
+}
+checkAssets().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

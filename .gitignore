@@ -20,3 +20,9 @@ node_modules/
 /backend/target/
 /backend/.data/
 /backend/.env*
+
+# Local operations and QA
+/ops/.env
+/ops/.runtime/
+/qa/test-results/
+/qa/playwright-report/

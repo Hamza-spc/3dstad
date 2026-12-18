@@ -15,6 +15,7 @@ import {
   indexSeats,
   initial,
   stadiumCamera,
+  sectionCandidates,
   projectChairs,
   sectionPose,
   pick,
@@ -53,6 +54,7 @@ for (const venue of profiles) {
   assert.equal(new Set(spots.map((s) => s.id)).size, capacity);
   const groups = groupSections(spots);
   assert.equal(groups.size, sections);
+  const candidates = sectionCandidates(groups);
   const counts = [0, 0, 0, 0];
   for (const bank of banks) {
     const { block, gate, zone, level } = bank;
@@ -130,6 +132,14 @@ for (const venue of profiles) {
         );
       }
       const camera = stadiumCamera(to, w, h);
+      if (bank === banks[0]) {
+        const nearby = candidates(camera);
+        assert(nearby.length < capacity / 2);
+        const projected = (items: typeof nearby) =>
+          projectChairs(camera, items, w, h).map(({ s }) => s.id).sort();
+        assert.deepEqual(projected(nearby), projected(spots));
+        if (w === 1360) console.log(id, nearby.length, "projection candidates");
+      }
       const boundary = projectBoundary(section, camera, w, h);
       const chairs = projectChairs(camera, section.seats, w, h);
       assert.equal(chairs.length, section.seats.length);

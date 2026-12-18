@@ -214,6 +214,29 @@ export function indexSeats(blocks: Blocks, sold: string[]) {
     }),
   );
 }
+// Skip entire sections outside the camera. Pad in stadium metres to retain
+// chairs whose selection area crosses the viewport edge.
+export function sectionCandidates(sections: Map<number, Section>) {
+  const p = new T.Vector3();
+  const banks = Array.from(sections.values(), ({ seats }) => {
+    const bounds = new T.Box3();
+    for (const { q, bay } of seats) {
+      bounds.expandByPoint(p.set(q[2], q[3], q[4] + (bay ? 0.05 : 0.54)));
+    }
+    return { bounds: bounds.expandByScalar(1.5), seats };
+  });
+  const frustum = new T.Frustum(), matrix = new T.Matrix4();
+  return (camera: T.PerspectiveCamera) => {
+    matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    frustum.setFromProjectionMatrix(matrix);
+    const result: Spot[] = [];
+    for (const bank of banks) {
+      if (frustum.intersectsBox(bank.bounds)) result.push(...bank.seats);
+    }
+    return result;
+  };
+}
+
 export function projectChairs(
   camera: T.PerspectiveCamera,
   spots: Spot[],
@@ -232,6 +255,7 @@ export function projectChairs(
     p.set(q[2], q[3], q[4] + (s.bay ? 0.05 : 0.54));
     const scale = f / p.distanceTo(camera.position);
     p.applyMatrix4(matrix);
+    if (p.z < -1 || p.z > 1) continue;
     const x = (p.x + 1) * w * 0.5,
       y = (1 - p.y) * h * 0.5;
     if (x < -scale || x > w + scale || y < -scale || y > h + scale) continue;
@@ -352,6 +376,7 @@ export async function stadium(
     bowl = fixture >= 5 ? base : interior(base, theme);
   pose.size = scaleFor(fixture);
   const sections = groupSections(spots);
+  const candidates = sectionCandidates(sections);
   // Use the projected outline to pick whole banks from the aerial view.
   // Only one anchor per section is needed for keyboard navigation at this scale.
   const anchors = Array.from(
@@ -530,7 +555,7 @@ export async function stadium(
     const all =
       pose.exterior || (flight && pose.zoom < 3)
         ? []
-        : projectChairs(cam, sectionPicking ? anchors : spots, width, height);
+        : projectChairs(cam, sectionPicking ? anchors : candidates(cam), width, height);
     visible = pose.focus ? all.filter((p) => p.s.b === pose.focus) : all;
     const close = (closeRange =
       !pose.exterior &&

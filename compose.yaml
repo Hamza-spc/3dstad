@@ -1,0 +1,100 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: tifo
+      POSTGRES_DB: tifo
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Use ops/stack.sh}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "tifo"]
+      interval: 3s
+      timeout: 3s
+      retries: 25
+
+  init:
+    image: eclipse-temurin:21-jre-alpine
+    user: "0:0"
+    entrypoint: ["sh", "-ec", "chown 10001:10001 /app/.data /logs /loki && chmod 700 /app/.data /loki && chmod 755 /logs"]
+    volumes:
+      - data:/app/.data
+      - access:/logs
+      - loki:/loki
+  app:
+    image: eclipse-temurin:21-jre-alpine
+    working_dir: /app
+    user: "10001:10001"
+    command: ["java", "-Xmx384m", "-jar", "/app/app.jar"]
+    depends_on:
+      db: {condition: service_healthy}
+      init: {condition: service_completed_successfully}
+    environment:
+      BIND_ADDRESS: 0.0.0.0
+      APP_ORIGIN: http://127.0.0.1:18081
+      JDBC_URL: jdbc:postgresql://db:5432/tifo
+      DB_USER: tifo
+      DB_PASSWORD: ${DB_PASSWORD:?}
+      ADMIN_EMAIL: admin@tifo.test
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?}
+      TIFO_METRICS_TOKEN: ${TIFO_METRICS_TOKEN:?}
+      TIFO_LOG_DIR: /logs
+    volumes:
+      - ./ops/.runtime/${COMPOSE_PROJECT_NAME}/app.jar:/app/app.jar:ro
+      - data:/app/.data
+      - access:/logs
+    ports: ["127.0.0.1:18081:8080"]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/actuator/health/readiness"]
+      interval: 5s
+      timeout: 4s
+      retries: 24
+      start_period: 25s
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.path=/prometheus", "--storage.tsdb.retention.time=7d", "--storage.tsdb.retention.size=256MB"]
+    volumes:
+      - ./ops/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./ops/monitoring/rules.yml:/etc/prometheus/rules.yml:ro
+      - ./ops/.runtime/${COMPOSE_PROJECT_NAME}/token:/run/secrets/token:ro
+      - metrics:/prometheus
+    ports: ["127.0.0.1:19090:9090"]
+  loki:
+    image: grafana/loki:3.5.5
+    depends_on:
+      init: {condition: service_completed_successfully}
+    command: ["-config.file=/etc/loki/tifo.yml"]
+    volumes:
+      - ./ops/monitoring/loki.yml:/etc/loki/tifo.yml:ro
+      - loki:/loki
+  collector:
+    image: fluent/fluent-bit:4.1.0
+    depends_on: [loki, app]
+    volumes:
+      - ./ops/monitoring/fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf:ro
+      - access:/logs:ro
+      - offsets:/state
+  grafana:
+    image: grafana/grafana:12.2.1
+    depends_on: [prometheus, loki]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/tifo/overview.json
+    ports: ["127.0.0.1:13000:3000"]
+    volumes:
+      - grafana:/var/lib/grafana
+      - ./ops/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./ops/monitoring/grafana/dashboards:/etc/tifo:ro
+volumes:
+  postgres:
+  data:
+  access:
+  metrics:
+  loki:
+  offsets:
+  grafana:

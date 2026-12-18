@@ -34,8 +34,9 @@ class Live extends TextWebSocketHandler {
   private final Map<String, WebSocketSession> clients = new ConcurrentHashMap<>();
   private final JdbcTemplate db;
 
-  Live(JdbcTemplate db) {
+  Live(JdbcTemplate db, io.micrometer.core.instrument.MeterRegistry metrics) {
     this.db = db;
+    metrics.gauge("tifo.live.connections", clients, Map::size);
   }
 
   @Override

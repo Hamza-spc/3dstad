@@ -6,6 +6,14 @@ From the project folder, run `./run.sh` to start the local database and app. The
 
 See the [match-day guide](backend/README.md#match-day) to try live seat updates, QR scanning, ticket transfers, in-app alerts, English, French and Arabic, and admin reports.
 
+## Phase 5 · Testing, monitoring and recovery
+
+Use `./run.sh` for the regular app. [Readiness](http://127.0.0.1:8080/actuator/health/readiness) checks Spring and PostgreSQL. Sign in as an administrator on the same host to open [Swagger UI](http://127.0.0.1:8080/swagger-ui/index.html).
+
+- `./ops/check.sh` runs the full local verification suite, including a separate checkout database and a temporary Docker stack.
+- `./ops/stack.sh up` starts an independent development app with Grafana, Prometheus and centralized logs. Stop it with `./ops/stack.sh down`.
+- `./ops/backup.sh` snapshots the native local database. The [engineering guide](ops/README.md) covers setup, test scope, recovery into a new database and CI delivery.
+
 ## Daylight, directions and Atlas AI
 
 Use the sun or moon in the header or stadium camera controls to switch lighting. The choice stays in this browser. Select **naviguate** or **Level route** in a seat preview to watch the walkthrough from the gate to your seat. Select **Skip** to jump straight to your seat view.

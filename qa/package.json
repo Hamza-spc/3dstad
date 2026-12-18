@@ -1,0 +1,1 @@
+{"name":"3dstad-qa","version":"1.0.0","private":true,"type":"module","scripts":{"test":"playwright test"},"devDependencies":{"@playwright/test":"1.64.1"}}

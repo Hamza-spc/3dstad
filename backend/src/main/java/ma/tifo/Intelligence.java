@@ -154,13 +154,7 @@ decision=excluded.decision, reviewed=now() where atlas_reviews.through_id<exclud
     var fixtures =
         db.queryForList(
             """
-  with totals as (
-    select f.id,count(*) filter(where coalesce(r.available,true) and coalesce(o.available,s.available)) as capacity
-    from current_fixtures f join venues v on v.id=f.venue join seats s on s.layout=v.layout
-    left join overrides r on r.venue=f.venue and r.block=s.block and r.seat=0
-    left join overrides o on o.venue=f.venue and o.block=s.block and o.seat=s.seat
-    group by f.id
-  ), sales as (
+  with sales as (
     select b.fixture,count(*) as sold,
       count(*) filter(where b.confirmed>=now()-interval '7 days') as recent,
       count(*) filter(where b.confirmed>=now()-interval '28 days') as month
@@ -177,7 +171,7 @@ decision=excluded.decision, reviewed=now() where atlas_reviews.through_id<exclud
     coalesce(s.recent,0) as recent,coalesce(s.month,0) as month,
     (select hour from peaks where fixture=f.id order by weight desc,hour limit 1) as peak,
     f.selling as selling
-  from current_fixtures f join totals t on t.id=f.id join venues v on v.id=f.venue
+  from current_fixtures f join venue_capacity t on t.venue=f.venue join venues v on v.id=f.venue
   left join sales s on s.fixture=f.id order by f.kickoff
 """);
     var busy =

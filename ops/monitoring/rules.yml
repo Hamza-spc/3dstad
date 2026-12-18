@@ -1,0 +1,21 @@
+groups:
+  - name: ticket-office
+    rules:
+      - alert: TicketOfficeDown
+        expr: up{job="tifo"} == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: Spring Boot metrics are unreachable
+      - alert: TicketOfficeNotReady
+        expr: tifo_ready == 0
+        for: 30s
+        labels: { severity: critical }
+        annotations:
+          summary: Application or database readiness check failed
+      - alert: TicketOfficeErrors
+        expr: sum(increase(http_server_requests_seconds_count{status=~"5.."}[5m])) > 5
+        for: 1m
+        labels: { severity: warning }
+        annotations:
+          summary: More than five server errors in the last five minutes

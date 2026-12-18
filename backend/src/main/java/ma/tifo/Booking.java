@@ -98,23 +98,26 @@ where coalesce(t.holder,b.owner)=? and b.status='CONFIRMED' and t.active group b
           "Finish or release your previous hold in My tickets.");
       endHold(previous, true);
     }
-    int price = 0;
-    for (int seat : s.seats) {
-      var chair =
-          db.queryForMap(
-              """
+    // One lookup for the whole group. Only the placeholders depend on the validated group size.
+    String slots = String.join(",", Collections.nCopies(s.seats.size(), "?"));
+    List<Object> params =
+        new ArrayList<>(List.of(f.get("venue"), f.get("venue"), s.block, f.get("layout")));
+    params.addAll(s.seats);
+    var chairs =
+        db.queryForList(
+            """
 select premium,coalesce(r.available,true) and coalesce(o.available,s.available) as available
 from seats s left join overrides r on r.venue=? and r.block=s.block and r.seat=0
 left join overrides o on o.venue=? and o.block=s.block and o.seat=s.seat
-where s.block=? and s.seat=? and s.layout=?
-""",
-              f.get("venue"),
-              f.get("venue"),
-              s.block,
-              seat,
-              f.get("layout"));
+where s.block=? and s.layout=? and s.seat in (%s)
+"""
+                .formatted(slots),
+            params.toArray());
+    check(chairs.size() == s.seats.size(), 404, "Record not found.");
+    int price = (int) f.get("base") + (int) chairs.getFirst().get("premium");
+    for (var chair : chairs) {
       check((boolean) chair.get("available"), 409, "A seat is unavailable.");
-      price = (int) f.get("base") + (int) chair.get("premium");
+      check(price == (int) f.get("base") + (int) chair.get("premium"), 409, "Seat prices differ.");
     }
     int total = price * s.seats.size();
     check(total == s.amount, 409, "Price changed. Please review the new total.");
@@ -132,13 +135,9 @@ where s.block=? and s.seat=? and s.layout=?
             price,
             java.sql.Timestamp.from(expires),
             s.fixture);
-    for (int seat : s.seats)
-      db.update(
-          "insert into tickets(booking,fixture,block,seat) values(?,?,?,?)",
-          id,
-          s.fixture,
-          s.block,
-          seat);
+    db.batchUpdate(
+        "insert into tickets(booking,fixture,block,seat) values(?,?,?,?)",
+        s.seats.stream().map(seat -> new Object[] {id, s.fixture, s.block, seat}).toList());
     live.stock(s.fixture);
     return current(u);
   }

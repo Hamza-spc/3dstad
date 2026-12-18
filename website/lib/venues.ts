@@ -93,17 +93,30 @@ export function interior(source: T.BufferGeometry, theme: Venue) {
   });
 }
 
+// A direct seat preview never needs the exterior or surrounding district.
+let roofCache: { design: number; data: Promise<T.BufferGeometry> } | undefined;
+export function venueRoof(design: number) {
+  if (roofCache?.design !== design) {
+    const data = geometry("venues/" + themes[design].id + "-roof", 100);
+    roofCache = { design, data };
+    data.catch(() => {
+      if (roofCache?.data === data) roofCache = undefined;
+    });
+  }
+  return roofCache.data;
+}
+
 // Hold one district at a time. The browser can reuse the compressed assets
 // after a match switch without retaining five full sets of GPU buffers.
 let current: { index: number; meshes: Promise<T.BufferGeometry[]> } | undefined;
 export function venueMeshes(fixture: number) {
   if (!current || current.index !== fixture) {
     const id = themes[fixture].id;
-    const meshes = Promise.all(
-      ["shell", "roof", "district"].map((part) =>
-        geometry("venues/" + id + "-" + part, 100),
-      ),
-    );
+    const meshes = Promise.all([
+      geometry("venues/" + id + "-shell", 100),
+      venueRoof(fixture),
+      geometry("venues/" + id + "-district", 100),
+    ]);
     current = { index: fixture, meshes };
     meshes.catch(() => {
       if (current?.meshes === meshes) current = undefined;

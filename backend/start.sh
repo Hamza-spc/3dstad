@@ -31,6 +31,9 @@ fi
  node scripts/spring-build.mjs
 )
 mvn -B -ntp package
+if [[ "$JDBC_URL" == jdbc:postgresql://127.0.0.1:55432/tifo ]]; then
+  bash ../ops/backup.sh tifo --daily
+fi
 cp target/tifo-1.0.0.jar .data/next.jar
 mv .data/next.jar .data/server.jar
 exec java -Xmx384m -jar .data/server.jar "$@"

@@ -310,9 +310,7 @@ where b.id=? and t.seat=? for update of b,t
             """
 select f.id,
   (select count(*) from tickets h join bookings z on h.booking=z.id where z.status='HOLD' and h.fixture=f.id and h.active) as held,
-  (select count(*) from seats s left join overrides r on r.venue=f.venue and r.block=s.block and r.seat=0
-    left join overrides o on o.venue=f.venue and o.block=s.block and o.seat=s.seat
-    where s.layout=(select layout from venues where id=f.venue) and coalesce(r.available,true) and coalesce(o.available,s.available)) as capacity,
+  (select capacity from venue_capacity where venue=f.venue) as capacity,
   count(t.admitted) as admitted, count(distinct b.id) as orders,count(t.seat) filter(where active) as sold,
   count(t.seat) filter(where not active) as cancelled,
   coalesce(sum(b.price) filter(where active),0) as revenue,
@@ -321,11 +319,11 @@ from current_fixtures f left join bookings b on b.fixture=f.id and b.confirmed i
 left join tickets t on t.booking=b.id group by f.id,f.venue order by f.id
 """),
         "sections",
-        db.queryForList(
-            "select layout,block,count(*) as capacity from seats where layout<>0 group by layout,block order by"
-                + " block"),
+        db.queryForList("select layout,block,capacity from section_totals order by block"),
         "overrides",
-        db.queryForList("select o.* from overrides o join venues v on v.id=o.venue where v.layout<>0 order by venue,block,seat"),
+        db.queryForList(
+            "select o.* from overrides o join venues v on v.id=o.venue where v.layout<>0 order by"
+                + " venue,block,seat"),
         "users",
         db.queryForList(
             "select id,name,email,role,verified,enabled from users order by created desc"),
@@ -374,10 +372,7 @@ left join tickets t on t.booking=b.id group by f.id,f.venue order by f.id
     else {
       int layout =
           db.queryForObject("select layout from venues where id=? for update", Integer.class, v.id);
-      check(
-          layout == v.design,
-          409,
-          "Create a new stadium to change the seating layout.");
+      check(layout == v.design, 409, "Create a new stadium to change the seating layout.");
       check(
           db.update(
                   "update venues set name=?,city=?,design=? where id=?",
@@ -466,8 +461,8 @@ left join tickets t on t.booking=b.id group by f.id,f.venue order by f.id
     db.queryForList("select id from fixtures where venue=? order by id for update", a.venue);
     check(
         db.queryForObject(
-            "select exists(select from seats join venues using(layout) where venues.id=? and venues.layout<>0 and"
-                + " block=? and (seat=? or ?=0))",
+            "select exists(select from seats join venues using(layout) where venues.id=? and"
+                + " venues.layout<>0 and block=? and (seat=? or ?=0))",
             Boolean.class,
             a.venue,
             a.block,
