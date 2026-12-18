@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { api } from "../../lib/office";
 import { gateCode } from "../../lib/designs";
 import type { Run } from "../office";
+import { refName } from "../../lib/cup";
 import Predictions from "../predictions";
 
 type Doc = {
@@ -271,6 +272,7 @@ type Forecast = {
   sellout?: string;
 };
 export function ForecastPanel({ run }: { run: Run }) {
+  const [filter, search] = useState("");
   const [rate, capacity] = useState(240);
   const [data, set] = useState<Forecast[]>([]);
   const load = async () => set(await api<Forecast[]>("admin/forecast"));
@@ -303,57 +305,79 @@ export function ForecastPanel({ run }: { run: Run }) {
         Scenario assumes half of the projected crowd arrives in the peak hour.
         These are planning estimates for a simulated venue.
       </small>
+      <div className="deskLine">
+        <a className="officeLink" href="#predictions">
+          Tournament predictions ↓
+        </a>
+        <input
+          type="search"
+          aria-label="Filter forecasts"
+          placeholder="Team or city"
+          value={filter}
+          onChange={(e) => search(e.target.value)}
+        />
+      </div>
       <div className="forecastGrid">
-        {data.map((f) => (
-          <article className="officeBox" key={f.id}>
-            <small>
-              {f.city} · {f.month < 20 ? "Limited history" : "Recent trend"}
-            </small>
-            <strong>
-              {f.home} vs {f.away}
-            </strong>
-            <p>
-              {f.sold} sold · {f.pace.toFixed(2)} per day
-            </p>
-            <progress
-              max={f.capacity || 1}
-              value={f.expected}
-              aria-label={"Projected occupancy " + f.city}
-            />
-            <b>
-              {f.expected.toLocaleString()} / {f.capacity.toLocaleString()} ·{" "}
-              {Math.round((100 * f.expected) / Math.max(f.capacity, 1))}%
-            </b>
-            <small>
-              Sellout ·{" "}
-              {f.sellout
-                ? new Date(f.sellout).toLocaleDateString()
-                : f.capacity > 0 && f.sold >= f.capacity
-                  ? "Sold out"
-                  : "No estimate before close"}
-            </small>
-            <small>
-              Peak hour ·{" "}
-              {f.peak === null
-                ? "Insufficient data"
-                : String(f.peak).padStart(2, "0") + ":00"}
-            </small>
-            <small>
-              Busiest gate ·{" "}
-              {f.block
-                ? gateCode(f.block) + " · " + f.gateLoad + " projected arrivals"
-                : "Awaiting sales"}
-            </small>
-            {f.gateLoad !== undefined && (
+        {data
+          .filter((f) =>
+            [refName(f.home), refName(f.away), f.city]
+              .join(" ")
+              .toLowerCase()
+              .includes(filter.toLowerCase().trim()),
+          )
+          .map((f) => (
+            <article className="officeBox" key={f.id}>
               <small>
-                {Math.ceil(f.gateLoad * 0.5) > rate
-                  ? "Potential queue"
-                  : "Within assumed capacity"}{" "}
-                · {Math.ceil(f.gateLoad * 0.5)} arrivals in peak hour
+                {f.city} · {f.month < 20 ? "Limited history" : "Recent trend"}
               </small>
-            )}
-          </article>
-        ))}
+              <strong>
+                {refName(f.home)} vs {refName(f.away)}
+              </strong>
+              <p>
+                {f.sold} sold · {f.pace.toFixed(2)} per day
+              </p>
+              <progress
+                max={f.capacity || 1}
+                value={f.expected}
+                aria-label={"Projected occupancy " + f.city}
+              />
+              <b>
+                {f.expected.toLocaleString()} / {f.capacity.toLocaleString()} ·{" "}
+                {Math.round((100 * f.expected) / Math.max(f.capacity, 1))}%
+              </b>
+              <small>
+                Sellout ·{" "}
+                {f.sellout
+                  ? new Date(f.sellout).toLocaleDateString()
+                  : f.capacity > 0 && f.sold >= f.capacity
+                    ? "Sold out"
+                    : "No estimate before close"}
+              </small>
+              <small>
+                Peak hour ·{" "}
+                {f.peak === null
+                  ? "Insufficient data"
+                  : String(f.peak).padStart(2, "0") + ":00"}
+              </small>
+              <small>
+                Busiest gate ·{" "}
+                {f.block
+                  ? gateCode(f.block) +
+                    " · " +
+                    f.gateLoad +
+                    " projected arrivals"
+                  : "Awaiting sales"}
+              </small>
+              {f.gateLoad !== undefined && (
+                <small>
+                  {Math.ceil(f.gateLoad * 0.5) > rate
+                    ? "Potential queue"
+                    : "Within assumed capacity"}{" "}
+                  · {Math.ceil(f.gateLoad * 0.5)} arrivals in peak hour
+                </small>
+              )}
+            </article>
+          ))}
       </div>
       <Predictions />
     </>

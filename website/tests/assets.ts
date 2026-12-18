@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { loadLayout } from "../lib/designs";
 import { applyRules } from "../lib/office";
-import { venueMeshes, venueRoof } from "../lib/venues";
+import { chairModel, venueMeshes, venueRoof } from "../lib/venues";
 
 async function checkAssets() {
   const requests: string[] = [];
@@ -43,7 +43,17 @@ async function checkAssets() {
       "/venues/fes-district.bin",
     ]);
     meshes.forEach((mesh) => mesh.dispose());
-    console.log("Asset retries, layout eviction, live overrides and roof reuse passed");
+    requests.length = 0;
+    fail = true;
+    await assert.rejects(chairModel(8), /Geometry/);
+    fail = false;
+    const chair = await chairModel(8);
+    assert.equal(chair, await chairModel(8));
+    assert.deepEqual(requests, ["/venues/tangier-chair.bin", "/venues/tangier-chair.bin"]);
+    chair.computeBoundingBox();
+    assert(chair.boundingBox!.max.z > 0.9 && chair.boundingBox!.max.z < 1);
+    chair.dispose();
+    console.log("Asset retries, layout eviction, live overrides and mesh reuse passed");
   } finally {
     globalThis.fetch = fetch;
   }

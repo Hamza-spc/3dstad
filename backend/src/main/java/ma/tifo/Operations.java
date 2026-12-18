@@ -414,6 +414,23 @@ left join tickets t on t.booking=b.id group by f.id,f.venue order by f.id
             "select exists(select from venues where id=? and layout<>0)", Boolean.class, f.venue),
         400,
         "Unknown stadium.");
+    // Serialize calendar edits, including attempts to occupy a tournament
+    // ground through the ordinary fixture editor.
+    db.queryForObject("select revision from cup_version for update", Integer.class);
+    var kickoff = java.sql.Timestamp.from(f.kickoff);
+    check(
+        !db.queryForObject(
+            """
+select exists(select from fixtures x join cup_matches c on c.fixture=x.id
+  where x.id is distinct from ?::int and x.venue=? and
+  (x.kickoff at time zone 'Africa/Casablanca')::date=(?::timestamptz at time zone 'Africa/Casablanca')::date)
+""",
+            Boolean.class,
+            f.id,
+            f.venue,
+            kickoff),
+        409,
+        "This stadium already hosts a tournament match on that day.");
     var params =
         new ArrayList<Object>(
             List.of(
@@ -433,6 +450,46 @@ left join tickets t on t.booking=b.id group by f.id,f.venue order by f.id
           params.toArray());
     else {
       var prior = db.queryForMap("select * from current_fixtures where id=? for update", f.id);
+      if (db.queryForObject(
+          "select exists(select from cup_matches where fixture=?)", Boolean.class, f.id)) {
+        check(
+            prior.get("home").equals(f.home) && prior.get("away").equals(f.away),
+            409,
+            "Use Tournament to manage team assignments.");
+        check(
+            !db.queryForObject(
+                """
+select exists(select from fixtures where id<>? and venue=? and
+(kickoff at time zone 'Africa/Casablanca')::date=(?::timestamptz at time zone 'Africa/Casablanca')::date)
+""",
+                Boolean.class,
+                f.id,
+                f.venue,
+                java.sql.Timestamp.from(f.kickoff)),
+            409,
+            "This stadium already hosts a match on that day.");
+        check(
+            !db.queryForObject(
+                """
+select exists(
+  select from cup_matches m join cup_matches other on other.fixture<>m.fixture
+  join fixtures x on x.id=other.fixture
+  where m.fixture=? and (
+    (m.stage=other.stage and m.pool is not null and m.pool=other.pool
+      and (m.home_ref in (other.home_ref,other.away_ref) or m.away_ref in (other.home_ref,other.away_ref))
+      and (x.kickoff at time zone 'Africa/Casablanca')::date=(?::timestamptz at time zone 'Africa/Casablanca')::date)
+    or (m.stage<>other.stage and ((m.number>other.number and x.kickoff>=?)
+      or (m.number<other.number and x.kickoff<=?)))))
+""",
+                Boolean.class,
+                f.id,
+                kickoff,
+                kickoff,
+                kickoff),
+            409,
+            "Keep rounds in order and schedule each team only once per day.");
+        db.update("update cup_version set revision=revision+1");
+      }
       if (db.queryForObject(
           "select exists(select from tickets where fixture=? and active)", Boolean.class, f.id)) {
         check(
@@ -470,6 +527,18 @@ left join tickets t on t.booking=b.id group by f.id,f.venue order by f.id
             a.seat),
         400,
         "Unknown section or seat.");
+    boolean previouslyOpen =
+        db.queryForObject(
+            """
+            select coalesce((select available from overrides where venue=? and block=? and seat=?),
+                            (select available from seats where block=? and seat=?),true)
+            """,
+            Boolean.class,
+            a.venue,
+            a.block,
+            a.seat,
+            a.block,
+            a.seat);
     if (a.available == null)
       db.update(
           "delete from overrides where venue=? and block=? and seat=?", a.venue, a.block, a.seat);
@@ -481,6 +550,25 @@ left join tickets t on t.booking=b.id group by f.id,f.venue order by f.id
           a.block,
           a.seat,
           a.available);
+    if (!previouslyOpen && !Boolean.FALSE.equals(a.available)) {
+      // One bookable example per fixture is sufficient for a one-shot alert.
+      db.update(
+          """
+insert into released_inventory(fixture,block,seat,released)
+select distinct on (f.id) f.id,s.block,s.seat,clock_timestamp()
+from current_fixtures f join seats s on s.block=? and (?=0 or s.seat=?)
+left join overrides o on o.venue=f.venue and o.block=s.block and o.seat=s.seat
+where f.venue=? and coalesce(o.available,s.available)
+  and exists(select from ticket_watch w where w.fixture=f.id)
+  and not exists(select from tickets t where t.fixture=f.id and t.block=s.block and t.seat=s.seat and t.active)
+order by f.id,s.seat
+on conflict(fixture,block,seat) do update set released=excluded.released
+""",
+          a.block,
+          a.seat,
+          a.seat,
+          a.venue);
+    }
     live.catalog();
     audit(u, "Availability changed", a);
   }

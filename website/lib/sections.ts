@@ -119,6 +119,7 @@ export function contains(
 export function sectionOverlay(
   canvas: HTMLCanvasElement,
   sections: Map<number, Section>,
+  heat?: { palette: string[]; bands: Record<number, number> },
 ) {
   const ctx = canvas.getContext("2d")!;
   const paths = new Map<number, ReturnType<typeof projectBoundary>>();
@@ -134,6 +135,15 @@ export function sectionOverlay(
   function paint(focus?: number, hover?: number) {
     ctx.clearRect(0, 0, width, height);
     ctx.lineJoin = "round";
+    if (heat) {
+      for (const b of paths.keys()) {
+        const band = heat.bands[b] ?? 0;
+        ctx.beginPath();
+        trace(b);
+        ctx.fillStyle = heat.palette[band] + (band === 0 ? "40" : focus ? "44" : "c0");
+        ctx.fill();
+      }
+    }
     if (focus) {
       ctx.beginPath();
       ctx.rect(0, 0, width, height);
@@ -151,7 +161,7 @@ export function sectionOverlay(
     if (!active) return;
     ctx.beginPath();
     trace(active);
-    if (!focus) {
+    if (!focus && !heat) {
       ctx.fillStyle = "rgba(26,173,255,.54)";
       ctx.fill();
     }
@@ -184,7 +194,7 @@ export function sectionOverlay(
           paths.set(section.b, projectBoundary(section, camera, w, h));
       }
       paint(focus);
-      if (!focus) return;
+      if (!focus || heat) return;
       for (const { s, x, y, scale } of chairs) {
         if (!s.bay || !s.open) continue;
         ctx.font =

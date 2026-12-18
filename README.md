@@ -6,6 +6,31 @@ From the project folder, run `./run.sh` to start the local database and app. The
 
 See the [match-day guide](backend/README.md#match-day) to try live seat updates, QR scanning, ticket transfers, in-app alerts, English, French and Arabic, and admin reports.
 
+## Tournament and matchday
+
+Open [Tournament](http://localhost:8080/tournament) below the featured matches. Filter by date, round, team, city or tickets on sale. Select a team to see its profile, a group for its six matches or **Tickets** to open that fixture’s 3D seat map. Visit the [groups](http://localhost:8080/groups), [Morocco](http://localhost:8080/teams/MAR) and the [knockout bracket](http://localhost:8080/tournament/bracket). Select any tie to inspect the score and follow its path to the next round.
+
+Preview the [desktop calendar](renders/tournament/calendar.png), [Arabic mobile calendar](renders/tournament/calendar-ar.png) and [3D attendance dashboard with synthetic test data](renders/tournament/attendance-simulation.png).
+
+This independent example uses the existing 48-team sample draw and six Moroccan venues. The 104 fictional matches run from 12 June to 23 July 2030 in Moroccan time. The six original showcase matches keep separate inventory and bookings. Only the six showcases appear in the default home carousel. Knockout sales require both teams to qualify. All payments remain simulated.
+
+Sign in with an administrator account on the same host to use these pages.
+
+| Page | Controls |
+| --- | --- |
+| [Tournament](http://localhost:8080/admin/tournament) | Swap team positions before the first result, edit kickoff and sales, publish or correct a score, enter penalties and clear results. |
+| [Sales](http://localhost:8080/admin/sales) | Filter the payment ledger by date, method and fixture. Compare orders, declined attempts, gross, refunds and net revenue by day, method or match. Refunds count on their issue date. |
+| [Live attendance](http://localhost:8080/admin/matchday) | Switch between sold and checked-in seats in the 3D stadium. Inspect sections, arrivals per minute and assigned gates. The dashboard polls every five seconds. The gate comes from the ticket since a scan has no turnstile identifier. |
+| [Waiting rooms](http://localhost:8080/admin/traffic) | Set the number of concurrent admissions per fixture. Zero disables the room. See the queue, admissions and ticket watch counts. |
+| [Support analytics](http://localhost:8080/admin/service) | Inspect workload, unanswered cases, priorities, first replies and resolution times by current assignee and category. |
+| [Forecasts](http://localhost:8080/admin/intelligence), [risk review](http://localhost:8080/admin/risk) and [Atlas guides](http://localhost:8080/admin/knowledge) | Filter demand and gate estimates, inspect the standalone tournament simulation, review flagged activity and maintain indexed guidance. |
+
+The draw gives three points for a win and one for a draw. Ties use goal difference, goals scored, draw position and team code. The top two in each completed group qualify. After all 72 group matches, the best eight third-place teams join them with no immediate group rematch. This is a sample ranking and pairing policy. Atlas predictions use the original sample groups independently of admin changes and never update results. The bracket has 16 opening ties, eight in the next round, four quarter-finals, two semi-finals, a third-place match and a final. Drawn knockout games need a decisive shootout. Publishing closes sales. Outstanding holds block publication. Changes that would replace teams with an existing result or active tickets are rejected.
+
+For a high-demand fixture, a verified fan joins the waiting room from the stadium map. Keep the tab open to retain a place. Waiting entries expire after two minutes without renewal. Admission lasts ten minutes or until a hold succeeds. **Join waitlist** on the map separately requests a one-time in-app notice after a hold, cancellation, refund or seat reopening releases an available seat. The alert gives no priority or guarantee.
+
+Spring and PostgreSQL are required. Flyway V12 creates the draw and schedule once. V13 adds room admissions, watches and the release queue. Run `TIFO_EXTENDED_QA=1 bash backend/verify.sh` after packaging the app with local PostgreSQL running, the QA browser installed and port 18080 free. It uses a disposable database for the full competition, booking, browser, load and recovery checks. Avoid entering test results into the persistent database.
+
 ## Phase 5 · Testing, monitoring and recovery
 
 Use `./run.sh` for the regular app. [Readiness](http://127.0.0.1:8080/actuator/health/readiness) checks Spring and PostgreSQL. Sign in as an administrator on the same host to open [Swagger UI](http://127.0.0.1:8080/swagger-ui/index.html).
@@ -51,11 +76,15 @@ Open [Stadiums](http://localhost:8080/stadiums) in the Spring app. Each stadium 
 | [Grand Stade Hassan II](http://localhost:8080/stadiums/hassan-ii) | 115,000 | 144 | Portugal | [Tent canopy](assets/venues/hassan-ii.blend) |
 | [Prince Moulay Abdellah](http://localhost:8080/stadiums/rabat) | 69,500 | 116 | Senegal | [Woven facade](assets/venues/rabat.blend) |
 | [Grand Stade de Marrakech](http://localhost:8080/stadiums/marrakech) | 41,245 | 72 | Egypt | [Ochre towers](assets/venues/marrakech.blend) |
-| [Ibn Batouta Stadium](http://localhost:8080/stadiums/tangier) | 75,600 | 124 | Germany | [Illuminated bowl](assets/venues/tangier.blend) |
+| [Ibn Batouta Stadium](http://localhost:8080/stadiums/tangier) | 75,600 | 124 | Germany | [Open bowl and glazed galleries](assets/venues/tangier.blend) |
 | [Grand Stade d’Agadir](http://localhost:8080/stadiums/agadir) | 41,144 | 80 | Ghana | [Earth terraces](assets/venues/agadir.blend) |
 | [Complexe Sportif de Fès](http://localhost:8080/stadiums/fes) | 35,468 | 72 | Tunisia | [Blue track](assets/venues/fes.blend) |
 
 The capacity targets come from [CAF’s 2025 venue announcement](https://www.cafonline.com/afcon2025/news/caf-and-morocco-loc-announce-host-cities-and-venues-for-totalenergies-caf-africa-cup-of-nations-morocco-2025/) and [Populous’s proposed Hassan II design](https://populous.com/showcases/stade-hassan-ii). The supplied collage informed the forms and colors. These independent models are illustrative. The seat positions, section gates, ticket prices, fixtures and walking paths are simulated. Actual stadium plans and future capacities may differ. Follow official venue directions on match day.
+
+The [Tangier model](http://localhost:8080/?fixture=8) takes its seating design from [OMSI’s virtual tour](https://omsi.it/fr/visite-virtuelle-du-stade-tanger/). Try section **8025, row 26, seat 1** to face the TANGER lettering. Compare the [midfield view](renders/venues/tangier-view.png), [end stand](renders/venues/tangier-goal.png) and [upper tier at night](renders/venues/tangier-night.png). Tangier opens in daylight until a visitor explicitly chooses a lighting mode.
+
+Blender and the browser read the same per-seat colour indices in `tangier-layout.json`. The letters occupy sections 8211 through 8216. The Tangier chair mesh uses the same local coordinates and scale as the shared chair. Regenerate it with `python3 scripts/morocco.py tangier`, then use `VENUES=tangier` on the Blender command below.
 
 The browser loads only the selected district, shell, roof, bowl and row data. WebGL uses instancing, lower detail in the distance and section outlines for aerial picking. The walkthrough starts at the section access gate, goes down the aisle and across the selected row, and finishes at the same camera position as the seat view. For example, section 5250 uses gate H3-50. Exterior entry structures are architectural illustrations. The animation does not simulate a route from a particular street entrance.
 

@@ -4,13 +4,13 @@ import { isDay, changeLight } from "../lib/day";
 import { useLanguage } from "./language";
 import "./light.css";
 
-export default function Light() {
+export default function Light({ design }: { design?: number }) {
   const { lang } = useLanguage();
   const [day, set] = useState(false);
   useEffect(() => {
-    set(isDay());
-    document.documentElement.dataset.light = isDay() ? "day" : "night";
-  }, []);
+    set(isDay(design));
+    document.documentElement.dataset.light = isDay(design) ? "day" : "night";
+  }, [design]);
   const title = day
     ? { en: "Night mode", fr: "Mode nuit", ar: "الوضع الليلي" }[lang]
     : { en: "Day mode", fr: "Mode jour", ar: "الوضع النهاري" }[lang];

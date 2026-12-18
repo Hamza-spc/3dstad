@@ -1,3 +1,4 @@
+import { zone } from "./cup";
 import { matches, type Blocks, type Order } from "./model";
 export type User = {
   id: string;
@@ -14,6 +15,8 @@ export type Session = {
   googleLinked?: boolean;
 };
 export type Fixture = {
+  cup_no?: number | null;
+  room_limit?: number;
   id: number;
   home: string;
   away: string;
@@ -98,15 +101,20 @@ export async function api<T = void>(path: string, body?: unknown): Promise<T> {
 }
 export function formatFixture(f: Fixture) {
   const date = new Date(f.kickoff);
+  const timeZone = f.cup_no ? zone : undefined;
   return {
     ...f,
     day: date.toLocaleDateString("en-US", {
+      timeZone,
       weekday: "short",
       month: "short",
       day: "numeric",
     }),
-    year: date.getFullYear(),
+    year: f.cup_no
+      ? +date.toLocaleDateString("en-GB", { timeZone, year: "numeric" })
+      : date.getFullYear(),
     time: date.toLocaleTimeString("en-GB", {
+      timeZone,
       hour: "2-digit",
       minute: "2-digit",
     }),

@@ -86,6 +86,7 @@ class Security {
                         "/api/tifo/session",
                         "/api/tifo/live",
                         "/api/tifo/catalog",
+                        "/api/tifo/tournament",
                         "/api/tifo/atlas/ask",
                         "/api/tifo/atlas/predictions",
                         "/api/tifo/stock",

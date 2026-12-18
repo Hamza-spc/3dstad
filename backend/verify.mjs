@@ -127,7 +127,8 @@ if(process.env.TIFO_ATLAS_QA==="1"){
 }
 const active = await admin("catalog");
 const inventory = await admin("admin/dashboard");
-assert.deepEqual(active.map(f=>f.design), [5,6,7,8,9,10]);
+assert.deepEqual(active.filter(f=>!f.cup_no).map(f=>f.design), [5,6,7,8,9,10]);
+assert.equal(active.filter(f=>f.cup_no).length,104);
 assert.deepEqual(inventory.venues.map(v=>v.design), [5,6,7,8,9,10]);
 assert.deepEqual(inventory.reports.map(r=>r.id), active.map(f=>f.id));
 assert.equal(inventory.sections.reduce((n, x) => n + x.capacity, 0),377957);
@@ -503,3 +504,7 @@ assert.equal((await a("session")).user, null);
 console.log(
   "Accounts, verification, password reset, permissions, inventory, concurrent holds, wallet privacy, support, partial cancellation, rebooking, reports and logout passed.",
 );
+if(process.env.TIFO_CUP_QA==="1"){
+  const {verifyCup}=await import("./verify-cup.mjs");
+  await verifyCup(admin,await signup("cupone"),await signup("cuptwo"));
+}

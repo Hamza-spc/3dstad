@@ -27,10 +27,10 @@ class Booking {
 
   static final String FIXTURES =
       """
-      select f.*,v.name as place,v.city,v.design,v.layout,
-        (selling and now()>=opens and now()<closes) as open
-      from current_fixtures f join venues v on f.venue=v.id
-      """;
+select f.*,v.name as place,v.city,v.design,v.layout,
+  c.number as cup_no,(selling and now()>=opens and now()<closes and coalesce(c.ready,true) and c.hg is null) as open
+from current_fixtures f join venues v on f.venue=v.id left join cup_matches c on c.fixture=f.id
+""";
 
   @GetMapping("/catalog")
   Object catalog() {
@@ -85,8 +85,25 @@ where coalesce(t.holder,b.owner)=? and b.status='CONFIRMED' and t.active group b
     check(u.verified(), 403, "Verify your email before reserving seats.");
     check(new HashSet<>(s.seats).size() == s.seats.size(), 400, "Choose distinct seats.");
     db.queryForObject("select id from users where id=? for update", UUID.class, u.id());
-    var f = db.queryForMap(FIXTURES + " where f.id=? for update of f", s.fixture);
+    // Read the joined tournament result with a fresh snapshot after any concurrent
+    // score publication or participant change releases the fixture lock.
+    check(
+        !db.queryForList("select id from current_fixtures where id=? for update", s.fixture)
+            .isEmpty(),
+        404,
+        "Unknown match.");
+    var f = db.queryForMap(FIXTURES + " where f.id=?", s.fixture);
     check((boolean) f.get("open"), 409, "Sales are closed for this match.");
+    if ((int) f.get("room_limit") > 0)
+      check(
+          db.queryForObject(
+              "select exists(select from match_queue where fixture=? and owner=? and admitted is"
+                  + " not null and expires>clock_timestamp())",
+              Boolean.class,
+              s.fixture,
+              u.id()),
+          409,
+          "Join the waiting room before reserving this match.");
     for (var previous :
         db.queryForList(
             "select *,expires<=clock_timestamp() as expired from bookings where owner=? and"
@@ -138,6 +155,8 @@ where s.block=? and s.layout=? and s.seat in (%s)
     db.batchUpdate(
         "insert into tickets(booking,fixture,block,seat) values(?,?,?,?)",
         s.seats.stream().map(seat -> new Object[] {id, s.fixture, s.block, seat}).toList());
+    db.update("delete from match_queue where fixture=? and owner=?", s.fixture, u.id());
+    db.update("delete from ticket_watch where fixture=? and owner=?", s.fixture, u.id());
     live.stock(s.fixture);
     return current(u);
   }

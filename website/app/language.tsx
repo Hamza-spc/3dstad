@@ -1,4 +1,5 @@
 "use client";
+import { refName, zone } from "../lib/cup";
 import {
   createContext,
   useContext,
@@ -78,13 +79,14 @@ export function useLanguage(override?: Language) {
     return Number.isNaN(value.getTime())
       ? f.day
       : value.toLocaleDateString(locale, {
+          timeZone: f.cup_no ? zone : undefined,
           weekday: "short",
           day: "numeric",
           month: "short",
         });
   }
   function teams(f?: Fixture) {
-    return f ? tr(f.home) + " " + tr("vs") + " " + tr(f.away) : "";
+    return f ? refName(f.home, tr) + " " + tr("vs") + " " + refName(f.away, tr) : "";
   }
   return { lang, locale, change, tr, day, teams };
 }

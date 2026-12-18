@@ -1,0 +1,79 @@
+.fanTools {
+  gap: 10px;
+}
+.watchSlot {
+  position: absolute;
+  z-index: 5;
+  right: 22px;
+  top: 72px;
+  display: grid;
+  justify-items: end;
+  gap: 5px;
+  pointer-events: auto;
+  max-width: 202px;
+}
+.watchSlot .watchSeat,
+.watchSlot small {
+  color: white;
+  background: #081425e3;
+  padding: 10px 14px;
+  font-size: 13px;
+  border-radius: 22px;
+}
+.watchSlot small {
+  font-size: 12px;
+  line-height: 1.4;
+  border-radius: 14px;
+}
+.roomScreen {
+  position: fixed;
+  inset: 0;
+  background: #061022b5;
+  backdrop-filter: blur(20px);
+  z-index: 25;
+  display: grid;
+  place-items: center;
+  color: white;
+  padding: 20px;
+  overflow: auto;
+}
+.roomScreen section {
+  border: 1px solid #ffffff36;
+  background: linear-gradient(145deg, #172e4a, #081222);
+  padding: 36px;
+  border-radius: 26px;
+  max-width: 430px;
+  text-align: center;
+  display: grid;
+  gap: 18px;
+  justify-items: center;
+}
+.roomScreen h2 {
+  margin: 0;
+  font-size: 33px;
+}
+.roomScreen strong {
+  font-size: 60px;
+  color: #7dd7ff;
+}
+.roomScreen p {
+  color: #c4dbf1;
+  line-height: 1.55;
+}
+.roomScreen button {
+  padding: 13px 20px;
+}
+@media (max-width: 760px) {
+  .watchSlot {
+    top: 115px;
+    right: 15px;
+    max-width: 148px;
+  }
+  .watchSlot .watchSeat {
+    font-size: 11px;
+    padding: 8px 11px;
+  }
+  .watchSlot small {
+    font-size: 10px;
+  }
+}

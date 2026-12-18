@@ -21,7 +21,7 @@ const descriptions = [
   "Twelve peaks lift a pale canopy above three seating tiers. This model interprets the proposed tent roof near Casablanca.",
   "Silver ribbons cross the curved facade. Radial roof panels frame a rectangular opening above the red seating tiers.",
   "Ochre corner towers frame four straight stands. Two long canopies shade the blue seats beside the touchlines.",
-  "A segmented dark roof covers a deep oval bowl. Red and green light bands wrap around the facade at dusk.",
+  "Silver seats spell TANGER across the blue upper stand. Two tiers of glazed suites overlook the touchlines, with open sky behind both goals.",
   "Terraced earth banks surround an open green bowl. The running track sets the front rows farther from the pitch.",
   "Red and white sections line a blue athletics track, with a suspended canopy over the main grandstand.",
 ];

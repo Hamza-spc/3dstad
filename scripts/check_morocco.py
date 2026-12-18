@@ -16,16 +16,19 @@ for venue in json.loads((root / "website/lib/morocco.json").read_text()):
     assert not any(i.source == "FILE" and not i.packed_file for i in bpy.data.images)
     layout = root / "website/public/venues" / (slug + "-layout.json")
     banks = {s["block"]: s for s in json.loads(layout.read_text())}
-    clouds = {o.name:o.data for o in scene.objects if o.name.startswith(("primary •", "secondary •"))}
-    assert len(clouds) == 2
+    clouds = {o.name:o.data for o in scene.objects if o.name.startswith(("primary •", "secondary •", "club •", "press •"))}
+    assert len(clouds) == len(venue.get("upholstery", ["primary", "secondary"]))
     found = set()
-    for cloud in clouds.values():
+    for title,cloud in clouds.items():
         block, row, number, yaw = (cloud.attributes[k].data for k in ("block","row","seat","yaw"))
         for i, v in enumerate(cloud.vertices):
             b, r, n = block[i].value, row[i].value, number[i].value
             s = banks[b]
             size = s["counts"][r-1]
             assert 1 <= n <= size
+            if "finishes" in s:
+                index = int(s["finishes"][r-1][n-1])
+                assert title.split()[0] == ["primary","secondary","club","press"][index]
             a, side, c, d = (Vector(p) for p in s["corners"])
             t = (r-.5)/len(s["counts"])
             start = a.lerp(c, t)

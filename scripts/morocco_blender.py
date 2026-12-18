@@ -27,13 +27,14 @@ def material(col):
     if key in ('d1d8dc','a4b2ba','9ba7b4','576175','414c61'): p['Metallic'].default_value=.38
     return mat
 
-def mesh(name,file,scale=100,color=None):
+def mesh(name,file,scale=100,color=None,replace=None):
     data=gzip.decompress(file.read_bytes())
     mesh=B.data.meshes.new(name)
     vertices=[]; slots={}; ids=[]
     for x,y,z,r,g,b in struct.iter_unpack('<hhhBBB',data):
         if len(vertices)%3==0:
-            rgb=color or bytes([r,g,b])
+            rgb=bytes([r,g,b])
+            if color and (not replace or rgb==replace): rgb=color
             ids.append(slots.setdefault(rgb,len(slots)))
         vertices.append((x/scale,y/scale,z/scale))
     mesh.from_pydata(vertices,[],[(i,i+1,i+2) for i in range(0,len(vertices),3)])
@@ -44,8 +45,9 @@ def mesh(name,file,scale=100,color=None):
     scene.collection.objects.link(ob)
     return ob
 
-def chairs(kind,color,points):
-    source=mesh('Chair '+kind,WEB/'chair.bin',10000,bytes.fromhex(color[1:]))
+def chairs(kind,color,points,tangier):
+    file=WEB/('venues/tangier-chair.bin' if tangier else 'chair.bin')
+    source=mesh('Chair '+kind,file,10000,bytes.fromhex(color[1:]),bytes.fromhex('2454aa') if tangier else None)
     source.hide_render=True
     source.hide_set(True)
     data=B.data.meshes.new(kind)
@@ -72,7 +74,8 @@ def chairs(kind,color,points):
     ob.modifiers.new('Seat instancing','NODES').node_group=g
 
 def populate(meta):
-    pts=[[],[]]
+    palette=meta.get('upholstery',[meta['primary'],meta['secondary']])
+    pts=[[] for _ in palette]
     for s in json.loads((WEB/'venues'/(meta['id']+'-layout.json')).read_text()):
         a,b,c,d=[Vector(p) for p in s['corners']]
         for k,n in enumerate(s['counts']):
@@ -82,9 +85,10 @@ def populate(meta):
             for j in range(n):
                 x,y=u.lerp(v,(.825+(j+.5)*step)/delta.length)
                 accent=int((j+1+2*(k+1)+s['block'])%[24,19,8,30,13,22][meta['design']-5]<3)
+                if 'finishes' in s: accent=int(s['finishes'][k][j])
                 pts[accent].append((x,y,s['z']+s['rise']*k,yaw,s['block'],k+1,j+1))
     assert sum(map(len,pts))==meta['capacity']
-    for k,key in enumerate(['primary','secondary']): chairs(key,meta[key],pts[k])
+    for k,color in enumerate(palette): chairs(['primary','secondary','club','press'][k],color,pts[k],meta['id']=='tangier')
 
 def render(meta):
     global scene
@@ -126,28 +130,28 @@ def render(meta):
     buildings.polygons.foreach_set('material_index',slots)
     scene.collection.objects.link(B.data.objects.new('Outskirts',buildings))
     populate(meta)
-    scene.world=B.data.worlds.new("Dusk")
+    scene.world=B.data.worlds.new("Tangier daylight" if i==3 else "Dusk")
     scene.world.use_nodes=True
     sky=scene.world.node_tree.nodes['Background'].inputs[0]
-    sky.default_value=(.095,.14,.24,1) if i==3 else (.42,.55,.78,1)
+    sky.default_value=(.54,.66,.88,1) if i==3 else (.42,.55,.78,1)
     sun=B.data.lights.new('Atlas sun','SUN')
-    sun.color=(1,.81,.65) if i!=3 else (.46,.68,1)
-    sun.energy=3.7 if i!=3 else 1.5
+    sun.color=(1,.81,.65) if i!=3 else (1,.925,.79)
+    sun.energy=3.7 if i!=3 else 4.4
     sun.angle=.12
     lamp=B.data.objects.new('Atlas sun',sun);scene.collection.objects.link(lamp)
-    lamp.rotation_euler=(.65,-.87,.11)
+    lamp.rotation_euler=(.37,-.81,.11) if i==3 else (.65,-.87,.11)
     for j in range(12):
         u=j*math.pi/6
-        l=B.data.lights.new('Floodlights','POINT'); l.energy=4500 if i!=3 else 16400
-        l.color=(1,.25,.52) if i==3 else (.76,.88,1)
+        l=B.data.lights.new('Floodlights','POINT'); l.energy=4500 if i!=3 else 0
+        l.color=(.76,.88,1)
         l.shadow_soft_size=4
         obj=B.data.objects.new('Lighting',l);scene.collection.objects.link(obj)
         obj.location=(60*math.cos(u),39*math.sin(u),35)
     cam=B.data.objects.new('Venue overview',B.data.cameras.new('Aerial'));scene.collection.objects.link(cam)
     scene.camera=cam
-    yaw=math.radians([26,-30,28,-26,22,-17][i]); elev=math.radians([18,35,38,32,45,41][i])
+    yaw=math.radians([26,-30,28,12,22,-17][i]); elev=math.radians([18,35,38,34,45,41][i])
     center=Vector((0,0,[22,20,8,19,5,6][i]))
-    cam.location=center+Vector((math.sin(yaw)*math.cos(elev),-math.cos(yaw)*math.cos(elev),math.sin(elev)))*meta['extent']*[4.45,3.85,3.96,3.8,4.05,3.68][i]
+    cam.location=center+Vector((math.sin(yaw)*math.cos(elev),-math.cos(yaw)*math.cos(elev),math.sin(elev)))*meta['extent']*[4.45,3.85,3.96,3.4,4.05,3.68][i]
     cam.rotation_euler=(center-cam.location).to_track_quat('-Z','Y').to_euler()
     cam.data.lens=40
     scene.render.engine='CYCLES'

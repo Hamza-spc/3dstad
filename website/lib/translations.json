@@ -2175,9 +2175,9 @@
     "Quatre tribunes rectilignes sont encadrées de tours ocre. Deux longs auvents abritent les sièges bleus le long des lignes de touche.",
     "تؤطر أبراج بلون المغرة أربعة مدرجات مستقيمة. وتظلل مظلتان طويلتان المقاعد الزرقاء على جانبي الملعب."
   ],
-  "A segmented dark roof covers a deep oval bowl. Red and green light bands wrap around the facade at dusk.": [
-    "Un toit sombre à panneaux recouvre les tribunes ovales. À la tombée du jour, des bandes de lumière rouge et verte ceinturent la façade.",
-    "يغطي سقف داكن مقسّم إلى ألواح مدرجات بيضاوية عميقة. وعند الغسق تلتف أشرطة ضوئية حمراء وخضراء حول الواجهة."
+  "Silver seats spell TANGER across the blue upper stand. Two tiers of glazed suites overlook the touchlines, with open sky behind both goals.": [
+    "Les sièges argentés dessinent le mot TANGER dans le bleu de la tribune haute. Deux étages de loges vitrées longent les lignes de touche. Les virages sont à ciel ouvert.",
+    "ترسم المقاعد الفضية كلمة TANGER على المدرج العلوي الأزرق. يطلّ طابقان من المقصورات الزجاجية على جانبي الملعب، وتبقى المدرجات خلف المرميين مفتوحة على السماء."
   ],
   "Terraced earth banks surround an open green bowl. The running track sets the front rows farther from the pitch.": [
     "Des terrasses de terre entourent les gradins verts à ciel ouvert. La piste d’athlétisme éloigne les premiers rangs de la pelouse.",
@@ -2274,5 +2274,245 @@
   "Neutral pitch, two teams per group plus eight third-place teams. Random knockout draw and equal chances on ties.": [
     "Terrain neutre, les deux premiers de chaque groupe et les huit meilleurs troisièmes. Tirage aléatoire, chances égales en cas de nul en élimination directe.",
     "ملعب محايد، أول فريقين من كل مجموعة وأفضل ثمانية من المركز الثالث. قرعة عشوائية وحظوظ متساوية عند التعادل في الأدوار الإقصائية."
+  ],
+  "Tournament": [
+    "Tournoi",
+    "البطولة"
+  ],
+  "48 teams · 12 groups · 104 matches": [
+    "48 équipes · 12 groupes · 104 matchs",
+    "48 منتخبًا · 12 مجموعة · 104 مباريات"
+  ],
+  "Calendar": [
+    "Calendrier",
+    "الجدول"
+  ],
+  "Bracket": [
+    "Tableau",
+    "الإقصائيات"
+  ],
+  "Match calendar": [
+    "Calendrier des matchs",
+    "جدول المباريات"
+  ],
+  "Knockout bracket": [
+    "Tableau final",
+    "الأدوار الإقصائية"
+  ],
+  "Group": [
+    "Groupe",
+    "المجموعة"
+  ],
+  "Champion": [
+    "Champion",
+    "البطل"
+  ],
+  "All teams": [
+    "Toutes les équipes",
+    "كل المنتخبات"
+  ],
+  "All groups": [
+    "Tous les groupes",
+    "كل المجموعات"
+  ],
+  "All dates": [
+    "Toutes les dates",
+    "كل التواريخ"
+  ],
+  "All cities": [
+    "Toutes les villes",
+    "كل المدن"
+  ],
+  "All rounds": [
+    "Tous les tours",
+    "كل الأدوار"
+  ],
+  "Full time": [
+    "Terminé",
+    "انتهت"
+  ],
+  "Tickets": [
+    "Billets",
+    "تذاكر"
+  ],
+  "Awaiting teams": [
+    "Équipes à déterminer",
+    "بانتظار المنتخبات"
+  ],
+  "On sale": [
+    "En vente",
+    "متاحة للبيع"
+  ],
+  "Next dates": [
+    "Dates suivantes",
+    "التواريخ التالية"
+  ],
+  "Previous dates": [
+    "Dates précédentes",
+    "التواريخ السابقة"
+  ],
+  "No matches for these filters.": [
+    "Aucun match pour ces critères.",
+    "لا مباريات لهذه الخيارات."
+  ],
+  "Team matches": [
+    "Matchs de l’équipe",
+    "مباريات المنتخب"
+  ],
+  "Team unavailable": [
+    "Équipe introuvable",
+    "المنتخب غير متوفر"
+  ],
+  "Qualified for the knockout stage": [
+    "Qualifié pour la phase finale",
+    "متأهل للأدوار الإقصائية"
+  ],
+  "Third-place ranking": [
+    "Classement des troisièmes",
+    "ترتيب أصحاب المركز الثالث"
+  ],
+  "Third place": [
+    "Troisième place",
+    "المركز الثالث"
+  ],
+  "The top two in each group and the eight best third-placed teams advance. Select a group for its matches.": [
+    "Les deux premiers de chaque groupe et les huit meilleurs troisièmes se qualifient. Choisissez un groupe pour voir ses matchs.",
+    "يتأهل الأول والثاني من كل مجموعة وأفضل ثمانية منتخبات تحتل المركز الثالث. اختر مجموعة لعرض مبارياتها."
+  ],
+  "Ties use goal difference, goals scored, original draw position and team code. Q marks qualified teams.": [
+    "En cas d’égalité, le classement dépend de la différence de buts, des buts marqués, de la position au tirage puis du code de l’équipe. Q indique la qualification.",
+    "عند التعادل يُعتمد فارق الأهداف ثم الأهداف المسجلة ثم ترتيب القرعة ثم رمز المنتخب. تشير Q إلى التأهل."
+  ],
+  "Round of 32": [
+    "Seizièmes de finale",
+    "دور الـ32"
+  ],
+  "Round of 16": [
+    "Huitièmes de finale",
+    "دور الـ16"
+  ],
+  "Quarter-finals": [
+    "Quarts de finale",
+    "ربع النهائي"
+  ],
+  "Semi-finals": [
+    "Demi-finales",
+    "نصف النهائي"
+  ],
+  "Loser": [
+    "Perdant",
+    "الخاسر"
+  ],
+  "Runner-up": [
+    "Deuxième",
+    "الوصيف"
+  ],
+  "Best third": [
+    "Meilleur troisième",
+    "أفضل ثالث"
+  ],
+  "Played": [
+    "Joués",
+    "لعب"
+  ],
+  "Wins": [
+    "Victoires",
+    "فوز"
+  ],
+  "Draws": [
+    "Nuls",
+    "تعادل"
+  ],
+  "Losses": [
+    "Défaites",
+    "خسارة"
+  ],
+  "Goals": [
+    "Buts",
+    "الأهداف"
+  ],
+  "Points": [
+    "Points",
+    "النقاط"
+  ],
+  "Pts": [
+    "Pts",
+    "ن"
+  ],
+  "GD": [
+    "Diff.",
+    "فارق"
+  ],
+  "Morocco local time": [
+    "Heure du Maroc",
+    "توقيت المغرب"
+  ],
+  "Independent simulation. No official tournament affiliation.": [
+    "Simulation indépendante sans lien officiel avec le tournoi.",
+    "محاكاة مستقلة لا ترتبط رسميًا بالبطولة."
+  ],
+  "Retry": [
+    "Réessayer",
+    "حاول مجددًا"
+  ],
+  "Join queue": [
+    "Rejoindre la file",
+    "انضم للطابور"
+  ],
+  "Leave queue": [
+    "Quitter la file",
+    "مغادرة الطابور"
+  ],
+  "Join waitlist": [
+    "Liste d’attente",
+    "انضم لقائمة الانتظار"
+  ],
+  "Leave waitlist": [
+    "Quitter la liste",
+    "غادر قائمة الانتظار"
+  ],
+  "Waiting room": [
+    "Salle d’attente",
+    "غرفة الانتظار"
+  ],
+  "Reserve by": [
+    "Réservez avant",
+    "احجز قبل"
+  ],
+  "Seats released · check availability": [
+    "Places libérées · voir les disponibilités",
+    "مقاعد متاحة الآن · تحقق من التوفر"
+  ],
+  "Places are released in order. Sign in to join the queue.": [
+    "Les places sont attribuées dans l’ordre. Connectez-vous pour rejoindre la file.",
+    "تتاح الأماكن بالترتيب. سجّل الدخول للانضمام إلى الطابور."
+  ],
+  "Places are released in order. You’ll have ten minutes to reserve.": [
+    "Les places sont attribuées dans l’ordre. Vous aurez dix minutes pour réserver.",
+    "تتاح الأماكن بالترتيب. لديك عشر دقائق للحجز عند دخولك."
+  ],
+  "Keep this tab open. You have ten minutes to reserve once admitted.": [
+    "Gardez cet onglet ouvert. Vous aurez dix minutes pour réserver une fois admis.",
+    "أبقِ هذه الصفحة مفتوحة. لديك عشر دقائق للحجز بعد الدخول."
+  ],
+  "We’ll notify you when a ticket is released.": [
+    "Nous vous préviendrons dès qu’un billet se libère.",
+    "سنُعلمك عند توفر تذكرة."
+  ],
+  "Sales analytics": [
+    "Analyse des ventes",
+    "تحليل المبيعات"
+  ],
+  "Live attendance": [
+    "Entrées en direct",
+    "الحضور المباشر"
+  ],
+  "Waiting rooms": [
+    "Salles d’attente",
+    "غرف الانتظار"
+  ],
+  "Support analytics": [
+    "Analyse du support",
+    "تحليل الدعم"
   ]
 }

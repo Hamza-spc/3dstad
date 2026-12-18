@@ -21,6 +21,7 @@ import {
   pick,
   cameraPath,
 } from "../lib/stadium";
+import { seatFinish, seatPalette } from "../lib/venues";
 import { createWalk, seatEye } from "../lib/walk";
 
 assert.deepEqual(
@@ -49,6 +50,26 @@ for (const venue of profiles) {
     readFileSync(prefix + "layout.json", "utf8"),
   );
   const blocks = expandLayout(design, banks);
+  if (id === "tangier") {
+    const finishes = new Set<number>();
+    for (const bank of banks) {
+      assert.deepEqual(bank.finishes?.map(row => row.length), bank.counts);
+      for (const seat of blocks[bank.block]) {
+        const finish = seatFinish(design, bank.block, seat);
+        assert.equal(finish, Number(bank.finishes![seat[0] - 1][seat[1] - 1]));
+        finishes.add(finish);
+      }
+    }
+    assert.deepEqual(finishes, new Set(seatPalette(design).map((_, i) => i)));
+    // Each letter is built from the seats of one upper bank.
+    const letters = new Set<string>();
+    for (let block = 8216; block >= 8211; block--) {
+      const pattern = blocks[block].map(q => seatFinish(design, block, q));
+      assert.deepEqual(new Set(pattern), new Set([0, 1]));
+      letters.add(pattern.join(""));
+    }
+    assert.equal(letters.size, 6);
+  }
   const spots = indexSeats(blocks, []);
   assert.equal(spots.length, capacity);
   assert.equal(new Set(spots.map((s) => s.id)).size, capacity);

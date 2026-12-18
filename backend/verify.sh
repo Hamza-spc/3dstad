@@ -46,7 +46,7 @@ done
 curl -fs "$APP_ORIGIN/actuator/health/readiness" >/dev/null
 kill -0 "$pid"
 export PGHOST=127.0.0.1 PGPORT=55432 PGUSER=tifo PGDATABASE="$db"
-node "$root/verify.mjs"
+TIFO_CUP_QA=1 node "$root/verify.mjs"
 cat > .data/reservations.csv <<'CSV'
 fixture,block,seat,owner,booking,amount,created
 3,114,1001,example,ad23d118-7e15-472d-8ca0-24503c1f0079,210,1766016000000

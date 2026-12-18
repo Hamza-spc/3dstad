@@ -31,6 +31,7 @@ type Props = {
 };
 const empty: Feed = { unread: 0, items: [] };
 const headlines = {
+  seatReleased: "Seats released · check availability",
   confirmed: "Booking confirmed",
   expired: "Your seat hold expired",
   cancelled: "Ticket cancelled",
@@ -199,7 +200,8 @@ export function Notices({
                   await api("notifications/read", { id: n.id });
                   await load();
                 }
-                navigate(target);
+                if (n.kind === "seatReleased") location.assign("/?fixture="+n.fixture);
+                else navigate(target);
               })
             }
           >

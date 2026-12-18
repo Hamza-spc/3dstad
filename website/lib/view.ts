@@ -1,3 +1,4 @@
+import { tangierSky, tangierLight } from "./tangier";
 import { lightScene } from "./lighting";
 import { createWalk, seatEye, type Walk } from "./walk";
 import { entrance, openGate } from "./entrance";
@@ -8,7 +9,7 @@ import { code, type Blocks, type Seat } from "./model";
 
 import themes, { accessType } from "./designs";
 import { bayModel, chairModel, venueBowl } from "./venues";
-import { geometry, accent, recolor, interior, venueRoof } from "./venues";
+import { geometry, seatFinish, seatPalette, recolor, interior, venueRoof } from "./venues";
 let pending: Promise<[T.BufferGeometry, T.BufferGeometry]> | undefined;
 export function preload() {
   if (!pending) pending = Promise.all([geometry("bowl", 280), chairModel()]);
@@ -29,7 +30,7 @@ export async function viewer(
   fixture = 0,
 ): Promise<ViewControls | undefined> {
   const [[base, chair], roof, strip] = await Promise.all([
-    fixture >= 5 ? Promise.all([venueBowl(fixture), chairModel()]) : preload(),
+    fixture >= 5 ? Promise.all([venueBowl(fixture), chairModel(fixture)]) : preload(),
     venueRoof(fixture),
     fixture >= 5 ? loadBoards() : undefined,
   ]);
@@ -62,10 +63,13 @@ export async function viewer(
     vertexColors: true,
     vertexShader: `
  varying vec3 tint,loc,n;
+ varying float chairHeight;
  void main(){
+ chairHeight=-1.;
  vec4 p=vec4(position,1.);
  n=normal;
  #ifdef USE_INSTANCING
+ chairHeight=position.z;
  p=instanceMatrix*p;
  n=mat3(instanceMatrix)*normal;
  #endif
@@ -75,7 +79,12 @@ export async function viewer(
     fragmentShader: `
  uniform bool daylight;
  varying vec3 tint,loc,n;
+ varying float chairHeight;
+ ${fixture === 8 ? tangierLight : ''}
  void main(){
+ ${fixture === 8 ? `vec3 lit=bowlLight(loc,n,tint);
+ if(chairHeight>=0.)lit=chairLight(lit,loc,n,chairHeight);
+ gl_FragColor=vec4(lit,1.); return;` : ''}
  vec3 c=tint;
  float radius=length(loc.xy/vec2(65.,42.));
  float diffuse=.66+.32*abs(dot(normalize(n),normalize(vec3(-.35,.42,.95))));
@@ -99,7 +108,8 @@ export async function viewer(
  gl_FragColor=vec4(c,1.);
  }`,
   });
-  lightScene(scene, shade, abort, draw);
+  lightScene(scene, shade, abort, draw, fixture);
+  if (context && fixture === 8) tangierSky(scene, abort);
   const stands = new T.Mesh(bowl, shade);
   const canopy = new T.Mesh(roof, shade);
   scene.add(stands, canopy);
@@ -114,12 +124,12 @@ export async function viewer(
         continue;
       }
       seats.push(q);
-      accents.push(Number(accent(fixture, Number(block), q)));
+      accents.push(seatFinish(fixture, Number(block), q));
     }
   }
   const proxy =
     seats.length > 35000
-      ? new T.PlaneGeometry(0.455, 0.62)
+      ? new T.PlaneGeometry(fixture === 8 ? 0.5 : 0.455, fixture === 8 ? 0.79 : 0.62)
           .rotateX(Math.PI / 2)
           .translate(0, 0.12, 0.6)
       : new T.BoxGeometry(0.435, 0.24, 0.55).translate(0, 0.05, 0.62);
@@ -134,7 +144,7 @@ export async function viewer(
   }
   // Follow the moving eye with the detailed chair meshes. Use precomputed
   // transforms to avoid rebuilding the entire stadium on each frame.
-  const groups = [theme.primary, theme.secondary].map((color, k) => {
+  const groups = seatPalette(fixture).map((color, k) => {
     const count = accents.filter((v) => v === k).length;
     return {
       // A 13 m detail radius covers a small fraction of even the largest bowl.
@@ -183,8 +193,11 @@ export async function viewer(
       full.instanceMatrix.needsUpdate =
         distant.instanceMatrix.needsUpdate = true;
   }
+  // Widen the Tangier sightline and leave headroom for the open skyline.
+  const seatFov = fixture === 8 ? 64 : 55;
+  const headroom = fixture === 8 ? .112 : 0;
   const centeredYaw = Math.atan2(-eye.x, -eye.y),
-    centeredTilt = -Math.atan2(eye.z, Math.hypot(eye.x, eye.y));
+    centeredTilt = headroom - Math.atan2(eye.z, Math.hypot(eye.x, eye.y));
   let yaw = centeredYaw,
     tilt = centeredTilt,
     pointer = false,
@@ -216,21 +229,21 @@ export async function viewer(
         fixture >= 5 ? 1 - T.MathUtils.smoothstep(seconds, 0.3, 2.6) : 0;
       camera.fov = T.MathUtils.lerp(
         w < h ? 87 : 70 + 9 * entry,
-        55,
+        seatFov,
         frame.settle,
       );
       camera.lookAt(
         frame.position.x + Math.cos(frame.heading),
         frame.position.y + Math.sin(frame.heading),
-        frame.position.z + Math.tan(frame.pitch),
+        frame.position.z + Math.tan(frame.pitch + headroom * frame.settle),
       );
       camera.updateProjectionMatrix();
       extras.seat.visible = frame.settle < 0.3;
     } else {
       camera.position.copy(eye);
       camera.fov = canvas.closest(".compareScene")
-        ? T.MathUtils.clamp(82 / camera.aspect, 55, 82)
-        : 55;
+        ? T.MathUtils.clamp(82 / camera.aspect, seatFov, 82)
+        : seatFov;
       camera.updateProjectionMatrix();
       camera.lookAt(
         eye.x + Math.sin(yaw),
@@ -238,14 +251,17 @@ export async function viewer(
         eye.z + Math.tan(tilt),
       );
     }
-    updateDetail(camera.position, path && !context ? 7.5 : 13);
+    const radius = fixture === 8 ? (path ? 7.5 : 11) : 13;
+    updateDetail(camera.position, path && !context ? 7.5 : radius);
     render(scene, camera, !!path);
   }
   function size() {
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
     if (!w || !h) return;
-    const factor = path && !context ? Math.min(1, 670 / w, 710 / h) : 1;
+    // Cap moving frames on dense terraces and restore full detail on arrival.
+    const factor = path && !context ? Math.min(1, 670 / w, 710 / h)
+      : path && fixture === 8 ? Math.min(1, 1152 / w, 1050 / h) : 1;
     renderer.setSize(Math.round(w * factor), Math.round(h * factor), false);
     draw();
   }

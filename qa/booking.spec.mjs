@@ -92,3 +92,49 @@ test("administrator can inspect the OpenAPI contract", async ({ page }) => {
   await expect(page.locator(".swagger-ui .info .title")).toContainText("WC 2030 MOROCCO");
   await expect(page.locator(".opblock-post").first()).toBeVisible();
 });
+
+test("calendar, standings, team pages and knockout links share the draw", async ({ page }) => {
+  await page.goto("/tournament");
+  await expect(page.locator(".cupGame")).toHaveCount(104);
+  await page.getByLabel("All teams").selectOption("Morocco");
+  await expect(page.locator(".cupGame").first()).toContainText("Morocco");
+  await page.locator('a[href="/teams/MAR"]').first().click();
+  await expect(page.locator(".teamStats")).toBeVisible();
+  await page.locator(".groupCard h2 a").click();
+  await expect(page.locator(".cupGame")).toHaveCount(6);
+  await page.locator('.cupNav a[href="/tournament/bracket"]').click();
+  await expect(page.locator(".cupTie")).toHaveCount(32);
+  await page.locator("#tie-104").click();
+  await expect(page.locator(".bracketInfo")).toContainText("Winner #101");
+});
+
+test("result correction opens the final for 3D booking, then publishing closes it", async ({ page }) => {
+  await submit(page,"auth/login",{email:process.env.ADMIN_EMAIL,password:process.env.ADMIN_PASSWORD});
+  const desk=async()=>{
+    await page.goto("/admin/tournament");
+    await page.locator(".reportFilters select").last().selectOption("104");
+  };
+  await desk();
+  page.once("dialog", dialog=>dialog.accept());
+  await page.getByRole("button",{name:"Clear result"}).click();
+  await expect(page.getByText(/Result saved/)).toBeVisible();
+  await page.goto("/tournament");
+  await page.locator(".cupFilters input").check();
+  await expect(page.locator(".cupBuy")).toHaveCount(1);
+  await page.locator("#match-104 .cupBuy").click();
+  await page.locator(".watchSeat").click();
+  await expect(page.locator(".watchSeat")).toContainText("Leave waitlist");
+  await page.locator(".finderToggle").click();
+  await page.locator(".seatResult").first().click();
+  await expect(page.locator(".walkStart")).toBeEnabled();
+  await desk();
+  await page.locator(".scoreForm input").first().fill("2");
+  await page.locator(".scoreForm input").nth(1).fill("0");
+  await page.getByRole("button",{name:"Publish result"}).click();
+  await expect(page.getByText(/Result saved/)).toBeVisible();
+  await page.goto("/admin/matchday");
+  await expect(page.locator(".heatCanvas")).toBeVisible();
+  await expect(page.locator(".heatCanvas p")).toHaveCount(0);
+  await page.getByRole("button",{name:"Zoom in"}).click();
+  await expect(page.locator(".operatorGrid tbody tr").first()).toBeVisible();
+});

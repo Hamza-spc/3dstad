@@ -71,6 +71,8 @@ import {
   type Stock,
   type Hold,
 } from "../lib/office";
+import MatchAccess from "./match-access";
+import { flags as teamFlags } from "../lib/team-flags";
 const Catalog = createContext(demo);
 const money = (p: number) => "€" + p;
 const flags = {
@@ -92,6 +94,8 @@ const localFlags: Record<string, string> = {
 function Flag({ team }: { team: string }) {
   if (Object.hasOwn(localFlags, team))
     return <span className="atlasFlag">{localFlags[team]}</span>;
+  if (!Object.hasOwn(flags, team) && Object.hasOwn(teamFlags, team))
+    return <span className="atlasFlag">{teamFlags[team]}</span>;
   if (!Object.hasOwn(flags, team))
     return <span className="teamCode">{team.slice(0, 3).toUpperCase()}</span>;
   return (
@@ -411,7 +415,11 @@ function Home() {
     [hold, setHold] = useState<Hold>(),
     [rules, setRules] = useState<Rule[]>([]);
 
-  const nextIndex = (i: number) => (i + matches.length) % matches.length;
+  // Keep the original showcase carousel compact. A calendar link adds its
+  // active game while the complete catalog remains available to the wallet.
+  const slides = matches.flatMap((f,i) => !f.cup_no || i===m ? [i] : []);
+  const currentSlide = slides.indexOf(m);
+  const nextIndex = (i: number) => slides[(currentSlide+i-m+slides.length)%slides.length];
   const active = matches[m];
   const profile = venueFor(active.design);
   const design = profile?.design ?? 0;
@@ -720,6 +728,7 @@ function Home() {
     ) {
       throw Error("Seats or price changed. Search again.");
     }
+    if (live.room_limit) checkout=false;
     if (checkout && user?.verified) {
       if (hold)
         throw Error("Finish or release your previous hold in My tickets.");
@@ -857,7 +866,7 @@ function Home() {
                 <Trophy size={17} aria-hidden="true" />
                 {tr("Groups")}
               </a>
-              <Light />
+              <Light design={design} />
               <LanguagePicker />
               {spring && user && (
                 <button
@@ -930,8 +939,7 @@ function Home() {
                       setMatch(nextIndex(m - Math.sign(dx)));
                   }}
                 >
-                  <div className="switcher">
-                    <h1>{tr("Select a match")}</h1>
+                  <div className="switcher" role="group" aria-label={tr("Matches")}>
                     <div>
                       <button
                         className="round glass"
@@ -950,10 +958,10 @@ function Home() {
                     </div>
                   </div>
                   <div className="carousel">
-                    {matches.map((item, i) => {
-                      const offset =
-                        nextIndex(i - m + Math.floor(matches.length / 2)) -
-                        Math.floor(matches.length / 2);
+                    {slides.map((i,slide) => {
+                      const item = matches[i];
+                      const half=Math.floor(slides.length/2);
+                      const offset=(slide-currentSlide+slides.length+half)%slides.length-half;
                       return (
                         <button
                           className={
@@ -1009,11 +1017,11 @@ function Home() {
                     })}
                   </div>
                   <div className="dots">
-                    {matches.map((v, i) => (
+                    {slides.map((i) => (
                       <button
                         key={i}
                         aria-label={
-                          tr("Show ") + tr(v.home) + tr(" vs ") + tr(v.away)
+                          tr("Show ") + tr(matches[i].home) + tr(" vs ") + tr(matches[i].away)
                         }
                         className={i === m ? "on" : ""}
                         onClick={() => setMatch(i)}
@@ -1022,6 +1030,9 @@ function Home() {
                   </div>
                 </div>
                 <div className="fanTools">
+                  <a className="atlasExplore glass" href="/tournament">
+                    <Trophy size={16}/>{tr("Tournament")}<ChevronRight size={17}/>
+                  </a>
                   <a
                     className="atlasExplore glass"
                     href={profile ? "/stadiums/" + profile.id : "/stadiums"}
@@ -1484,6 +1495,10 @@ function Home() {
               )}
             </div>
           </div>
+        )}
+        {spring && (stage===1||stage===4) && active.open && !panel && !walk && !hold && !finder && (
+          <MatchAccess key={active.id+"-"+user?.id} match={active} user={user}
+            map={stage===1} login={()=>open(user?"verifyCode":"login")} exit={()=>change(0)}/>
         )}
         {panel && (
           <Office

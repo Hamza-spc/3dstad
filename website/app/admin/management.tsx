@@ -1,6 +1,13 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Clock3, Download, RefreshCw, ScanLine, Ticket, Wallet } from "lucide-react";
+import {
+  Clock3,
+  Download,
+  RefreshCw,
+  ScanLine,
+  Ticket,
+  Wallet,
+} from "lucide-react";
 import { api, type Fixture, type Rule, type User } from "../../lib/office";
 import { profiles } from "../../lib/designs";
 import { rows } from "../../lib/model";
@@ -200,7 +207,11 @@ function Analytics({
 }
 
 export default function Management({
-  section, user, matches, run, sync,
+  section,
+  user,
+  matches,
+  run,
+  sync,
 }: Tools & {
   section: "overview" | "matches" | "stadiums" | "seats" | "users" | "audit";
   user: User;
@@ -209,7 +220,11 @@ export default function Management({
 
   const [inventory, chooseInventory] = useState<number>();
   const [d, set] = useState<Dashboard>(),
-    [id, pick] = useState(-1),
+    [id, pick] = useState(() =>
+      section === "matches"
+        ? Number(new URLSearchParams(location.search).get("fixture") || -1)
+        : -1,
+    ),
     [message, tell] = useState(""),
     [q, filter] = useState("");
   async function load() {
@@ -238,7 +253,7 @@ export default function Management({
       tell("Changes saved.");
       pick(-1);
     });
-  const selectedVenue = d.venues.find(x=>x.id===inventory) ?? d.venues[0];
+  const selectedVenue = d.venues.find((x) => x.id === inventory) ?? d.venues[0];
   const inventoryLayout = selectedVenue.design;
   const venues = d.venues.map((x) => (
     <option key={x.id} value={x.id}>
@@ -248,6 +263,16 @@ export default function Management({
   return (
     <>
       {message && <p role="status">{tr(message)}</p>}
+      {section === "overview" && (
+        <div className="suiteLinks">
+          <a href="/admin/tournament">Tournament results →</a>
+          <a href="/admin/matchday">3D occupancy →</a>
+          <a href="/admin/sales">Sales trends →</a>
+          <a href="/admin/intelligence">Atlas predictions →</a>
+          <a href="/admin/risk">Fraud alerts →</a>
+          <a href="/admin/knowledge">Knowledge base →</a>
+        </div>
+      )}
       {section === "overview" && (
         <Analytics
           matches={matches}
@@ -354,14 +379,20 @@ export default function Management({
               {tr("Architecture")}{" "}
               <select name="design" defaultValue={v?.design}>
                 {profiles.map((profile) => (
-                  <option value={profile.design} key={profile.id} disabled={!!v && v.design !== profile.design}>
+                  <option
+                    value={profile.design}
+                    key={profile.id}
+                    disabled={!!v && v.design !== profile.design}
+                  >
                     {profile.name}
                   </option>
                 ))}
               </select>
             </label>
             <p>
-              {tr("Each Moroccan design has a dedicated seating layout. Create a new stadium to change layouts.")}
+              {tr(
+                "Each Moroccan design has a dedicated seating layout. Create a new stadium to change layouts.",
+              )}
             </p>
             <button className="primary">
               {v ? tr("Save stadium") : tr("Create stadium")}
@@ -402,8 +433,21 @@ export default function Management({
               }),
             )}
           >
-            <Field label={tr("Home")} name="home" value={m?.home} />
-            <Field label={tr("Away")} name="away" value={m?.away} />
+            {m?.cup_no ? (
+              <>
+                <input type="hidden" name="home" value={m.home} />
+                <input type="hidden" name="away" value={m.away} />
+                <p>
+                  #{m.cup_no} · {teams(m)} ·{" "}
+                  <a href="/admin/tournament">Tournament</a>
+                </p>
+              </>
+            ) : (
+              <>
+                <Field label={tr("Home")} name="home" value={m?.home} />
+                <Field label={tr("Away")} name="away" value={m?.away} />
+              </>
+            )}
             <label>
               {tr("Stadium")}{" "}
               <select name="venue" defaultValue={m?.venue}>
@@ -476,16 +520,24 @@ export default function Management({
           >
             <label>
               {tr("Stadium")}
-              <select name="venue" value={selectedVenue.id} onChange={e=>chooseInventory(+e.target.value)}>{venues}</select>
+              <select
+                name="venue"
+                value={selectedVenue.id}
+                onChange={(e) => chooseInventory(+e.target.value)}
+              >
+                {venues}
+              </select>
             </label>
             <label>
               {tr("Section")}{" "}
               <select name="block" key={inventoryLayout}>
-                {d.sections.filter(s=>s.layout===inventoryLayout).map((s) => (
-                  <option key={s.block} value={s.block}>
-                    {s.block} · {s.capacity} {tr("seats")}
-                  </option>
-                ))}
+                {d.sections
+                  .filter((s) => s.layout === inventoryLayout)
+                  .map((s) => (
+                    <option key={s.block} value={s.block}>
+                      {s.block} · {s.capacity} {tr("seats")}
+                    </option>
+                  ))}
               </select>
             </label>
             <label>

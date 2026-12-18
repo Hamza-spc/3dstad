@@ -69,3 +69,9 @@ assert.equal(
   parse("What is the weather in Rabat?", demo, empty).action,
   undefined,
 );
+const tournament = [
+  ...demo,
+  { ...demo[0], id: 77, home: "Egypt", away: "Tunisia", cup_no: 25 },
+];
+assert.equal(parse("Egypt vs Tunisia", tournament, empty).fixture, 77);
+assert.equal(parse("Seats for Tunisia", tournament, empty).fixture, 10);

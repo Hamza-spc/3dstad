@@ -246,7 +246,7 @@ export default function Stadium({
         </button>
       )}
       <div className="cameraTools glass">
-        <Light/>
+        <Light design={fixture}/>
         <button
           aria-label={tr("Zoom out")}
           title={tr("Zoom out")}

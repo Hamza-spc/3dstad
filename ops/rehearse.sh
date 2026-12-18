@@ -17,10 +17,16 @@ select count(*),md5(string_agg(row_to_json(p)::text,',' order by id)) from demo_
 select count(*),md5(string_agg(row_to_json(r)::text,',' order by id)) from demo_refunds r;
 select count(*) from users;
 select count(*) from atlas_chunks;
+select revision from cup_version;
+select md5(string_agg(row_to_json(t)::text,',' order by code)) from cup_teams t;
+select md5(string_agg(row_to_json(c)::text,',' order by number)) from cup_matches c;
+select md5(string_agg(row_to_json(f)::text,',' order by id)) from fixtures f;
+select count(*) from match_queue;
+select count(*) from ticket_watch;
 SQL
 }
 before=$(fingerprint "$PGDATABASE")
 after=$(fingerprint "$target")
 [[ -n "$before" && "$before" == "$after" ]]
 rm -f "$archive" "$archive.sha256"
-echo "Restored seat, booking, ticket, payment, refund, account and retrieval checks passed."
+echo "Restored seat, booking, ticket, payment, refund, account, retrieval and tournament checks passed."

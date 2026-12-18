@@ -8,6 +8,7 @@ export function lightScene(
   material: T.ShaderMaterial,
   signal: AbortSignal,
   draw: () => void,
+  design?: number,
 ) {
   const night = scene.background;
   const sky = document.createElement("canvas");
@@ -18,12 +19,13 @@ export function lightScene(
   gradient.addColorStop(0, "#549fe6");
   gradient.addColorStop(0.55, "#d7efff");
   gradient.addColorStop(1, "#f1e8cb");
-  ctx.fillStyle = gradient;
+  // The Tangier aerial ground plane fades to this colour at its outer edge.
+  ctx.fillStyle = design === 8 ? "#c4e0f7" : gradient;
   ctx.fillRect(0, 0, 2, 256);
   const texture = new T.CanvasTexture(sky);
   texture.colorSpace = T.SRGBColorSpace;
   function update() {
-    const day = isDay();
+    const day = isDay(design);
     scene.userData.day = day;
     scene.background = day ? texture : night;
     material.uniforms.daylight = { value: day };

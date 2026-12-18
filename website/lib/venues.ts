@@ -1,6 +1,6 @@
 import * as T from "three";
 import type { Seat } from "./model";
-import themes from "./designs";
+import themes, { bankFor } from "./designs";
 
 export function bayModel() {
   const g = new T.BoxGeometry(0.72, 1.1, 0.026)
@@ -42,6 +42,16 @@ export type Venue = (typeof themes)[number];
 export function rgb(hex: string) {
   const code = parseInt(hex.slice(1), 16);
   return [(code >> 16) / 255, ((code >> 8) & 255) / 255, (code & 255) / 255];
+}
+
+export function seatPalette(design: number) {
+  const theme = themes[design];
+  return ("upholstery" in theme && theme.upholstery) || [theme.primary, theme.secondary];
+}
+
+export function seatFinish(design: number, block: number, q: Seat) {
+  const finish = bankFor(block)?.finishes?.[q[0] - 1]?.[q[1] - 1];
+  return finish === undefined ? Number(accent(design, block, q)) : Number(finish);
 }
 
 // Same parametric upholstery masks as scripts/venues.py. Keep row and seat
@@ -138,7 +148,14 @@ export function venueBowl(design: number) {
   return bowlCache.data;
 }
 let chairCache: Promise<T.BufferGeometry> | undefined;
-export function chairModel() {
+let tangierChair: Promise<T.BufferGeometry> | undefined;
+export function chairModel(design?: number) {
+  if (design === 8) {
+    return (tangierChair ??= geometry("venues/tangier-chair", 10000).catch(e => {
+      tangierChair = undefined;
+      throw e;
+    }));
+  }
   if (!chairCache) {
     chairCache = geometry("chair", 10000);
     chairCache.catch(() => {

@@ -129,7 +129,7 @@ export function entrance(route: Walk, theme: Venue) {
           );
         } else if (theme.id === "tangier" || theme.id === "agadir") {
           box(
-            theme.id === "tangier" ? (i < 4 ? 0x15ce87 : 0xf63851) : col,
+            theme.id === "tangier" ? (i < 4 ? 0x1261a2 : 0xd4e4f0) : col,
             x,
             -8.57,
             2.63 + i * 0.21,

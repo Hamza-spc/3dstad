@@ -51,17 +51,24 @@ function contains(text: string, value: string) {
 
 export function parse(text: string, matches: Fixture[], memory: Memory) {
   const q = normalize(text);
-  const named = matches.find((f) =>
-    [f.away, f.city, f.place].some((label) => {
-      const name = normalize(label);
-      return (
-        contains(q, name) ||
-        (synonyms[name] || "")
-          .split(" ")
-          .some((word) => !!word && contains(q, word))
-      );
-    }),
-  );
+  const mentions = (label: string) => {
+    const name = normalize(label);
+    return (
+      contains(q, name) ||
+      (synonyms[name] || "")
+        .split(" ")
+        .some((word) => !!word && contains(q, word))
+    );
+  };
+  // Keep the featured fixture as the tie-breaker for a single named team.
+  // An exact tournament pairing takes priority over either team on its own.
+  const available = matches.filter((f) => f.open);
+  const named =
+    available.find((f) => mentions(f.home) && mentions(f.away)) ??
+    available.find(
+      (f) => mentions(f.away) || (f.home !== "Morocco" && mentions(f.home)),
+    ) ??
+    available.find((f) => mentions(f.city) || mentions(f.place));
   const requestedOther =
     !named &&
     (groups.flat().some((t) => t !== "Morocco" && contains(q, normalize(t))) ||

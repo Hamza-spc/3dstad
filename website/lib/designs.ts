@@ -49,6 +49,7 @@ export type Bank = {
   z: number;
   corners: [number, number][];
   counts: number[];
+  finishes?: string[];
 };
 const banks = new Map<number, Bank>();
 export const bankFor = (b: number) => banks.get(b);

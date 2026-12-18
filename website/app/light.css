@@ -58,12 +58,6 @@
   ) {
   color: #0d2e4f;
 }
-:root[data-light="day"] .step0 .switcher h1 {
-  background: #eff8ffed;
-  padding: 7px 15px;
-  border-radius: 25px;
-  text-shadow: none;
-}
 :root[data-light="day"]
   :is(.step0 .fixture, .pointDock, .groupsPage, .moroccoStory)
   :is(small, .cardtop, p, .groupsFooter) {

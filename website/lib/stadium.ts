@@ -1,5 +1,5 @@
 import * as T from "three";
-import { geometry, venueMeshes, interior, accent, rgb } from "./venues";
+import { geometry, venueMeshes, interior, recolor, seatFinish, seatPalette, rgb } from "./venues";
 import themes, { accessType, scaleFor } from "./designs";
 import { bayModel, chairModel, venueBowl } from "./venues";
 import {
@@ -85,7 +85,8 @@ function tint(g: T.BufferGeometry, c: number[]) {
   return g;
 }
 import { lightScene } from "./lighting";
-function material() {
+import { tangierLight } from "./tangier";
+function material(design: number) {
   return new T.ShaderMaterial({
     side: T.DoubleSide,
     vertexColors: true,
@@ -105,7 +106,12 @@ function material() {
     fragmentShader: `
  uniform bool daylight;
  varying vec3 worldPos,normalDir,base;
+ ${design === 8 ? tangierLight : ''}
  void main(){
+ ${design === 8 ? `if(worldPos.z>-.12 && length(worldPos.xy/vec2(150.,125.))<1.14){
+    gl_FragColor=vec4(bowlLight(worldPos,normalDir,base),1.);
+    return;
+ }` : ''}
  vec3 c=base;
  vec3 p=worldPos;
  float n=abs(dot(normalize(normalDir),normalize(vec3(.35,-.5,1.))));
@@ -365,9 +371,10 @@ export async function stadium(
   describe: (selection: Selection | null) => void,
   fixture = 0,
   setExterior: (v: boolean) => void = () => {},
+  heat?: { palette: string[]; bands: Record<number,number> },
 ) {
   const [[base, chair], [shell, roof, district], strip] = await Promise.all([
-    fixture >= 5 ? Promise.all([venueBowl(fixture), chairModel()]) : prepare(),
+    fixture >= 5 ? Promise.all([venueBowl(fixture), chairModel(fixture)]) : prepare(),
     venueMeshes(fixture),
     fixture >= 5 ? loadBoards() : undefined,
   ]);
@@ -383,7 +390,7 @@ export async function stadium(
     sections.values(),
     ({ seats }) => seats[Math.floor(seats.length / 2)],
   );
-  const overlay = sectionOverlay(layer, sections);
+  const overlay = sectionOverlay(layer, sections, heat);
   const context = canvas.getContext("webgl2", {
     preserveDrawingBuffer: !!strip,
     antialias: true,
@@ -395,9 +402,9 @@ export async function stadium(
   const render = displayBoards(renderer, fixture, strip, signal);
   renderer.setPixelRatio(Math.min(devicePixelRatio, fixture >= 5 ? 1.6 : 2));
   const scene = new T.Scene(),
-    shade = material();
+    shade = material(fixture);
   scene.background = new T.Color(0x090d19);
-  lightScene(scene, shade, signal, draw);
+  lightScene(scene, shade, signal, draw, fixture);
   const plaza = tint(
     new T.PlaneGeometry(1500, 1500).translate(0, 0, -0.52),
     [0.063, 0.073, 0.106],
@@ -416,11 +423,13 @@ export async function stadium(
   const detailLimit = 3700;
   function batch(
     source: T.BufferGeometry,
-    color: number[],
+    color: string,
     seats: Spot[],
     detailed = false,
   ) {
-    const g = tint(source.clone(), color);
+    const g = fixture === 8 && source === chair
+      ? recolor(source, { 0x2454aa: color })
+      : tint(source.clone(), rgb(color));
     const mesh = new T.InstancedMesh(
       g,
       shade,
@@ -444,18 +453,22 @@ export async function stadium(
     mesh.instanceMatrix.needsUpdate = true;
   }
   const simple = distant(fixture >= 5);
+  if (fixture === 8) simple.scale(1.12, 1.28, 1.02);
   // Color and availability are independent. Each chair belongs to exactly
   // one rendering batch, even when picked or unavailable.
   const bay = bayModel();
-  const buckets: Spot[][] = [[], [], [], [], [], []];
+  const palette = heat?.palette ?? seatPalette(fixture);
+  const blocked = palette.length, bayIndex = blocked + 2;
+  const buckets: Spot[][] = Array.from({ length: blocked + 4 }, () => []);
   const bucket = new Map<Spot, number>();
   function group(s: Spot) {
-    if (s.bay) return s.open ? 4 : 5;
+    if (heat) return heat.bands[s.b] ?? 0;
+    if (s.bay) return s.open ? bayIndex : bayIndex + 1;
     return !s.open
-      ? 2
+      ? blocked
       : picked.has(s.id)
-        ? 3
-        : Number(accent(fixture, s.b, s.q));
+        ? blocked + 1
+        : seatFinish(fixture, s.b, s.q);
   }
   for (const s of spots) {
     const index = group(s);
@@ -463,15 +476,14 @@ export async function stadium(
     bucket.set(s, index);
   }
   const groups = [
-    theme.primary,
-    theme.secondary,
+    ...palette,
     fixture === 2 ? "#55596b" : "#232839",
     "#30faff",
     "#14bfe8",
     "#232839",
   ].map((hex, i) => ({
-    small: batch(i >= 4 ? bay : simple, rgb(hex), buckets[i]),
-    full: batch(i >= 4 ? bay : chair, rgb(hex), buckets[i], true),
+    small: batch(i >= bayIndex ? bay : simple, hex, buckets[i]),
+    full: batch(i >= bayIndex ? bay : chair, hex, buckets[i], true),
   }));
   // Detailed geometry is instanced only for visible seats at close range.
   let width = 0,
@@ -548,8 +560,8 @@ export async function stadium(
     raf = 0;
     if (!flight) exteriorMix = Number(!!pose.exterior);
     const cam = (camera = stadiumCamera(pose, width, height, exteriorMix));
-    canopy.visible = exteriorMix > 0.3;
-    facade.visible = fixture < 5 || canopy.visible;
+    canopy.visible = exteriorMix > 0.3 || (fixture === 8 && !pose.focus);
+    facade.visible = fixture < 5 || exteriorMix > 0.3;
     surroundings.visible = !pose.focus || !!flight;
     sectionPicking = fixture >= 5 && !pose.focus && pose.zoom <= 3;
     const all =
@@ -859,15 +871,16 @@ export async function stadium(
   });
   // A stock event only changes chair colors and section counts. Keep the camera,
   // renderer, loaded geometry and in-progress gestures alive across updates.
-  function availability(sold: string[]) {
+  function availability(sold: string[], bands?: Record<number,number>) {
+    if (heat && bands) heat.bands = bands;
     const reserved = new Set(sold);
     const changed = new Set<number>();
     for (const s of spots) {
       const open = Boolean(s.q[6] && !reserved.has(s.id));
-      if (open === s.open) continue;
+      if (open === s.open && (!bands || bucket.get(s) === group(s))) continue;
       changed.add(bucket.get(s)!);
       s.open = open;
-      sections.get(s.b)!.available += open ? 1 : -1;
+      if (!heat) sections.get(s.b)!.available += open ? 1 : -1;
       const next = group(s);
       bucket.set(s, next);
       changed.add(next);

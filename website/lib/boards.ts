@@ -44,6 +44,36 @@ export function loadBoards() {
   }));
 }
 
+function tangierRibbon(sponsors: HTMLCanvasElement) {
+  const strip = document.createElement("canvas");
+  strip.width = 4096;
+  strip.height = 160;
+  const g = strip.getContext("2d")!;
+  g.fillStyle = "#b6132b";
+  g.fillRect(0, 0, 4096, 160);
+  for (let i = 0; i < 7; i++) {
+    g.fillStyle = i % 2 ? "#e42d3e" : "#cd1e31";
+    g.beginPath();
+    g.moveTo(i * 296, 0);
+    g.lineTo(i * 296 + 230, 0);
+    g.lineTo(i * 296 + 64, 160);
+    g.fill();
+  }
+  g.fillStyle = "#ffffff";
+  g.font = "bold 117px Arial, sans-serif";
+  g.textAlign = "center";
+  g.fillText("GRAND STADE DE TANGER", 1024, 122);
+  g.fillStyle = "#095137";
+  g.fillRect(2048, 0, 512, 160);
+  g.fillStyle = "#ffffff";
+  g.font = "bold 83px Arial, sans-serif";
+  g.fillText("TANGER", 2304, 112);
+  g.fillStyle = "#f5f6f7";
+  g.fillRect(2560, 0, 1536, 160);
+  g.drawImage(sponsors, 2560, 20, 1536, 120);
+  return strip;
+}
+
 // Paired vertical vertices per edge. Each level has an integral number of
 // repeats so that even the last corner scrolls without a seam.
 export function boardGeometry(design: number) {
@@ -54,7 +84,7 @@ export function boardGeometry(design: number) {
   for (const level of new Set(banks.map((b) => b.level))) {
     const ring = banks.filter((b) => b.level === level);
     const pitch = level === 0;
-    const height = pitch ? 1.54 : 1.95;
+    const height = design === 8 ? (pitch ? 0.91 : 1.19) : (pitch ? 1.54 : 1.95);
     const bottom = pitch ? 0.025 : ring[0].z - height - 0.035;
     const points = ring.map(({ corners: [a, , c] }) => {
       const pt = new T.Vector2(...a);
@@ -70,7 +100,7 @@ export function boardGeometry(design: number) {
       v.distanceTo(points[(i + 1) % points.length]),
     );
     const circumference = lengths.reduce((a, b) => a + b, 0);
-    const repeats = Math.max(1, Math.round(circumference / (height * 12.8)));
+    const repeats = Math.max(1, Math.round(circumference / (height * (design === 8 ? 25.6 : 12.8))));
     let travelled = 0;
     for (let i = 0; i <= points.length; i++) {
       const { x, y } = points[i % points.length],
@@ -102,6 +132,7 @@ export function displayBoards(
   if (!strip || design < 5)
     return (scene: T.Scene, camera: T.PerspectiveCamera) =>
       renderer.render(scene, camera);
+  if (design === 8) strip = tangierRibbon(strip);
   const geo = boardGeometry(design);
   const texture = new T.CanvasTexture(strip);
   texture.wrapS = T.RepeatWrapping;
@@ -137,7 +168,8 @@ export function displayBoards(
   let camera: T.PerspectiveCamera;
   function paint(time: number) {
     last = time;
-    phase.value = motion.matches ? 0 : (time % 6800) / 6800;
+    const period = design === 8 ? 13600 : 6800;
+    phase.value = motion.matches ? 0 : (time % period) / period;
     if (renderer instanceof T.WebGLRenderer) {
       // Keep the existing depth buffer, so chairs and people-facing rails
       // occlude the LEDs without resubmitting thousands of seat instances.

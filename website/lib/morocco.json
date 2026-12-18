@@ -86,9 +86,9 @@
     "name": "Ibn Batouta Stadium",
     "city": "Tangier",
     "capacity": 75600,
-    "primary": "#17396a",
-    "secondary": "#eee9e4",
-    "trim": "#11cc83",
+    "primary": "#1261a2",
+    "secondary": "#c6c9cc",
+    "trim": "#83c7fc",
     "prefix": "T",
     "prices": [
       0,
@@ -105,7 +105,13 @@
       28404,
       10736
     ],
-    "accessRow": 31
+    "accessRow": 31,
+    "upholstery": [
+      "#1261a2",
+      "#c6c9cc",
+      "#202b40",
+      "#8595a9"
+    ]
   },
   {
     "design": 9,

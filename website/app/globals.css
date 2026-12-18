@@ -246,8 +246,8 @@ nav button.active {
   justify-content: space-between;
 }
 .home .switcher {
+  justify-content: flex-end;
   margin: 0 var(--edge) 22px;
-  text-shadow: 0 2px 15px #060817;
 }
 .switcher .round {
   width: 39px;

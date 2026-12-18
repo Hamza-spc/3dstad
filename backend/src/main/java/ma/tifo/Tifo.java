@@ -31,13 +31,19 @@ public class Tifo {
 @Controller
 class Pages {
   private static final String ADMIN_PAGE =
-      "/admin/{section:overview|matches|stadiums|seats|users|audit|bookings|payments|support|scanner|intelligence|knowledge|risk}";
+      "/admin/{section:overview|matches|stadiums|seats|users|audit|bookings|payments|support|scanner|intelligence|knowledge|risk|tournament|sales|matchday|traffic|service}";
 
   @GetMapping({
     "/stadiums",
     "/stadiums/",
     "/stadiums/{slug}",
     "/stadiums/{slug}/",
+    "/tournament",
+    "/tournament/",
+    "/tournament/{section}",
+    "/tournament/{section}/",
+    "/teams/{code}",
+    "/teams/{code}/",
     "/groups",
     "/groups/",
     "/admin",
