@@ -1,8 +1,8 @@
 #!/bin/bash
 set -eu
 cd "$(dirname "$0")"
-if [[ "${1:-}" == "--production" ]]; then
+if [[ "${1:-}" == "--simulate" ]]; then
   shift
-  exec bash backend/start.sh "$@"
+  exec bash backend/simulate.sh "$@"
 fi
-exec bash backend/simulate.sh "$@"
+exec bash backend/start.sh "$@"

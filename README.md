@@ -8,7 +8,7 @@ See the [match-day guide](backend/README.md#match-day) to try live seat updates,
 
 ## Try the app with mock fans
 
-Run `./run.sh` from the project root to start the local sandbox. Open the [local matchday simulator](http://127.0.0.1:8090/simulation). The live ticketing application runs separately with `./run.sh --production` at port 8080. Wait for [readiness](http://127.0.0.1:8090/actuator/health/readiness) to show UP, then open the [local matchday sandbox](http://127.0.0.1:8090/simulation). You can keep the regular app running on 8080. Always use `127.0.0.1` for the sandbox.
+Run `./run.sh --simulate` from the project root to start the local sandbox. Open the [local matchday simulator](http://127.0.0.1:8090/simulation). The regular ticketing app starts with `./run.sh` at port 8080. Wait for [sandbox readiness](http://127.0.0.1:8090/actuator/health/readiness) to show UP. Always use `127.0.0.1` for the sandbox.
 
 1. Choose **Admin** and click **Run 20 events**. Keep Morocco vs Germany selected to see the Tangier stadium, or choose any match with sales open. The server runs one event about every three seconds, even while you explore other pages. **Stop run** ends the sequence. You can also open **Trigger a single event** for 13 individual scenarios.
 2. Switch between **Sold** and **Checked in**. The [admin attendance dashboard](http://127.0.0.1:8090/admin/matchday?fixture=8) and simulator use the same 3D map. It refreshes every five seconds. White outlines identify sections that changed since the previous refresh. Hover or tap a section for its count and assigned gate. [Preview a batch of admissions](renders/tournament/simulator.png).
