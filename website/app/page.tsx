@@ -432,6 +432,13 @@ function Home() {
     if (entry.current || !session) return;
     entry.current = true;
     const url = new URL(location.href);
+    if (session.simulation && url.searchParams.has("demo")) {
+      const target = url.searchParams.get("demo");
+      url.searchParams.delete("demo");
+      history.replaceState(null, "", url);
+      if (target === "tickets") showWallet(true);
+      if (target === "support") setPanel("support");
+    }
     if (!url.searchParams.has("fixture")) return;
     const target = matches.findIndex(
       (f) => String(f.id) === url.searchParams.get("fixture"),
@@ -858,7 +865,7 @@ function Home() {
             </button>
 
             <div className="actions">
-              <span className="demo">{tr("Demo")}</span>
+              {session?.simulation ? <a className="simulationLink" href="/simulation">Sandbox</a> : <span className="demo">{tr("Demo")}</span>}
               <a className="glass groupsButton atlasLink" href="/stadiums">
                 {tr("Stadiums")}
               </a>
@@ -1403,6 +1410,7 @@ function Home() {
             >
               <div className="switcher">
                 <h2>{tr("My tickets")}</h2>
+                {session?.simulation && <a className="simulationLink" href="/simulation">Sandbox</a>}
                 <button
                   className="round glass"
                   aria-label={tr("Close")}
@@ -1514,6 +1522,7 @@ function Home() {
             }}
             token={token}
             user={user}
+            simulation={session?.simulation}
             googleClientId={session?.googleClientId}
             googleLinked={session?.googleLinked}
             matches={matches}

@@ -218,6 +218,7 @@ export default function Management({
 }) {
   const { tr, teams, locale, day } = useLanguage();
 
+  const [userLimit, showUsers] = useState(40);
   const [inventory, chooseInventory] = useState<number>();
   const [d, set] = useState<Dashboard>(),
     [id, pick] = useState(() =>
@@ -242,6 +243,12 @@ export default function Management({
     return () => clearInterval(timer);
   }, [section]);
   if (!d) return <p>{tr("Loading dashboard…")}</p>;
+  const filteredUsers =
+    section === "users"
+      ? d.users.filter((x) =>
+          (x.email + " " + x.name).toLowerCase().includes(q.toLowerCase()),
+        )
+      : [];
   const v = d.venues.find((x) => x.id === id),
     m = matches.find((x) => x.id === id);
   const save = (route: string, data: unknown) =>
@@ -290,56 +297,60 @@ export default function Management({
             placeholder={tr("Search by email or name")}
             aria-label={tr("Search users")}
             value={q}
-            onChange={(e) => filter(e.target.value)}
+            onChange={(e) => {
+              filter(e.target.value);
+              showUsers(40);
+            }}
           />
-          {d.users
-            .filter((x) =>
-              (x.email + " " + x.name).toLowerCase().includes(q.toLowerCase()),
-            )
-            .map((x) => (
-              <form
-                key={x.id + x.role + x.enabled}
-                className="deskLine"
-                onSubmit={submit((val) =>
-                  save("access", {
-                    id: x.id,
-                    role: val.role,
-                    enabled: !!val.enabled,
-                  }),
-                )}
-              >
-                <div>
-                  <strong>{x.name}</strong>
-                  <small>
-                    {x.email} · {x.verified ? tr("Verified") : tr("Unverified")}
-                  </small>
+          {filteredUsers.slice(0, userLimit).map((x) => (
+            <form
+              key={x.id + x.role + x.enabled}
+              className="deskLine"
+              onSubmit={submit((val) =>
+                save("access", {
+                  id: x.id,
+                  role: val.role,
+                  enabled: !!val.enabled,
+                }),
+              )}
+            >
+              <div>
+                <strong>{x.name}</strong>
+                <small>
+                  {x.email} · {x.verified ? tr("Verified") : tr("Unverified")}
+                </small>
+              </div>
+              {x.id === user.id ? (
+                <small>{tr("Your account")}</small>
+              ) : (
+                <div className="officeTools">
+                  <select
+                    aria-label={tr("Role")}
+                    name="role"
+                    defaultValue={x.role}
+                  >
+                    <option value="CUSTOMER">{tr("CUSTOMER")}</option>
+                    <option value="SUPPORT">{tr("SUPPORT")}</option>
+                    <option value="ADMIN">{tr("ADMIN")}</option>
+                  </select>
+                  <label>
+                    <input
+                      type="checkbox"
+                      name="enabled"
+                      defaultChecked={x.enabled}
+                    />
+                    {tr("Enabled")}
+                  </label>
+                  <button>{tr("Save")}</button>
                 </div>
-                {x.id === user.id ? (
-                  <small>{tr("Your account")}</small>
-                ) : (
-                  <div className="officeTools">
-                    <select
-                      aria-label={tr("Role")}
-                      name="role"
-                      defaultValue={x.role}
-                    >
-                      <option value="CUSTOMER">{tr("CUSTOMER")}</option>
-                      <option value="SUPPORT">{tr("SUPPORT")}</option>
-                      <option value="ADMIN">{tr("ADMIN")}</option>
-                    </select>
-                    <label>
-                      <input
-                        type="checkbox"
-                        name="enabled"
-                        defaultChecked={x.enabled}
-                      />
-                      {tr("Enabled")}
-                    </label>
-                    <button>{tr("Save")}</button>
-                  </div>
-                )}
-              </form>
-            ))}
+              )}
+            </form>
+          ))}
+          {userLimit < filteredUsers.length && (
+            <button onClick={() => showUsers((n) => n + 40)}>
+              Show more users · {userLimit} / {filteredUsers.length}
+            </button>
+          )}
         </>
       )}
       {section === "audit" && (

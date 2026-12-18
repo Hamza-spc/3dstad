@@ -27,6 +27,9 @@ class Accounts {
   private final GoogleIdentity google;
   private final String dummy;
 
+  @org.springframework.beans.factory.annotation.Value("${tifo.cookie:TIFO}")
+  private String cookieName;
+
   Accounts(JdbcTemplate db, PasswordEncoder encoder, Outbox mail, GoogleIdentity google) {
     this.db = db;
     this.encoder = encoder;
@@ -72,6 +75,7 @@ class Accounts {
     result.put("csrf", csrf.getToken());
     result.put("user", user);
     result.put("spring", true);
+    if ("TIFO-SIM".equals(cookieName)) result.put("simulation", true);
     if (!google.clientId().isEmpty()) {
       result.put("googleClientId", google.clientId());
       if (user != null)
@@ -86,7 +90,7 @@ class Accounts {
   private void cookie(HttpServletResponse response, String token) {
     response.addHeader(
         "Set-Cookie",
-        ResponseCookie.from("TIFO", token)
+        ResponseCookie.from(cookieName, token)
             .httpOnly(true)
             .secure(mail.origin().startsWith("https:"))
             .sameSite("Lax")
@@ -235,7 +239,7 @@ on conflict(owner,purpose) do update set digest=excluded.digest,expires=excluded
       HttpServletRequest req,
       HttpServletResponse response) {
     String token = secret();
-    db.update("delete from sessions where digest=?", session(req));
+    db.update("delete from sessions where digest=?", session(req, cookieName));
     check(
         db.update(
                 "insert into sessions select ?,id,now()+interval '7 days' from users where id=? and"
@@ -253,7 +257,7 @@ on conflict(owner,purpose) do update set digest=excluded.digest,expires=excluded
   record GoogleLogin(@NotBlank @Size(max = 8192) String credential, boolean link) {}
 
   private String browser(String csrfCookie, HttpServletRequest req) {
-    return digest(csrfCookie + ":" + session(req));
+    return digest(csrfCookie + ":" + session(req, cookieName));
   }
 
   @PostMapping("/auth/google/challenge")
@@ -337,7 +341,7 @@ on conflict(owner,purpose) do update set digest=excluded.digest,expires=excluded
 
   @PostMapping("/auth/logout")
   void logout(HttpServletRequest req, HttpServletResponse response) {
-    db.update("delete from sessions where digest=?", session(req));
+    db.update("delete from sessions where digest=?", session(req, cookieName));
     cookie(response, "");
   }
 

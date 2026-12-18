@@ -49,6 +49,7 @@ export type Panel =
   | "checkout";
 type Props = {
   user?: User;
+  simulation?: boolean;
   googleClientId?: string;
   googleLinked?: boolean;
   panel: Panel;
@@ -249,6 +250,7 @@ export default function Office(props: Props) {
             <small>WC 2030 MOROCCO / {tr(u?.role || "FAN ACCESS")}</small>
             <h2 id="office-title">{tr(titles[p])}</h2>
           </div>
+          {props.simulation && <a className="simulationLink" href="/simulation">Sandbox</a>}
           <button
             className="round glass"
             aria-label={tr("Close")}

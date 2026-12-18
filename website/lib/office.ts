@@ -8,6 +8,7 @@ export type User = {
   verified: boolean;
 };
 export type Session = {
+  simulation?: boolean;
   spring: boolean;
   user?: User;
   csrf?: string;

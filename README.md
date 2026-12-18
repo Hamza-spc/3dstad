@@ -6,6 +6,23 @@ From the project folder, run `./run.sh` to start the local database and app. The
 
 See the [match-day guide](backend/README.md#match-day) to try live seat updates, QR scanning, ticket transfers, in-app alerts, English, French and Arabic, and admin reports.
 
+## Try the app with mock fans
+
+Run `./run.sh` from the project root to start the local sandbox. Open the [local matchday simulator](http://127.0.0.1:8090/simulation). The live ticketing application runs separately with `./run.sh --production` at port 8080. Wait for [readiness](http://127.0.0.1:8090/actuator/health/readiness) to show UP, then open the [local matchday sandbox](http://127.0.0.1:8090/simulation). You can keep the regular app running on 8080. Always use `127.0.0.1` for the sandbox.
+
+1. Choose **Admin** and click **Run 20 events**. Keep Morocco vs Germany selected to see the Tangier stadium, or choose any match with sales open. The server runs one event about every three seconds, even while you explore other pages. **Stop run** ends the sequence. You can also open **Trigger a single event** for 13 individual scenarios.
+2. Switch between **Sold** and **Checked in**. The [admin attendance dashboard](http://127.0.0.1:8090/admin/matchday?fixture=8) and simulator use the same 3D map. It refreshes every five seconds. White outlines identify sections that changed since the previous refresh. Hover or tap a section for its count and assigned gate. [Preview a batch of admissions](renders/tournament/simulator.png).
+3. Try **Support** and reply to **One extra ticket for Tangier**. Use **Sandbox** to switch to **Fan**, then open **Contact support** to read your reply. Yasmine also has a three-seat booking and an incoming transfer. You can close My tickets and book additional seats through the normal 3D checkout.
+4. Return as **Admin** to inspect sales, payments, refunds, cases, queue activity, risk flags and gate counts. **Hold & watch** creates a hold and a waitlist subscription. Follow it with **Release hold**. **Test queue** briefly enables a single place on a match with the room disabled and restores the setting.
+
+The initial sample has 3,299 fictional accounts. The six showcase matches and the first tournament match have bulk-generated history. Live scenarios use the normal services for bookings, simulated payments, receipts, support, transfers and admissions. On an empty match, create a sale before scanning tickets. One browser profile shares one role across tabs. Use a separate browser profile for simultaneous roles.
+
+The simulator uses a separate local PostgreSQL database named `tifo_simulation`, separate session cookies and the Spring `simulation` profile. Its role cards use public demo credentials. Keep it local, use fictional information and never expose port 8090 through a tunnel. Google login and external email are disabled. Signup codes and receipt previews appear in `backend/.data/simulation/.data/mail/`.
+
+- Stop with Ctrl+C. Restarting with `./run.sh` keeps previous activity. A stopped run does not resume automatically.
+- For a clean rehearsal, stop the simulator first and run `./run.sh --fresh`. This archives the previous database as `tifo_simulation_YYYYMMDD_HHMMSS` and the mailbox as `mail-YYYYMMDD_HHMMSS` on the same Mac. Each archive uses additional disk space.
+- To verify the simulator, start it with the sample setup, leave automatic activity stopped and run `node backend/verify-simulation.mjs` in another terminal from the root. It adds sample actions, signs up a test fan, checks authorization and verification, retries a payment, exchanges a private message and checks QR admission and duplicate rejection.
+
 ## Tournament and matchday
 
 Open [Tournament](http://localhost:8080/tournament) below the featured matches. Filter by date, round, team, city or tickets on sale. Select a team to see its profile, a group for its six matches or **Tickets** to open that fixture’s 3D seat map. Visit the [groups](http://localhost:8080/groups), [Morocco](http://localhost:8080/teams/MAR) and the [knockout bracket](http://localhost:8080/tournament/bracket). Select any tie to inspect the score and follow its path to the next round.

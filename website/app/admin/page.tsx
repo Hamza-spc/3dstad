@@ -269,6 +269,7 @@ function Workspace({ section }: { section: Section }) {
           <Brand />
         </a>
         <div className="adminActions">
+          {session?.simulation && <a className="simulationLink" href="/simulation">Sandbox</a>}
           <a
             className="adminReturn"
             href="/"

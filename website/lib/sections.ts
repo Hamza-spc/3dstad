@@ -123,6 +123,7 @@ export function sectionOverlay(
 ) {
   const ctx = canvas.getContext("2d")!;
   const paths = new Map<number, ReturnType<typeof projectBoundary>>();
+  let changed: number[] = [];
   let width = 0,
     height = 0;
   function trace(id: number) {
@@ -155,6 +156,17 @@ export function sectionOverlay(
       for (const b of paths.keys()) trace(b);
       ctx.strokeStyle = "rgba(190,221,255,.34)";
       ctx.lineWidth = 0.8;
+      ctx.stroke();
+    }
+    if (heat && !focus && changed.length) {
+      // Changes are visible even if the section stays in the same occupancy band.
+      ctx.beginPath();
+      for (const b of changed) if (paths.has(b)) trace(b);
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = "#081a3c";
+      ctx.stroke();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = "#ffffff";
       ctx.stroke();
     }
     const active = focus ?? hover;
@@ -221,6 +233,9 @@ export function sectionOverlay(
     },
     sectionAt(x: number, y: number) {
       for (const [b, path] of paths) if (contains(path, x, y)) return b;
+    },
+    activity(blocks: number[]) {
+      changed = blocks;
     },
     hover(b?: number) {
       paint(undefined, b);

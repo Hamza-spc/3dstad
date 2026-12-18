@@ -916,6 +916,11 @@ export async function stadium(
   }
   return {
     availability,
+    activity(blocks: number[]) {
+      if (!heat) return;
+      overlay.activity(blocks);
+      if (!flight) mark(pointed, true);
+    },
     zoom(factor: number) {
       if (fitted && factor < 1 && pose.zoom <= fitted.zoom) overview();
       else zoom(factor);

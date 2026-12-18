@@ -54,11 +54,15 @@ class Security {
     if (!valid) throw new ResponseStatusException(HttpStatus.valueOf(code), error);
   }
 
-  static String session(HttpServletRequest req) {
+  static String session(HttpServletRequest req, String cookieName) {
     if (req.getCookies() != null)
-      for (var c : req.getCookies()) if (c.getName().equals("TIFO")) return digest(c.getValue());
+      for (var c : req.getCookies())
+        if (c.getName().equals(cookieName)) return digest(c.getValue());
     return "";
   }
+
+  @Value("${tifo.cookie:TIFO}")
+  String cookieName;
 
   @Value("${TIFO_METRICS_TOKEN:}")
   String metricsToken;
@@ -72,7 +76,7 @@ class Security {
   SecurityFilterChain filterChain(
       HttpSecurity http, JdbcTemplate db, @Value("${tifo.origin}") String origin) throws Exception {
     var csrf = new CookieCsrfTokenRepository();
-    csrf.setCookieName("TIFO-CSRF");
+    csrf.setCookieName(cookieName + "-CSRF");
     csrf.setCookieCustomizer(
         c -> c.path("/").sameSite("Lax").httpOnly(true).secure(origin.startsWith("https:")));
     return http.sessionManagement(s -> s.disable())
@@ -136,7 +140,7 @@ class Security {
                               null,
                               List.of(new SimpleGrantedAuthority("ROLE_METRICS"))));
                 }
-                String hash = session(req);
+                String hash = session(req, cookieName);
                 if (!hash.isEmpty()
                     && (path.startsWith("/api/")
                         || path.startsWith("/actuator")

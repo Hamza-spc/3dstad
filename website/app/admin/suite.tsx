@@ -739,6 +739,32 @@ function Heat({ design, rows }: { design: number; rows: Sector[] }) {
   const canvas = useRef<HTMLCanvasElement>(null),
     overlay = useRef<HTMLCanvasElement>(null);
   const renderer = useRef<Awaited<ReturnType<typeof stadium>>>(undefined);
+  const previous = useRef(rows);
+  const [changes, note] = useState<
+    { block: number; sold: number; admitted: number }[]
+  >([]);
+  useEffect(() => {
+    const before = new Map(previous.current.map((s) => [s.block, s]));
+    previous.current = rows;
+    note(
+      rows
+        .map((s) => {
+          const old = before.get(s.block) ?? s;
+          return {
+            block: s.block,
+            sold: s.sold - old.sold,
+            admitted: s.admitted - old.admitted,
+          };
+        })
+        .filter((s) => s.sold || s.admitted),
+    );
+  }, [rows]);
+  useEffect(() => {
+    renderer.current?.activity(
+      changes.filter((s) => s[metric]).map((s) => s.block),
+    );
+  }, [changes, metric, ready]);
+  const latest = changes.filter((s) => s[metric]);
   const key = JSON.stringify(
     Object.fromEntries(
       rows.map((x) => [
@@ -812,6 +838,24 @@ function Heat({ design, rows }: { design: number; rows: Sector[] }) {
           ))}
         </div>
       </div>
+      <small role="status" className="heatChanges">
+        {latest.length
+          ? (metric === "sold" ? "Sold" : "Checked in") +
+            " · " +
+            latest
+              .slice(0, 3)
+              .map(
+                (s) =>
+                  "Section " +
+                  s.block +
+                  " " +
+                  (s[metric] > 0 ? "+" : "") +
+                  s[metric],
+              )
+              .join(" · ") +
+            (latest.length > 3 ? " · " + (latest.length - 3) + " more" : "")
+          : "White outlines mark sections with changes since the last refresh."}
+      </small>
       <div className="heatCanvas">
         <canvas ref={canvas} aria-label="3D section occupancy" />
         <canvas aria-hidden ref={overlay} />
@@ -862,8 +906,15 @@ function Heat({ design, rows }: { design: number; rows: Sector[] }) {
     </section>
   );
 }
-export function Attendance({ matches }: List) {
-  const [id, select] = useState(matches[0].id),
+export function Attendance({ matches, pinned }: List & { pinned?: number }) {
+  const [selected, select] = useState(
+    () =>
+      matches.find(
+        (m) =>
+          m.id === Number(new URLSearchParams(location.search).get("fixture")),
+      )?.id ?? matches[0].id,
+  );
+  const id = pinned ?? selected,
     [query, search] = useState("");
   const { data, status } = useReport<EntryData>(
     "admin/attendance?fixture=" + id,
@@ -890,13 +941,15 @@ export function Attendance({ matches }: List) {
   return (
     <>
       {status}
-      <Picker
-        {...{ matches, id }}
-        select={(x) => {
-          select(x);
-          search("");
-        }}
-      />
+      {!pinned && (
+        <Picker
+          {...{ matches, id }}
+          select={(x) => {
+            select(x);
+            search("");
+          }}
+        />
+      )}
       {rows.length > 0 && f && (
         <>
           <Tiles
@@ -911,6 +964,7 @@ export function Attendance({ matches }: List) {
               ["Sold share", pct(sold, sum("capacity"))],
             ]}
           />
+          {pinned && <Heat key={id} design={f.design} rows={rows} />}
           <h3>Arrivals · last hour</h3>
           <div className="arrivalBars">
             {Array.from({ length: 60 }, (_, i) => {
@@ -934,7 +988,7 @@ export function Attendance({ matches }: List) {
             {count(volume.reduce((n, r) => n + r.arrivals, 0))} admissions in
             the last hour · One bar per minute
           </small>
-          <Heat key={id} design={f.design} rows={rows} />
+          {!pinned && <Heat key={id} design={f.design} rows={rows} />}
           <div className="deskLine">
             <h3>Admissions by assigned gate</h3>
             <input

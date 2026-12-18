@@ -57,6 +57,7 @@ class Pages {
 }
 
 @Component
+@org.springframework.core.annotation.Order(1)
 class Start implements ApplicationRunner {
   private final JdbcTemplate db;
   private final PasswordEncoder encoder;

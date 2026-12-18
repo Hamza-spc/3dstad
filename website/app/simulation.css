@@ -1,0 +1,369 @@
+.simPage {
+  height: auto;
+  overflow: visible;
+  min-height: 100dvh;
+  background:
+    radial-gradient(ellipse 85vw 760px at 15% 0, #142f4c, transparent), #070e1a;
+  color: #f4f8ff;
+  padding: 24px clamp(16px, 4vw, 64px);
+  --simEdge: 1px solid #acd2ff24;
+}
+.simInner {
+  max-width: 1420px;
+  margin: auto;
+}
+.simTop,
+.simRoles,
+.simBadge,
+.simHeading,
+.simLinks,
+.simPage a,
+.simRoles b,
+.simGo,
+.simEvents li > div {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.simTop {
+  gap: 20px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.simTop .simBadge {
+  margin-inline-end: auto;
+}
+.simPage a {
+  color: inherit;
+  text-decoration: none;
+}
+.simPage a:hover,
+.simPage summary:hover {
+  color: #8ddaff;
+}
+.simPage p,
+.simPage footer {
+  font-size: 0.95rem;
+  line-height: 1.55;
+  color: #b9cde5;
+}
+.simPage [role="alert"] {
+  color: #ffb8ae;
+  padding: 12px;
+  background: #6a262652;
+  border-radius: 12px;
+}
+.simPage h1 {
+  font-size: clamp(2rem, 4.2vw, 4.2rem);
+  letter-spacing: -0.05em;
+  font-weight: 700;
+}
+.simPage h2 {
+  font-size: 1.35rem;
+  font-weight: 650;
+}
+.simBadge {
+  font-weight: 650;
+  color: #73e6c8;
+  background: #0c343e;
+  border: 1px solid #60d6c94a;
+  border-radius: 24px;
+  padding: 8px 13px;
+  font-size: 0.82rem;
+}
+.simIntro {
+  background:
+    linear-gradient(92deg, #10253f 20%, #10253fd6 43%, #10253f22 90%),
+    url(/venues/tangier.webp) right 46% / 72% auto no-repeat,
+    #10253f;
+  border: var(--simEdge);
+  border-radius: 28px;
+  margin-top: 32px;
+  padding: clamp(28px, 5vw, 76px);
+}
+.simIntro span {
+  color: #94dfff;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  font-size: 0.74rem;
+}
+.simIntro h1 {
+  margin: 15px 0;
+}
+.simIntro p {
+  max-width: 460px;
+  font-size: 1.05rem;
+}
+.simRoles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 22px 0;
+}
+.simRoles button,
+.simControls section,
+.simTip,
+.office.simReport {
+  background: linear-gradient(145deg, #14243b, #0d1829);
+  border: var(--simEdge);
+  border-radius: 22px;
+  padding: clamp(18px, 2vw, 32px);
+}
+.simRoles button {
+  display: flex;
+  align-items: start;
+  gap: 16px;
+  flex-direction: column;
+  text-align: left;
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+}
+.simRoles button:hover,
+.simRoles button[aria-pressed="true"] {
+  background: #17385a;
+  border-color: #70c2ffad;
+}
+.simRoles strong {
+  font-size: 1.4rem;
+}
+.simRoles strong span {
+  font-weight: 400;
+  color: #b9cde5;
+}
+.simRoles svg,
+.simRoles b,
+.simTip strong {
+  color: #83d3ff;
+}
+.simRoles b {
+  font-size: 0.95rem;
+  margin-top: auto;
+}
+.simRoles p {
+  margin: 0 0 8px;
+}
+.simCompact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.simCompact button {
+  align-items: center;
+  flex-direction: row;
+  padding: 9px 14px;
+  gap: 7px;
+  border-radius: 25px;
+}
+.simCompact strong {
+  font-size: 0.88rem;
+}
+.simPage footer {
+  padding: 28px 0;
+  font-size: 0.84rem;
+}
+.simTip p {
+  margin-top: 7px;
+}
+.simTip a {
+  margin-top: 10px;
+  font-size: 0.9rem;
+}
+.simHeading {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin: 32px auto 18px;
+}
+.simHeading h1 {
+  font-size: clamp(1.85rem, 3.2vw, 3rem);
+}
+.simLinks {
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 22px;
+}
+.simLinks a,
+.simButtons button {
+  padding: 9px 12px;
+  font-size: 0.85rem;
+  background: #112239;
+  border-radius: 10px;
+  border: var(--simEdge);
+}
+.simGrid {
+  display: grid;
+  grid-template-columns: minmax(318px, 0.42fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+}
+.simControls,
+.office.simReport {
+  display: flex;
+  flex-direction: column;
+  gap: 17px;
+  min-width: 0;
+}
+.simControls section {
+  padding: 20px;
+  min-width: 0;
+}
+.simControls label {
+  display: grid;
+  gap: 8px;
+  color: #c4d8f1;
+  margin: 20px 0 12px;
+  font-size: 0.86rem;
+}
+.simControls select {
+  width: 100%;
+  min-width: 0;
+  padding: 12px 10px;
+  border-radius: 10px;
+  background: #091627;
+  color: white;
+  border: 1px solid #a6ccff42;
+  font: inherit;
+}
+.simPage .simGo {
+  background: #1c79d9;
+  padding: 14px;
+  font-weight: 650;
+  border-radius: 12px;
+  width: 100%;
+  justify-content: center;
+}
+.simControls button:hover {
+  background: #1769b7;
+}
+.simControls p {
+  margin: 12px 0;
+  font-size: 0.85rem;
+}
+.simControls summary {
+  cursor: pointer;
+  color: #a6daff;
+  font-size: 0.9rem;
+  padding-top: 12px;
+  border-top: var(--simEdge);
+}
+.simButtons {
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.simButtons button {
+  font-size: 0.8rem;
+}
+.simEvents ol {
+  max-height: 620px;
+  overflow: auto;
+  padding: 0;
+  margin-top: 10px;
+  list-style: none;
+}
+.simEvents li {
+  border-top: var(--simEdge);
+  padding: 13px 1px;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+.simEvents li > div {
+  justify-content: space-between;
+  margin-bottom: 6px;
+  color: #74e3cf;
+}
+.simEvents time {
+  font-size: 0.74rem;
+  color: #a5bad6;
+}
+.office.simReport {
+  width: 100%;
+  max-width: none;
+  max-height: none;
+  overflow: visible;
+  box-shadow: none;
+  padding: 20px;
+}
+.simReport .heatCanvas {
+  height: clamp(290px, 33vw, 475px);
+}
+.simReport .reportStatus {
+  order: 0;
+}
+.simReport .suiteTiles > div {
+  padding: 11px;
+}
+.simReport .suiteTiles strong {
+  font-size: clamp(1.15rem, 1.65vw, 1.55rem);
+}
+@media (max-width: 900px) {
+  .simGrid {
+    grid-template-columns: 1fr;
+  }
+  .simEvents ol {
+    max-height: 180px;
+  }
+  .simRoles:not(.simCompact) {
+    grid-template-columns: 1fr;
+  }
+  .simRoles button {
+    gap: 10px;
+  }
+  .simIntro {
+    background-size: cover;
+  }
+  .simControls label {
+    margin-top: 10px;
+  }
+  .simPage .simControls {
+    display: contents;
+  }
+  .simEvents {
+    order: 3;
+  }
+  .office.simReport {
+    padding: 12px;
+  }
+  .simTop {
+    gap: 12px;
+  }
+  .simCompact strong span {
+    display: none;
+  }
+  .simPage .simCompact button {
+    padding: 9px 12px;
+  }
+  .simTop .simBadge {
+    font-size: 0.72rem;
+  }
+  .simTop .wcBrand {
+    font-size: 1.25rem;
+  }
+  .simTop .wcBrand img {
+    width: 34px;
+    height: 34px;
+  }
+  .simRoles p {
+    margin: 0;
+  }
+  .simLinks {
+    flex-wrap: nowrap;
+    overflow: auto;
+    padding-bottom: 5px;
+  }
+  .simLinks a {
+    white-space: nowrap;
+  }
+  .simHeading {
+    margin-top: 14px;
+  }
+  .simPage .simIntro p {
+    text-shadow: 0 1px 4px #000;
+    color: white;
+  }
+  .simIntro {
+    background-color: #14283d;
+    box-shadow: inset 0 0 0 350px #08142d55;
+  }
+}

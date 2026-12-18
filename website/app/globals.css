@@ -1885,3 +1885,22 @@ small {
     font-size: 0.77rem;
   }
 }
+
+a.simulationLink, .adminPage a.simulationLink {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid #60dcc954;
+  background: #083341;
+  color: #97ffe3;
+  border-radius: 20px;
+  padding: 8px 12px;
+  font-size: 13px;
+  text-decoration: none;
+  font-weight: 650;
+}
+@media(max-width:760px){
+  .actions .simulationLink{position:absolute;left:var(--edge);top:72px}
+  [dir="rtl"] .actions .simulationLink{right:var(--edge);left:auto}
+  .adminPage .adminActions .simulationLink{padding:6px 8px;font-size:11px}
+  .adminPage .adminActions:has(.simulationLink) .adminReturn{display:none}
+}
