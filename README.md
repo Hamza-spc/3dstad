@@ -2,9 +2,32 @@
 
 ## Spring Boot and PostgreSQL
 
-From the project folder, run `./run.sh` to start the local database and app. Then open [WC 2030 MOROCCO](http://127.0.0.1:8080). The [ticket office guide](backend/README.md) covers registration, local email previews, administrator credentials, the customer service inbox, seat holds, simulated payments and refunds, reporting, deployment and importing earlier reservations. The Java build packages the 3D React app and API together.
+From the project folder, run `./run.sh` to start the local database and app. Then open [WC 2030 MOROCCO](http://localhost:8080). The [ticket office guide](backend/README.md) covers registration, local email previews, administrator credentials, the customer service inbox, seat holds, simulated payments and refunds, reporting, deployment and importing earlier reservations. The Java build packages the 3D React app and API together.
 
 See the [match-day guide](backend/README.md#match-day) to try live seat updates, QR scanning, ticket transfers, in-app alerts, English, French and Arabic, and admin reports.
+
+## Verify a purchased seat
+
+Run `./run.sh` and open [the local app](http://localhost:8080). Sign in and choose **My tickets**. Select one seat on a confirmed booking. Pre-purchase seat views, comparisons and navigation are unrestricted.
+
+1. Choose **Verify face** to scan from the ticket. Alternatively, choose **My seat** to start walking. The stadium tour pauses at the assigned gate and shows **Verify your face to enter**. A pending transfer must be resolved first.
+2. Read the consent notice, select **I agree · Start camera** and grant camera access. Use a [camera-capable browser on localhost or HTTPS](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia). Face the camera in even light with only one person in the oval. Slowly turn or tilt as prompted, returning to center each time. The scan expires in 60 seconds. Cancelling or failing a scan leaves the existing transfer status unchanged.
+3. On success, **that seat can no longer be transferred**. Each seat in a booking is independent. If someone else will use a seat, transfer it before scanning. If you verified at the gate, the walk resumes immediately. The staff QR scanner remains a separate process.
+4. Each time you reopen **My seat** on a verified ticket, the gate asks for **one straight-on look**. Choose **Start camera** and look straight ahead for a moment. The walk continues after a successful face match. A cancelled check or a mismatch keeps the gate closed and the transfer lock in place.
+
+[Ticket](renders/ticket-access/ticket.png) · [Gate](renders/ticket-access/gate.png) · [Camera](renders/ticket-access/camera.png) · [Phone](renders/ticket-access/mobile.png) · [Locked seat](renders/ticket-access/bound.png) · [Return visit](renders/ticket-access/return-gate.png) · [Seat view](renders/ticket-access/pov.png)
+
+### How the camera check works
+
+Spring Boot processes square JPEG samples in memory using [three bundled OpenCV models](backend/src/main/resources/face/README.md). Initial ticket verification uses randomized head movements. On return visits the server checks distinct live frames during one frontal pose, runs the spoof classifier and compares against the saved reference. It leaves the original seat binding and reference expiry unchanged. No microphone, file upload, device passkey, fingerprint or paid provider is used. The server checks the session, current holder, ticket pass and transfer state before locking a seat. The client cannot submit a verification result.
+
+The first successful scan enrolls the current user. Future seat scans match that reference. The app discards camera frames and saves one encrypted biometric template per account for 30 days from enrollment. **Profile → Delete face reference** removes it from the live database. Expired references stop matching immediately and are purged hourly while the app runs. Past backups can still contain encrypted data. Removing the template leaves existing seat locks in place. After expiry or deletion, the gate requires full enrollment again because there is no longer a saved face for the quick check.
+
+Keep the local key at `backend/.data/ticket-face.key` private, separate from database backups. Spring generates it on first use. For containers, persist `/app/.data` or configure `TIFO_FACE_KEY_FILE` for a protected local path. A missing key with unexpired references prevents verification. Restore the matching key with a database restore. V14 remains in the migration history. V15 preserves previous locks, retires credential verification and requires an actual camera check for the tour.
+
+This is a local simulation. Enrollment establishes a face reference for the signed-in account without checking an identity document. Challenged motion and the RGB classifier can reject a genuine person or accept sophisticated replay, virtual-camera or synthetic input. These checks have no certified assurance for physical admission. Assess consent, retention, accessibility, identity proofing and presentation-attack performance before considering public use.
+
+The Java tests use [licensed synthetic inputs](backend/src/test/resources/faces/README.md). The isolated browser suite in `qa/face.spec.mjs` substitutes a camera stream and runs the real Spring endpoints and models. Run `TIFO_EXTENDED_QA=1 bash backend/verify.sh` against an up-to-date package with the local PostgreSQL and browser test dependencies installed.
 
 ## Try the app with mock fans
 
@@ -19,8 +42,8 @@ The initial sample has 3,299 fictional accounts. The six showcase matches and th
 
 The simulator uses a separate local PostgreSQL database named `tifo_simulation`, separate session cookies and the Spring `simulation` profile. Its role cards use public demo credentials. Keep it local, use fictional information and never expose port 8090 through a tunnel. Google login and external email are disabled. Signup codes and receipt previews appear in `backend/.data/simulation/.data/mail/`.
 
-- Stop with Ctrl+C. Restarting with `./run.sh` keeps previous activity. A stopped run does not resume automatically.
-- For a clean rehearsal, stop the simulator first and run `./run.sh --fresh`. This archives the previous database as `tifo_simulation_YYYYMMDD_HHMMSS` and the mailbox as `mail-YYYYMMDD_HHMMSS` on the same Mac. Each archive uses additional disk space.
+- Stop with Ctrl+C. Restarting with `./run.sh --simulate` keeps previous activity. A stopped run does not resume automatically.
+- For a clean rehearsal, stop the simulator first and run `./run.sh --simulate --fresh`. This archives the previous database as `tifo_simulation_YYYYMMDD_HHMMSS` and the mailbox as `mail-YYYYMMDD_HHMMSS` on the same Mac. Each archive uses additional disk space.
 - To verify the simulator, start it with the sample setup, leave automatic activity stopped and run `node backend/verify-simulation.mjs` in another terminal from the root. It adds sample actions, signs up a test fan, checks authorization and verification, retries a payment, exchanges a private message and checks QR admission and duplicate rejection.
 
 ## Tournament and matchday

@@ -241,7 +241,7 @@ export function passes(
   o: Order,
 ): Record<
   number,
-  { code: string | null; admitted: string | null; pending: boolean }
+  { code: string | null; admitted: string | null; pending: boolean; bound?: boolean; faceVerified?: boolean }
 > {
   return o.passes ? JSON.parse(o.passes) : {};
 }
@@ -267,6 +267,7 @@ export function Transfers({
       const pass = passes(o)[seat];
       if (
         !pass?.code ||
+        pass.bound ||
         pass.pending ||
         Date.parse(matches.find((m) => m.id === o.fixture)?.kickoff || "") <=
           Date.now()

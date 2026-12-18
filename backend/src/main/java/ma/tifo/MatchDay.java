@@ -68,9 +68,9 @@ where x.sender=? or x.recipient=? order by (x.status='PENDING') desc,x.created d
   record Decision(
       @NotNull UUID id, @NotNull @Pattern(regexp = "ACCEPTED|DECLINED|REVOKED") String status) {}
 
-  private static final String LOCK_TICKET =
+  static final String LOCK_TICKET =
       """
-select t.fixture,t.block,t.seat,coalesce(t.holder,b.owner) as holder,t.admitted,f.kickoff>clock_timestamp() as upcoming
+select t.fixture,t.block,t.seat,t.pass,t.verified_holder,t.face_verified_at,coalesce(t.holder,b.owner) as holder,t.admitted,f.kickoff>clock_timestamp() as upcoming
 from tickets t join bookings b on b.id=t.booking join fixtures f on f.id=t.fixture
 where t.booking=? and t.seat=? and t.active and b.status='CONFIRMED' for update of t
 """;
@@ -89,6 +89,7 @@ where t.booking=? and t.seat=? and t.active and b.status='CONFIRMED' for update 
         t.get("admitted") == null && (boolean) t.get("upcoming"),
         409,
         "This ticket cannot be transferred.");
+    check(t.get("verified_holder") == null, 409, "Verified tickets cannot be transferred.");
     var recipients =
         db.queryForList(
             "select id from users where email=? and verified and enabled and id<>?",
@@ -127,6 +128,7 @@ where t.booking=? and t.seat=? and t.active and b.status='CONFIRMED' for update 
         "This transfer belongs to another account.");
     Object booking = x.get("booking"), seat = x.get("seat");
     var t = db.queryForMap(LOCK_TICKET, booking, seat);
+    check(t.get("verified_holder") == null, 409, "Verified tickets cannot be transferred.");
     check(
         t.get("admitted") == null && sender.equals(t.get("holder")) && (boolean) t.get("upcoming"),
         409,

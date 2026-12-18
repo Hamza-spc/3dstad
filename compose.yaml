@@ -22,7 +22,8 @@ services:
       - access:/logs
       - loki:/loki
   app:
-    image: eclipse-temurin:21-jre-alpine
+    # The local OpenCV Java native library requires glibc and libstdc++.
+    image: eclipse-temurin:21-jre
     working_dir: /app
     user: "10001:10001"
     command: ["java", "-Xmx384m", "-jar", "/app/app.jar"]

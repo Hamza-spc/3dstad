@@ -1,0 +1,244 @@
+package ma.tifo;
+
+import static ma.tifo.Security.check;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.io.IOException;
+import java.security.*;
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+
+@RestController
+@RequestMapping("/api/tifo/ticket-face")
+class TicketFaces {
+  private static final String EXPIRED = "Scan expired. Please start again.";
+  private final JdbcTemplate db;
+  private final TransactionTemplate transactions;
+  private final FaceVision vision;
+  private final FaceVault vault;
+  private final Accounts accounts;
+  private final String cookie;
+  private final Map<UUID, Scan> scans = new ConcurrentHashMap<>();
+
+  TicketFaces(
+      JdbcTemplate db,
+      TransactionTemplate transactions,
+      FaceVision vision,
+      FaceVault vault,
+      Accounts accounts,
+      @Value("${tifo.cookie:TIFO}") String cookie) {
+    this.db = db;
+    this.transactions = transactions;
+    this.vision = vision;
+    this.vault = vault;
+    this.accounts = accounts;
+    this.cookie = cookie;
+  }
+
+  record Ticket(@NotNull UUID booking, @Positive int seat) {}
+
+  record Begin(@NotNull @Valid Ticket ticket, @AssertTrue boolean consent, boolean quick) {}
+
+  record Token(@NotNull UUID id) {}
+
+  record Scan(
+      UUID id,
+      String session,
+      Ticket ticket,
+      Object pass,
+      UUID reference,
+      boolean returning,
+      long deadline,
+      FaceChallenge challenge) {}
+
+  private Map<String, Object> ticket(User u, Ticket t) {
+    check(u.verified(), 403, "Verify your account first.");
+    var row = db.queryForMap(MatchDay.LOCK_TICKET, t.booking, t.seat);
+    check(u.id().equals(row.get("holder")), 404, "Ticket not found.");
+    check(
+        !db.queryForObject(
+            "select exists(select from transfers where booking=? and seat=? and status='PENDING')",
+            Boolean.class,
+            t.booking,
+            t.seat),
+        409,
+        "Resolve the pending transfer first.");
+    return row;
+  }
+
+  private static boolean verified(User user, Map<String, Object> row) {
+    return user.id().equals(row.get("verified_holder")) && row.get("face_verified_at") != null;
+  }
+
+  @PostMapping("/status")
+  @Transactional
+  Object status(@AuthenticationPrincipal User u, @Valid @RequestBody Ticket ticket) {
+    return Map.of(
+        "verified", verified(u, ticket(u, ticket)), "enrolled", vault.reference(u.id()) != null);
+  }
+
+  @GetMapping("/reference")
+  Object reference(@AuthenticationPrincipal User u) {
+    return Map.of("enrolled", vault.reference(u.id()) != null);
+  }
+
+  @PostMapping("/forget")
+  @Transactional
+  void forget(@AuthenticationPrincipal User u) {
+    vault.lock(u.id());
+    db.update("delete from ticket_faces where owner=?", u.id());
+    discard(u.id(), scans.get(u.id()));
+  }
+
+  @PostMapping("/start")
+  Object start(
+      @AuthenticationPrincipal User u, @Valid @RequestBody Begin begin, HttpServletRequest req) {
+    accounts.throttle("ticket-face:" + u.id(), 12);
+    String session = Security.session(req, cookie);
+    check(!session.isEmpty(), 401, "Sign in to continue.");
+    check(scans.size() < 256, 503, "Face scanning is busy. Try again shortly.");
+    var row = transactions.execute(tx -> ticket(u, begin.ticket));
+    boolean returning = verified(u, row);
+    UUID reference = vault.reference(u.id());
+    // Determine the challenge here. The browser can only confirm which consent
+    // notice was shown. A single pose must never enroll or bind a new seat.
+    boolean quick = returning && reference != null;
+    check(begin.quick == quick, 409, "Ticket changed. Reopen it.");
+    vision.prepare();
+    vault.prepare();
+    var scan =
+        new Scan(
+            UUID.randomUUID(),
+            session,
+            begin.ticket,
+            row.get("pass"),
+            reference,
+            returning,
+            System.nanoTime() + 60_000_000_000L,
+            new FaceChallenge(quick));
+    var old = scans.put(u.id(), scan);
+    if (old != null)
+      synchronized (old) {
+        old.challenge.clear();
+      }
+    return Map.of("id", scan.id, "progress", scan.challenge.progress(null));
+  }
+
+  private Scan require(User u, UUID id, HttpServletRequest req) {
+    Scan scan = scans.get(u.id());
+    check(
+        scan != null
+            && scan.id.equals(id)
+            && scan.deadline > System.nanoTime()
+            && scan.session.equals(Security.session(req, cookie)),
+        409,
+        EXPIRED);
+    return scan;
+  }
+
+  private void discard(UUID user, Scan scan) {
+    if (scan != null && scans.remove(user, scan))
+      synchronized (scan) {
+        scan.challenge.clear();
+      }
+  }
+
+  @Scheduled(fixedDelay = 5000)
+  void purge() {
+    scans.forEach(
+        (owner, scan) -> {
+          if (scan.deadline <= System.nanoTime()) discard(owner, scan);
+        });
+  }
+
+  @PostMapping("/cancel")
+  void cancel(
+      @AuthenticationPrincipal User u, @Valid @RequestBody Token token, HttpServletRequest req) {
+    discard(u.id(), require(u, token.id, req));
+  }
+
+  // Only images are accepted. The client cannot submit a pose, feature vector, or success flag.
+  @PostMapping(path = "/frame/{id}/{sequence}", consumes = "image/jpeg")
+  Object frame(
+      @AuthenticationPrincipal User u,
+      @PathVariable UUID id,
+      @PathVariable int sequence,
+      HttpServletRequest req)
+      throws IOException {
+    Scan scan = require(u, id, req);
+    check(req.getContentLengthLong() <= FaceVision.MAX_BYTES, 413, "Invalid camera image.");
+    byte[] jpeg = req.getInputStream().readNBytes(FaceVision.MAX_BYTES + 1);
+    try {
+      synchronized (scan) {
+        check(
+            require(u, id, req) == scan && sequence == scan.challenge.progress(null).next(),
+            409,
+            EXPIRED);
+        try {
+          String hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(jpeg));
+          FaceVision.Sample sample = vision.analyze(jpeg);
+          try {
+            return scan.challenge.accept(sample, hash, System.nanoTime() / 1_000_000);
+          } finally {
+            sample.clear();
+          }
+        } catch (ResponseStatusException e) {
+          discard(u.id(), scan);
+          throw e;
+        } catch (NoSuchAlgorithmException e) {
+          throw new IllegalStateException(e);
+        }
+      }
+    } finally {
+      Arrays.fill(jpeg, (byte) 0);
+    }
+  }
+
+  @PostMapping("/finish")
+  @Transactional
+  Object finish(
+      @AuthenticationPrincipal User u, @Valid @RequestBody Token token, HttpServletRequest req) {
+    var scan = require(u, token.id, req);
+    synchronized (scan) {
+      check(scans.remove(u.id(), scan), 409, EXPIRED);
+      try {
+        var features = scan.challenge.verifiedFeatures();
+        var row = ticket(u, scan.ticket);
+        check(
+            scan.pass.equals(row.get("pass"))
+                && (scan.returning ? verified(u, row) : row.get("face_verified_at") == null),
+            409,
+            "Ticket changed. Reopen it.");
+        // A changed or expired reference makes compareOrEnroll fail. A missing
+        // reference at start requires the full enrollment challenge instead.
+        vault.compareOrEnroll(u.id(), scan.reference, features);
+        if (scan.returning) return Map.of("verified", true);
+        db.update(
+            "update tickets set"
+                + " verified_holder=?,verified_at=coalesce(verified_at,now()),face_verified_at=now()"
+                + " where booking=? and seat=?",
+            u.id(),
+            scan.ticket.booking,
+            scan.ticket.seat);
+        db.update(
+            "insert into audit(actor,action,detail) values(?,?,?)",
+            u.id(),
+            "Ticket face verified",
+            scan.ticket.booking + " · " + scan.ticket.seat);
+        return Map.of("verified", true);
+      } finally {
+        scan.challenge.clear();
+      }
+    }
+  }
+}

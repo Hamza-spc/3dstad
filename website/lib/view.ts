@@ -21,6 +21,7 @@ export function preload() {
 export type ViewControls = {
   start: (block: number, onWalking: (walking: boolean) => void) => void;
   finish: () => void;
+  admit: () => void;
 };
 export async function viewer(
   canvas: HTMLCanvasElement,
@@ -28,6 +29,7 @@ export async function viewer(
   blocks: Blocks,
   abort: AbortSignal,
   fixture = 0,
+  booked?: {block:number; atGate:()=>void; arrived:()=>void},
 ): Promise<ViewControls | undefined> {
   const [[base, chair], roof, strip] = await Promise.all([
     fixture >= 5 ? Promise.all([venueBowl(fixture), chairModel(fixture)]) : preload(),
@@ -208,6 +210,14 @@ export async function viewer(
     seconds = 0,
     last = 0;
   let path: Walk | undefined;
+  let locked = !!booked;
+  let waiting = false;
+  function admit() {
+    if (!waiting || abort.aborted) return;
+    waiting = locked = false;
+    last = performance.now();
+    tick = requestAnimationFrame(animate);
+  }
   let onWalking: ((walking: boolean) => void) | undefined;
   let extras:
     | {
@@ -284,7 +294,7 @@ export async function viewer(
     extras = undefined;
   }
   function finish() {
-    if (!path) return;
+    if (!path || locked) return;
     clearWalk();
     yaw = centeredYaw;
     tilt = centeredTilt;
@@ -294,6 +304,16 @@ export async function viewer(
     if (!path || abort.aborted) return;
     seconds += Math.max(0, Math.min((now - last) / 1000, 0.25));
     last = now;
+    // Stop outside the scanners (9.37 m from the tunnel exit), including level routes.
+    if (locked && path.at(seconds).position.sub(path.gate).dot(path.out) <= 11.95) {
+      // Clamp the last approach step so slow frames still leave the sign in view.
+      while (seconds > 0 && path.at(seconds).position.sub(path.gate).dot(path.out) < 11.95)
+        seconds = Math.max(0, seconds - 0.01);
+      waiting = true;
+      draw();
+      booked?.atGate();
+      return;
+    }
     if (seconds >= path.duration) {
       finish();
       return;
@@ -369,7 +389,10 @@ export async function viewer(
       draw();
     }
   };
-  size();
+  if (booked) start(booked.block, moving => {
+    if (!moving && !abort.aborted) booked.arrived();
+  });
+  else size();
   abort.addEventListener("abort", () => {
     cancelAnimationFrame(raf);
     clearWalk();
@@ -392,5 +415,5 @@ export async function viewer(
     });
     renderer.dispose();
   });
-  return { start, finish };
+  return { start, finish, admit };
 }

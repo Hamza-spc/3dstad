@@ -1,5 +1,6 @@
 "use client";
 import Assistant from "./assistant";
+import TicketAccess from "./ticket-access";
 import Light from "./light";
 import { useLanguage, LanguageProvider, LanguagePicker } from "./language";
 import {
@@ -256,9 +257,11 @@ function Scene({
 }
 function Pass({
   order,
+  refresh,
   transfer,
 }: {
   order: Order;
+  refresh: () => Promise<void>;
   transfer: (ref: SeatRef) => void;
 }) {
   const { tr, locale, day } = useLanguage();
@@ -324,7 +327,11 @@ function Pass({
                   {tr(rows([n]))}
                 </button>
               ))}
-            {!pass.admitted && Date.parse(m.kickoff) > Date.now() && (
+            {!pass.pending && (
+              <TicketAccess key={order.booking + "-" + seat} booking={order.booking} seat={seat}
+                block={order.block} design={m.design} verified={!!pass.faceVerified} refresh={refresh} />
+            )}
+            {!pass.bound && !pass.admitted && Date.parse(m.kickoff) > Date.now() && (
               <button
                 className="transferButton"
                 onClick={() => transfer({ booking: order.booking, seat })}
@@ -693,7 +700,7 @@ function Home() {
   }
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (busy || panel || finder || e.defaultPrevented) return;
+      if (busy || panel || finder || e.defaultPrevented || document.querySelector("dialog[open]")) return;
       if (e.key === "Escape") back();
       if (stage === 0 && !wallet && ["ArrowLeft", "ArrowRight"].includes(e.key))
         setMatch(nextIndex(m + (e.key === "ArrowLeft" ? -1 : 1)));
@@ -1364,6 +1371,7 @@ function Home() {
                 <Pass
                   key={order.booking}
                   order={order}
+                  refresh={refresh}
                   transfer={(ref) => {
                     setTransfer(ref);
                     open("transfers");

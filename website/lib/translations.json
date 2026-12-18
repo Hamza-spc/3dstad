@@ -1,4 +1,24 @@
 {
+  "My seat": [
+    "Ma place",
+    "مقعدي"
+  ],
+  "Verified · Transfer locked": [
+    "Vérifié · Transfert bloqué",
+    "تم التحقق · النقل مقفل"
+  ],
+  "Back to ticket": [
+    "Retour au billet",
+    "العودة إلى التذكرة"
+  ],
+  "Loading stadium…": [
+    "Chargement du stade…",
+    "جار تحميل الملعب…"
+  ],
+  "Verifying…": [
+    "Vérification…",
+    "جار التحقق…"
+  ],
   "Find seats": [
     "Trouver des places",
     "ابحث عن مقاعد"
@@ -2514,5 +2534,261 @@
   "Support analytics": [
     "Analyse du support",
     "تحليل الدعم"
+  ],
+  "Verify face": [
+    "Vérifier mon visage",
+    "التحقق من الوجه"
+  ],
+  "Checking ticket…": [
+    "Vérification du billet…",
+    "جارٍ التحقق من التذكرة…"
+  ],
+  "Verify your face to enter": [
+    "Vérifiez votre visage pour entrer",
+    "تحقّق من وجهك للدخول"
+  ],
+  "Verify your face": [
+    "Vérifiez votre visage",
+    "تحقّق من وجهك"
+  ],
+  "Follow the camera prompts to match the face saved on your account.": [
+    "Suivez les consignes pour comparer votre visage à la référence de votre compte.",
+    "اتبع التعليمات لمطابقة وجهك مع المرجع المحفوظ في حسابك."
+  ],
+  "Follow the camera prompts to set up face matching for this account.": [
+    "Suivez les consignes pour enregistrer une référence faciale sur ce compte.",
+    "اتبع التعليمات لإعداد مطابقة الوجه لهذا الحساب."
+  ],
+  "The server checks live images and discards them. An encrypted face reference is saved for 30 days. You can delete it in Profile.": [
+    "Le serveur analyse les images en direct sans les conserver. Une empreinte faciale chiffrée est gardée 30 jours. Vous pouvez la supprimer depuis votre profil.",
+    "يفحص الخادم الصور مباشرةً ثم يتخلص منها. تُحفظ بصمة وجه مشفّرة لمدة 30 يومًا ويمكنك حذفها من ملفك الشخصي."
+  ],
+  "Verification permanently locks transfers for this seat.": [
+    "Une fois votre visage vérifié, vous ne pourrez plus transférer ce billet.",
+    "بعد التحقق، لن تتمكن من نقل تذكرة هذا المقعد إلى أي شخص آخر."
+  ],
+  "I agree · Start camera": [
+    "J’accepte · Ouvrir la caméra",
+    "أوافق · تشغيل الكاميرا"
+  ],
+  "Starting camera…": [
+    "Activation de la caméra…",
+    "جارٍ تشغيل الكاميرا…"
+  ],
+  "Camera preview": [
+    "Aperçu de la caméra",
+    "معاينة الكاميرا"
+  ],
+  "Look straight at the camera": [
+    "Regardez la caméra de face",
+    "انظر مباشرة إلى الكاميرا"
+  ],
+  "Turn your face to your left": [
+    "Tournez le visage vers votre gauche",
+    "أدِر وجهك إلى يسارك"
+  ],
+  "Turn your face to your right": [
+    "Tournez le visage vers votre droite",
+    "أدِر وجهك إلى يمينك"
+  ],
+  "Tilt your head to your left": [
+    "Inclinez la tête vers votre gauche",
+    "أمِل رأسك نحو يسارك"
+  ],
+  "Tilt your head to your right": [
+    "Inclinez la tête vers votre droite",
+    "أمِل رأسك نحو يمينك"
+  ],
+  "Place your face inside the oval.": [
+    "Placez votre visage dans l’ovale.",
+    "ضع وجهك داخل الإطار البيضاوي."
+  ],
+  "Keep your face inside the oval.": [
+    "Gardez le visage dans l’ovale.",
+    "أبقِ وجهك داخل الإطار البيضاوي."
+  ],
+  "Bring your ear toward your shoulder.": [
+    "Rapprochez l’oreille de votre épaule.",
+    "قرّب أذنك من كتفك."
+  ],
+  "Only one person should be in view.": [
+    "Une seule personne doit être visible.",
+    "يجب أن يظهر شخص واحد فقط."
+  ],
+  "Center your face in the oval.": [
+    "Centrez votre visage dans l’ovale.",
+    "اجعل وجهك وسط الإطار البيضاوي."
+  ],
+  "Move a little closer.": [
+    "Rapprochez-vous un peu.",
+    "اقترب قليلًا."
+  ],
+  "Move back a little.": [
+    "Reculez un peu.",
+    "ابتعد قليلًا."
+  ],
+  "Face a light source and avoid glare.": [
+    "Placez-vous face à une lumière douce, sans reflets.",
+    "واجِه مصدر إضاءة وتجنّب الوهج."
+  ],
+  "Face forward, then move gently.": [
+    "Regardez devant vous, puis bougez doucement.",
+    "انظر إلى الأمام ثم تحرّك برفق."
+  ],
+  "Check that your camera is live.": [
+    "Vérifiez que la caméra filme en direct.",
+    "تأكد من أن الكاميرا تنقل صورة مباشرة."
+  ],
+  "Hold still for a moment.": [
+    "Restez immobile un instant.",
+    "اثبت للحظة."
+  ],
+  "Face verified": [
+    "Visage vérifié",
+    "تم التحقق من وجهك"
+  ],
+  "Checking match…": [
+    "Comparaison en cours…",
+    "جارٍ التحقق من التطابق…"
+  ],
+  "Face scan": [
+    "Vérification du visage",
+    "مسح الوجه"
+  ],
+  "Cancel scan": [
+    "Annuler la vérification",
+    "إلغاء المسح"
+  ],
+  "Delete face reference": [
+    "Supprimer l’empreinte faciale",
+    "حذف بصمة الوجه"
+  ],
+  "Face reference deleted.": [
+    "Empreinte faciale supprimée.",
+    "تم حذف بصمة الوجه."
+  ],
+  "Delete your face reference? Verified seats stay locked. A new scan will set up a new reference.": [
+    "Supprimer votre empreinte faciale ? Les billets vérifiés resteront non transférables. Une nouvelle vérification créera une nouvelle empreinte.",
+    "هل تريد حذف بصمة وجهك؟ ستظل التذاكر التي تم التحقق منها غير قابلة للنقل. سيُنشئ المسح التالي بصمة جديدة."
+  ],
+  "No camera image. Check your camera and try again.": [
+    "Aucune image. Vérifiez votre caméra et réessayez.",
+    "لا توجد صورة. تحقق من الكاميرا وحاول مجددًا."
+  ],
+  "Camera access is blocked. Allow the camera in your browser settings and try again.": [
+    "L’accès à la caméra est bloqué. Autorisez-le dans les paramètres de votre navigateur et réessayez.",
+    "الوصول إلى الكاميرا محظور. اسمح باستخدامها في إعدادات المتصفح ثم حاول مجددًا."
+  ],
+  "No camera found. Connect a camera and try again.": [
+    "Aucune caméra détectée. Branchez une caméra et réessayez.",
+    "لم يتم العثور على كاميرا. وصّل كاميرا وحاول مجددًا."
+  ],
+  "Camera unavailable. Close other camera apps and try again.": [
+    "Caméra indisponible. Fermez les applications qui l’utilisent et réessayez.",
+    "الكاميرا غير متاحة. أغلِق التطبيقات الأخرى التي تستخدمها ثم حاول مجددًا."
+  ],
+  "Connection interrupted. Start the scan again.": [
+    "Connexion interrompue. Relancez la vérification.",
+    "انقطع الاتصال. أعد مسح الوجه."
+  ],
+  "Scan stopped when you left the page. Please try again.": [
+    "La vérification a été interrompue lorsque vous avez quitté la page. Réessayez.",
+    "توقف المسح عند مغادرة الصفحة. حاول مجددًا."
+  ],
+  "Open the app on localhost or HTTPS to use the camera.": [
+    "Ouvrez l’application sur localhost ou en HTTPS pour utiliser la caméra.",
+    "افتح التطبيق عبر localhost أو HTTPS لاستخدام الكاميرا."
+  ],
+  "Verification failed. Please try again.": [
+    "Échec de la vérification. Réessayez.",
+    "تعذّر التحقق. حاول مجددًا."
+  ],
+  "Scan expired. Please start again.": [
+    "La vérification a expiré. Recommencez.",
+    "انتهت مهلة المسح. ابدأ من جديد."
+  ],
+  "The camera image is frozen. Try a live camera.": [
+    "L’image est figée. Utilisez une caméra en direct.",
+    "الصورة متوقفة. استخدم كاميرا مباشرة."
+  ],
+  "Liveness check failed. Use a live camera in even light.": [
+    "La présence réelle n’a pas pu être confirmée. Utilisez une caméra en direct avec une lumière uniforme.",
+    "تعذّر التحقق من الحضور الفعلي. استخدم كاميرا مباشرة في إضاءة متوازنة."
+  ],
+  "Face mismatch. The same person must complete the scan.": [
+    "Visage différent. La même personne doit terminer la vérification.",
+    "الوجه مختلف. يجب على الشخص نفسه إكمال المسح."
+  ],
+  "This face does not match the reference on your account.": [
+    "Ce visage ne correspond pas à la référence de votre compte.",
+    "هذا الوجه لا يطابق البصمة المحفوظة في حسابك."
+  ],
+  "Face scanning is unavailable. Please try again.": [
+    "La vérification faciale est indisponible. Réessayez.",
+    "مسح الوجه غير متاح. حاول مجددًا."
+  ],
+  "Face scanning is busy. Try again shortly.": [
+    "Le service est occupé. Réessayez dans un instant.",
+    "خدمة المسح مشغولة. حاول مجددًا بعد قليل."
+  ],
+  "Face reference changed. Start again.": [
+    "L’empreinte faciale a changé. Recommencez.",
+    "تغيّرت بصمة الوجه. ابدأ من جديد."
+  ],
+  "Face reference unavailable. Check the local server key.": [
+    "Empreinte faciale inaccessible. Vérifiez la clé du serveur local.",
+    "بصمة الوجه غير متاحة. تحقق من مفتاح الخادم المحلي."
+  ],
+  "Invalid camera image.": [
+    "Image de caméra invalide.",
+    "صورة الكاميرا غير صالحة."
+  ],
+  "Ticket changed. Reopen it.": [
+    "Le billet a changé. Rouvrez-le.",
+    "تغيّرت التذكرة. افتحها من جديد."
+  ],
+  "Ticket already verified.": [
+    "Ce billet est déjà vérifié.",
+    "تم التحقق من هذه التذكرة من قبل."
+  ],
+  "Resolve the pending transfer first.": [
+    "Traitez d’abord le transfert en attente.",
+    "احسم طلب النقل المعلّق أولًا."
+  ],
+  "Verified tickets cannot be transferred.": [
+    "Les billets vérifiés ne sont pas transférables.",
+    "لا يمكن نقل التذاكر التي تم التحقق منها."
+  ],
+  "Finish the face scan first.": [
+    "Terminez d’abord la vérification faciale.",
+    "أكمل مسح الوجه أولًا."
+  ],
+  "Could not load your face reference. Reopen your profile to retry.": [
+    "Impossible de charger l’empreinte faciale. Rouvrez votre profil pour réessayer.",
+    "تعذّر تحميل بصمة الوجه. أعد فتح ملفك الشخصي للمحاولة من جديد."
+  ],
+  "Quick face check": [
+    "Vérification rapide du visage",
+    "تحقّق سريع من الوجه"
+  ],
+  "Look straight at the camera once to continue to your seat. No turns or tilts.": [
+    "Regardez la caméra de face un instant pour rejoindre votre place. Gardez la tête droite.",
+    "انظر مباشرة إلى الكاميرا مرة واحدة لمتابعة الطريق إلى مقعدك. لا حاجة لتدوير رأسك أو إمالته."
+  ],
+  "Live images are matched and discarded.": [
+    "Les images sont comparées en direct puis supprimées.",
+    "تُطابق الصور مباشرة ثم تُحذف."
+  ],
+  "Start camera": [
+    "Ouvrir la caméra",
+    "تشغيل الكاميرا"
+  ],
+  "Set up face matching again": [
+    "Réenregistrer votre visage",
+    "إعادة إعداد مطابقة الوجه"
+  ],
+  "Your saved face was deleted or expired. Complete the full scan again to continue.": [
+    "Votre empreinte faciale a été supprimée ou a expiré. Refaites la vérification complète pour continuer.",
+    "حُذفت بصمة وجهك أو انتهت صلاحيتها. أكمل المسح الكامل مرة أخرى للمتابعة."
   ]
 }

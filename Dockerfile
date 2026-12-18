@@ -18,6 +18,7 @@ RUN mvn -B -ntp package
 FROM eclipse-temurin:21-jre
 WORKDIR /app
 COPY --from=build /app/backend/target/tifo-1.0.0.jar app.jar
+RUN install -d -m 0700 -o 10001 -g 10001 /app/.data
 USER 10001
 ENV BIND_ADDRESS=0.0.0.0
 EXPOSE 8080

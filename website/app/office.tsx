@@ -28,6 +28,7 @@ import {
   type useLive,
 } from "./matchday";
 import GoogleButton from "./google";
+import { FaceReference } from "./face-scan";
 import "./office.css";
 import { Checkout, PaymentHistory } from "./payments";
 import "./matchday.css";
@@ -412,6 +413,7 @@ export default function Office(props: Props) {
                 <Field label={tr("Display name")} name="name" value={u.name} />
                 <button>{tr("Save profile")}</button>
               </form>
+              {u.verified && <FaceReference key={u.id} />}
               <button onClick={() => open("payments")}>
                 <ReceiptText size={17} /> {tr("Payment history")}
               </button>

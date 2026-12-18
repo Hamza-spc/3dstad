@@ -71,15 +71,24 @@ export type Stock = {
   match?: Fixture;
 };
 let csrf = "";
-export async function api<T = void>(path: string, body?: unknown): Promise<T> {
+export async function api<T = void>(
+  path: string,
+  body?: unknown,
+  signal?: AbortSignal,
+): Promise<T> {
+  const image = body instanceof Blob;
   const r = await fetch("/api/tifo/" + path, {
     cache: "no-store",
+    signal,
     method: body === undefined ? "GET" : "POST",
     headers:
       body === undefined
         ? {}
-        : { "Content-Type": "application/json", "X-XSRF-TOKEN": csrf },
-    body: body === undefined ? undefined : JSON.stringify(body),
+        : {
+            "Content-Type": image ? "image/jpeg" : "application/json",
+            "X-XSRF-TOKEN": csrf,
+          },
+    body: image ? body : body === undefined ? undefined : JSON.stringify(body),
   });
   const text = await r.text();
   let data;

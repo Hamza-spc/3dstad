@@ -1,0 +1,313 @@
+.ticketSeats .seatVisit {
+  background: #1379ef;
+  border-color: #85cfff99;
+  font-weight: 600;
+}
+.seatBound {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #a4ffe0;
+  padding: 8px;
+  font-size: 0.85rem;
+}
+.seatJourney[open] {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: #070d19;
+  color: white;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+.seatJourney[data-phase="verify"] {
+  background: transparent;
+}
+.seatJourney::backdrop {
+  background: #040a18a6;
+  backdrop-filter: blur(12px);
+}
+.seatJourney canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+.seatJourney[data-phase="verify"] canvas,
+.seatJourney[data-phase="loading"] canvas {
+  visibility: hidden;
+}
+.seatJourney .exitJourney {
+  position: absolute;
+  top: max(18px, env(safe-area-inset-top));
+  inset-inline-end: 20px;
+  z-index: 2;
+  background: #091628da;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}
+.gatePrompt {
+  position: relative;
+  align-self: end;
+  width: min(424px, 94vw);
+  margin-bottom: max(4vh, env(safe-area-inset-bottom));
+  padding: 22px 26px 14px;
+  max-height: 82dvh;
+  overflow: auto;
+  background: linear-gradient(140deg, #1a304bea, #080f20f5);
+  backdrop-filter: blur(22px);
+  border: 1px solid #adbfe353;
+  border-radius: 24px;
+  box-shadow: 0 16px 48px #01071460;
+  text-align: center;
+}
+[data-phase="verify"] .gatePrompt {
+  align-self: center;
+  margin: 0;
+}
+.seatJourney .gatePrompt small {
+  color: #94d9ff;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.seatJourney .gatePrompt h2 {
+  display: block;
+  font-size: 1.65rem;
+  margin: 10px 0;
+  letter-spacing: -0.03em;
+}
+.gatePrompt p {
+  color: #dae6f6;
+  line-height: 1.45;
+  font-size: 0.94rem;
+  margin: 8px 0 14px;
+}
+.gatePrompt [role="alert"] {
+  color: #ffbeb4;
+}
+.gatePrompt [role="status"] {
+  color: #99ffe1;
+}
+.seatJourney .gatePrompt button {
+  width: 100%;
+  height: 44px;
+  font-size: 0.94rem;
+  font-weight: 600;
+}
+.seatJourney .gatePrompt button.primary {
+  background: linear-gradient(#319eff, #0061e7);
+  border-color: #87ceff;
+}
+.seatJourney button.gateReturn {
+  background: transparent;
+  border: none;
+  color: #c4d9ef;
+}
+.seatJourney .seatReturn,
+.seatJourney .walkSkip {
+  position: absolute;
+  bottom: 4vh;
+  background: #081323ed;
+  font-size: 0.92rem;
+  padding: 13px 19px;
+}
+.seatJourney .seatReturn {
+  max-width: 94vw;
+}
+.journeyLoading {
+  position: relative;
+}
+@media (max-height: 520px) {
+  .gatePrompt {
+    justify-self: start;
+    width: min(360px, 80vw);
+    margin: 12px;
+    padding: 14px;
+  }
+  .seatJourney .gatePrompt h2 {
+    font-size: 1.2rem;
+    margin: 5px;
+  }
+}
+
+.ticketSeats button.verifySeat {
+  border-color: #a7deff66;
+  background-color: #09213985;
+  color: #eaf8ff;
+}
+.seatJourney[data-phase="checking"] canvas {
+  visibility: hidden;
+}
+.gatePrompt[data-scan] {
+  width: min(454px, 94vw);
+  background:
+    radial-gradient(ellipse at 0 0, #1a3857c9, transparent 72%), #091426f7;
+  border-color: #92b5de55;
+  box-shadow:
+    0 16px 68px #0107148c,
+    inset 0 1px #ffffff12;
+}
+.gatePrompt .facePrivacy {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 15px;
+  text-align: start;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: #c8def7;
+  background-color: #0712228a;
+  border: 1px solid #99bae425;
+}
+.facePrivacy svg {
+  margin-top: 2px;
+  flex: none;
+  color: #8ccfff;
+}
+.gatePrompt p.faceLock {
+  margin: 14px 0;
+  font-weight: 550;
+  font-size: 0.87rem;
+  color: #fff;
+}
+.gatePrompt[data-scan]:not([data-scan="notice"]) {
+  align-self: center;
+  margin: 0;
+  max-height: calc(100dvh - 100px);
+  max-width: 410px;
+}
+.gatePrompt .cameraFeed:not([hidden]) {
+  position: relative;
+  margin: 16px auto 0;
+  width: min(100%, 42dvh);
+  aspect-ratio: 1;
+  border-radius: 22px;
+  background: #081020;
+  isolation: isolate;
+  overflow: hidden;
+}
+.cameraFeed video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+.faceGuide {
+  position: absolute;
+  inset: 7% 17%;
+  border-radius: 50%;
+  border: 2px solid #9ddfff;
+  box-shadow:
+    0 0 0 200px #020a1c86,
+    0 0 24px #62adff30;
+  transition: border-color 0.18s;
+}
+.faceGuide[data-hold="true"] {
+  border-color: #63ffd2;
+}
+.faceCue {
+  position: absolute;
+  left: 50%;
+  bottom: 3%;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: #0078ea;
+  border: 1px solid #a0d5ff;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+}
+.gatePrompt .cameraHint {
+  margin: 13px 0 10px;
+}
+.scanProgress {
+  display: flex;
+  gap: 4px;
+  margin: 0 auto 7px;
+  max-width: 76%;
+}
+.scanProgress i {
+  flex: 1;
+  height: 4px;
+  background: #344660;
+  border-radius: 6px;
+  transition: background 0.18s;
+}
+.scanProgress i[data-filled="true"] {
+  background: #62eec5;
+}
+.scanProgress i[data-current="true"] {
+  background: #64baff;
+}
+.faceSuccess {
+  margin: 18px 0 8px;
+  color: #86fbdb;
+}
+.gatePrompt .primary.startScan {
+  gap: 10px;
+}
+@media (max-width: 480px) {
+  .gatePrompt[data-scan] {
+    padding: 20px 17px 10px;
+  }
+  .seatJourney .gatePrompt h2 {
+    font-size: 1.35rem;
+  }
+}
+@media (max-height: 560px) and (min-width: 600px) {
+  .gatePrompt[data-scan] {
+    width: min(440px, 78vw);
+    max-height: 95dvh;
+  }
+  .gatePrompt[data-scan="scan"],
+  .gatePrompt[data-scan="starting"] {
+    display: grid;
+    grid-template-columns: minmax(120px, 1fr) minmax(150px, 1.25fr);
+    column-gap: 12px;
+    align-items: center;
+    max-width: 80vw;
+    width: 570px;
+    max-height: 94dvh;
+    justify-self: center;
+  }
+  .gatePrompt .cameraFeed:not([hidden]) {
+    grid-area: 1/1/6/2;
+    width: min(100%, 60dvh);
+    margin: 0 auto;
+  }
+  .gatePrompt[data-scan="scan"] > :not(.cameraFeed),
+  .gatePrompt[data-scan="starting"] > :not(.cameraFeed) {
+    grid-column: 2;
+  }
+  .scanProgress {
+    width: 80%;
+  }
+}
+.gatePrompt .faceMatchNote {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  color: #afd2ec;
+  font-size: 0.83rem;
+  margin: 0 0 17px;
+}
+.gatePrompt .faceMatchNote svg {
+  flex: none;
+}
+.gatePrompt .facePrivacy + .startScan {
+  margin-top: 14px;
+}
