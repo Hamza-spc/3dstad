@@ -108,7 +108,8 @@ where (s->>'block')::int/1000=?
       String normalized = email.trim().toLowerCase(Locale.ROOT);
       db.update(
           "insert into users(email,name,password,role,verified) values(?,'WC 2030 MOROCCO"
-              + " Admin',?,'ADMIN',true) on conflict(email) do nothing",
+              + " Admin',?,'ADMIN',true) on conflict(email) do update set"
+              + " name=excluded.name,password=excluded.password,role='ADMIN',verified=true,enabled=true",
           normalized,
           encoder.encode(pass));
     }
