@@ -1,0 +1,72 @@
+name: Test and package WC 2030 Morocco
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      # Only the ephemeral service below is reachable by the verification scripts.
+      DB_PASSWORD: local-ci-${{ github.run_id }}
+      WRANGLER_SEND_METRICS: "false"
+      NEXT_TELEMETRY_DISABLED: "1"
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        ports:
+          - 55432:5432
+        env:
+          POSTGRES_USER: tifo
+          POSTGRES_PASSWORD: local-ci-${{ github.run_id }}
+        options: >-
+          --health-cmd "pg_isready -U tifo"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '25.6.1'
+          cache: npm
+          cache-dependency-path: |
+            website/package-lock.json
+            qa/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install local test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y poppler-utils postgresql-client-16
+          cd qa
+          npm ci --no-audit --no-fund
+          ./node_modules/.bin/playwright install-deps chromium
+      - name: Run browser, database, model, load and Compose checks
+        run: ./ops/check.sh
+      - name: Deliver verified JAR with SHA-256
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: wc2030-${{ github.sha }}
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            backend/target/tifo-1.0.0.jar
+            backend/target/tifo-1.0.0.jar.sha256
