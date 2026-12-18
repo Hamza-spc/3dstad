@@ -103,15 +103,13 @@ where (s->>'block')::int/1000=?
       }
     }
     String email = System.getenv("ADMIN_EMAIL"), pass = System.getenv("ADMIN_PASSWORD");
-    if (email != null
-        && pass != null
-        && !db.queryForObject(
-            "select exists(select from users where role='ADMIN')", Boolean.class)) {
+    if (email != null && pass != null) {
       Accounts.passwordRules(pass);
+      String normalized = email.trim().toLowerCase(Locale.ROOT);
       db.update(
           "insert into users(email,name,password,role,verified) values(?,'WC 2030 MOROCCO"
-              + " Admin',?,'ADMIN',true)",
-          email.trim().toLowerCase(Locale.ROOT),
+              + " Admin',?,'ADMIN',true) on conflict(email) do nothing",
+          normalized,
           encoder.encode(pass));
     }
   }
