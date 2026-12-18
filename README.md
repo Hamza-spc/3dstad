@@ -241,3 +241,5 @@ This sets the 3D render to 3840 × 2160. The included interface and movie master
 ## Verification
 
 [Scene audit](data/scene-check.txt) records direct transform checks and sightline ray casts. [Movie audit](data/qa.json) records the decoded QR, sampling times and coverage checks. Run `.venv/bin/python scripts/qa.py` to decode the complete film and regenerate the [contact sheet](renders/contact.jpg). The [production log](PROGRESS.md) tracks iterations and limitations. Initial look tests are in renders/development and reference extractions are in renders/reference.
+
+To add bulk fictional bookings and matchday attendance to the regular local database, run `bash backend/seed-mock-data.sh` once. This is separate from the sandbox database and adds records to local admin reports. It creates 3,296 mock users. It cannot be undone with the simulator reset command. The seed script refuses to run again after installation.
