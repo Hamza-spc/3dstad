@@ -1,4 +1,10 @@
-import { tangierSky, tangierLight } from "./tangier";
+import { matchday } from "./atmosphere";
+import { stadiumSound } from "./sound";
+import { focusPass } from "./focus";
+import { graphicsKey } from "./day";
+import { chairDetails, matchEquipment } from "./terraces";
+import { stadiumSky } from "./tangier";
+import { surfaces } from "./surfaces";
 import { lightScene } from "./lighting";
 import { createWalk, seatEye, type Walk } from "./walk";
 import { seatWaypoint } from "./seat-waypoint";
@@ -58,6 +64,9 @@ export async function viewer(
     : software(canvas);
   const render = displayBoards(renderer, fixture, strip, abort);
 
+  const single = !canvas.closest(".compareScene");
+  const sound = single ? stadiumSound(abort) : undefined;
+  let focus: ReturnType<typeof focusPass> | undefined;
   const scene = new T.Scene();
   scene.background = new T.Color(0x080d1b);
   const eye = seatEye(seat);
@@ -88,36 +97,13 @@ export async function viewer(
  uniform bool daylight;
  varying vec3 tint,loc,n;
  varying float chairHeight;
- ${fixture === 8 ? tangierLight : ''}
+ ${surfaces}
  void main(){
- ${fixture === 8 ? `vec3 lit=bowlLight(loc,n,tint);
- if(chairHeight>=0.)lit=chairLight(lit,loc,n,chairHeight);
- gl_FragColor=vec4(lit,1.); return;` : ''}
- vec3 c=tint;
- float radius=length(loc.xy/vec2(65.,42.));
- float diffuse=.66+.32*abs(dot(normalize(n),normalize(vec3(-.35,.42,.95))));
- if(loc.z<.02 && c.g>c.r){c*=.89+.26*exp(-1.5*radius*radius);c+=.045*fract(sin(dot(floor(loc.xy*185.),vec2(18.31,12.44)))*441.54);}
- else if(c.r>.88 && c.g<.24)c*=vec3(.94,.83,1.);
- else if(c.r>.95 && c.b>.84)c=vec3(.99);
- else {
-  float light=.84+.18*cos(loc.x*.11+loc.y*.04)+.12*cos(loc.y*.18);
-  c*=diffuse*light;
-  #ifdef USE_INSTANCING
-   c*=.82+.22*abs(n.z)+.1*abs(n.x);
-  #endif
-  c+=.035*max(0.,n.z);
- }
- if(daylight){
-   float sun=abs(dot(normalize(n),normalize(vec3(-.5,.34,.8))));
-   vec3 natural=tint*(vec3(.61,.67,.78)+vec3(.52,.44,.30)*sun);
-   if(loc.z<.02 && tint.g>tint.r) natural=mix(c,natural,.55)*(.86+.18*smoothstep(-45.,-22.,loc.y-.22*loc.x));
-   c=mix(natural,vec3(.76,.88,.99),.14*smoothstep(35.,175.,length(cameraPosition-loc)));
- }
- gl_FragColor=vec4(c,1.);
+   gl_FragColor=vec4(surface(loc,n,tint,chairHeight),1.);
  }`,
   });
-  lightScene(scene, shade, abort, draw, fixture);
-  if (context && fixture === 8) tangierSky(scene, abort);
+  lightScene(scene, shade, abort, draw, fixture, context);
+  if (context) stadiumSky(scene, abort);
   const stands = new T.Mesh(bowl, shade);
   const canopy = new T.Mesh(roof, shade);
   scene.add(stands, canopy);
@@ -169,12 +155,15 @@ export async function viewer(
       matrix.makeRotationZ(q[5]).setPosition(q[2], q[3], q[4]),
     ),
   );
+  const details = context ? chairDetails(scene, abort) : null;
+  const equipment = context ? matchEquipment(scene, roof, abort) : null;
   const detailCenter = new T.Vector3(Infinity, Infinity, Infinity);
   let previousRadius = 0;
   function updateDetail(at: T.Vector3, radius: number) {
     if (radius === previousRadius && at.distanceToSquared(detailCenter) < 1.4)
       return;
     detailCenter.copy(at);
+    details?.reset();
     previousRadius = radius;
     for (const group of groups) group.full.count = group.farCount = 0;
     for (let i = 0; i < seats.length; i++) {
@@ -183,10 +172,17 @@ export async function viewer(
         dy = q[3] - at.y;
       const group = groups[accents[i]];
       const { full, distant } = group;
-      if (dx * dx + dy * dy < radius * radius && full.count < full.instanceMatrix.count) {
+      // The gate close-up can magnify the destination from beyond the
+      // camera's detail radius. Keep a small patch of real chairs there.
+      const distance = dx * dx + dy * dy;
+      const seatDistance = path && context ? (q[2]-eye.x)**2 + (q[3]-eye.y)**2 : Infinity;
+      if ((distance < radius * radius || seatDistance < 36) && full.count < full.instanceMatrix.count) {
+        details?.place(q, Math.min(distance, seatDistance));
         full.setMatrixAt(full.count++, matrix.makeRotationZ(q[5]).setPosition(q[2], q[3], q[4]));
       } else distant.place(group.farCount++, q);
     }
+    if (path && path.accessible !== "Wheelchair space") details?.place(seat, 0);
+    details?.commit();
     for (const { full, distant, farCount } of groups) {
       full.instanceMatrix.needsUpdate = true;
       distant.commit(farCount);
@@ -262,9 +258,16 @@ export async function viewer(
         eye.z + Math.tan(tilt),
       );
     }
-    const radius = fixture === 8 ? (path ? 7.5 : 11) : 13;
+    const tier = shade.uniforms.quality.value;
+    equipment?.(tier);
+    const radius = (fixture === 8 && path ? 7.5 : 12) * [1,.57,.75,1,1.28][tier];
     updateDetail(camera.position, path && !context ? 7.5 : radius);
+    const lens = camera.zoom > 1 && tier >= 3 && renderer instanceof T.WebGLRenderer
+      ? focus ??= focusPass(renderer, abort) : undefined;
+    lens?.begin();
     render(scene, camera, !!path);
+    lens?.end(camera, eye);
+    sound?.update(camera, !!path && seconds < path.gateTime);
     // The moving LEDs render in a separate pass. Draw the marker last so
     // a banner behind it cannot overwrite the translucent arrow.
     if (extras?.waypoint.arrow.visible) {
@@ -282,13 +285,14 @@ export async function viewer(
     // Cap moving frames on dense terraces and restore full detail on arrival.
     const factor = path && !context ? Math.min(1, 670 / w, 710 / h)
       : path && fixture === 8 ? Math.min(1, 1152 / w, 1050 / h) : 1;
-    renderer.setPixelRatio(renderBudget(w, h, devicePixelRatio, 1.55, limited, !!path));
+    renderer.setPixelRatio(renderBudget(w, h, devicePixelRatio, 1.55, limited, !!path, shade.uniforms.quality.value));
     renderer.setSize(Math.round(w * factor), Math.round(h * factor), false);
     draw();
   }
   function clearWalk() {
     cancelAnimationFrame(tick);
     tick = 0;
+    shade.uniforms.inWalk.value = false;
     path = undefined;
     previousRadius = 0;
     onWalking?.(false);
@@ -355,7 +359,11 @@ export async function viewer(
     stands.geometry = cut;
     canopy.geometry = roofCut;
     scene.add(portal);
+    shade.uniforms.inWalk.value = true;
+    shade.uniforms.gateOrigin.value.copy(route.gate);
+    shade.uniforms.gateForward.value.copy(route.out);
     path = route;
+    sound?.announce(route.gateName);
     onWalking = notify;
     seconds = 0;
     notify(true);
@@ -363,6 +371,7 @@ export async function viewer(
     last = performance.now();
     tick = requestAnimationFrame(animate);
   }
+
   const resize = new ResizeObserver(size);
   resize.observe(canvas);
   const schedule = () => {
@@ -372,6 +381,9 @@ export async function viewer(
         draw();
       });
   };
+  if (single && context && fixture >= 5)
+    matchday(scene,fixture,seats,seat,abort,()=>shade.uniforms.quality.value,schedule,()=>!!path);
+  window.addEventListener(graphicsKey, size, {signal:abort});
   canvas.onpointerdown = (e) => {
     if (path) return;
     pointer = true;

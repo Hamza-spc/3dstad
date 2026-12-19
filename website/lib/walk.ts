@@ -264,12 +264,15 @@ function walkingPath(block: number, seat: Seat) {
         .add(corner);
     } else walk.copy(aisle).addScaledVector(acrossRow ?? right, span * across);
     const stride = 1.52 + 6.6 * t;
-    const bob =
-      0.021 *
-      Math.sin(stride) *
+    // Ease off the step rhythm at the tunnel stop, turn and arrival.
+    const moving =
+      smoothstep(Math.abs(t - gateTime), 0, .62) *
+      smoothstep(Math.abs(t - rowTime), 0, .33) *
       smoothstep(t, 0, 0.6) *
       (1 - smoothstep(t, chairTime - 0.45, chairTime));
+    const bob = .021 * Math.sin(stride) * moving;
     walk.z += 1.59 + bob;
+    walk.addScaledVector(right, .016 * Math.sin(stride / 2) * moving);
     walk.lerp(eye, settle);
 
     const lookDown = smoothstep(t, gateTime - 1.6, gateTime + 0.15);

@@ -2,6 +2,8 @@
 
 In this repository, “go back to state 1” means restore `refs/tags/state-1`. “Go back to state 2” means restore `refs/tags/state-2`, which includes the approved gate-to-seat walkthrough. “Go back to state 3” means restore `refs/tags/state-3`, the simulated checkout and signup code checkpoint. “Go back to state 4” means restore `refs/tags/state-4`, the Atlas AI and day/night checkpoint before Phase 4. Keep all four annotated tags fixed as development continues on `main`.
 
+“Go back to state 5” means restore `refs/tags/state-5`, the deployed waypoint focus version before the graphical upgrades. Keep this fifth tag fixed too. Its root commit is `c5ab58de6e8d7ff41f110a95484dc941a0458dc2` and its website tree is `35c61e3946098d0f82c243698e1cfbc477dcb8bb`.
+
 The State 4 website has tree ID `ef57b4f6f33a81864909cc88b23a672e3e8c3a4c`.
 
 - Work from the root repository. The website in the State 1 snapshot has tree ID `2fa731c4b6a1d1286837a91128148285d33cc729`. Its original private deployment source commit was `2934852e569476f139da834b54d9c058507b6ef4`.

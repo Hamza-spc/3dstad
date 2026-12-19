@@ -42,7 +42,9 @@ export function software(canvas: HTMLCanvasElement) {
       sample = new T.Vector3();
     const rgb = new Uint32Array(pixels.data.buffer);
     const day = scene.userData.day;
-    rgb.fill(day ? 0xfff7c589 : 0xff1b0d08);
+    const sunset=scene.userData.sunset;
+    const skyRed=sunset?246:day?196:9, skyGreen=sunset?172:day?221:13, skyBlue=sunset?118:day?247:26;
+    rgb.fill(sunset ? 0xff76acf6 : day ? 0xfff7c589 : 0xff1b0d08);
     z.fill(0);
     camera.updateMatrixWorld();
     const mat = new T.Matrix4(),
@@ -164,13 +166,13 @@ export function software(canvas: HTMLCanvasElement) {
             255 * (day ? 0.37 + 0.66 * light : light) * (1 - fog);
           const col =
             0xff000000 |
-            Math.floor(Math.min(255, brightness * r + (day ? 196 : 9) * fog)) |
+            Math.floor(Math.min(255, brightness * r + skyRed * fog)) |
             (Math.floor(
-              Math.min(255, brightness * g + (day ? 221 : 13) * fog),
+              Math.min(255, brightness * g * (sunset ? .88 : 1) + skyGreen * fog),
             ) <<
               8) |
             (Math.floor(
-              Math.min(255, brightness * blue + (day ? 247 : 26) * fog),
+              Math.min(255, brightness * blue * (sunset ? .74 : 1) + skyBlue * fog),
             ) <<
               16);
           if (a.z > near) clipped(a, b, c, col);

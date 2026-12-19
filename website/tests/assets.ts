@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { loadGrain, skyProbe } from "../lib/surfaces";
+import { renderBudget } from "../lib/render-budget";
 import { loadLayout } from "../lib/designs";
 import { applyRules } from "../lib/office";
 import { chairModel, venueMeshes, venueRoof } from "../lib/venues";
@@ -11,7 +13,7 @@ async function checkAssets() {
   globalThis.fetch = async (input) => {
     const path = String(input);
     requests.push(path);
-    assert.match(path, /^\/venues\/[a-z0-9-]+\.(bin|json)$/);
+    assert.match(path, /^\/venues\/[a-z0-9-]+\.(bin|json|ktx2)$/);
     return fail
       ? new Response(null, { status: 503 })
       : new Response(new Uint8Array(readFileSync("public" + path)));
@@ -53,6 +55,29 @@ async function checkAssets() {
     chair.computeBoundingBox();
     assert(chair.boundingBox!.max.z > 0.9 && chair.boundingBox!.max.z < 1);
     chair.dispose();
+
+    const grain = await loadGrain(signal);
+    assert.equal(grain.mipmaps!.length, 9);
+    for (const [level, mip] of grain.mipmaps!.entries()) {
+      const n = 256 >> level;
+      assert.equal(mip.width, n);
+      assert.equal(mip.height, n);
+      assert.equal(mip.data.byteLength, Math.ceil(n / 4) ** 2 * 8);
+    }
+    grain.dispose();
+    fail = true;
+    await assert.rejects(loadGrain(signal), /Surface texture/);
+    for (const mode of ["day", "sunset", "night"] as const) {
+      const probe = skyProbe(mode);
+      const values = new Uint16Array(probe.image.data.buffer);
+      assert(values.every(v => v < 0x7c00), "finite positive HDR samples");
+      assert(values.some(v => v > 0x3c00), "HDR highlights");
+      probe.dispose();
+    }
+    const caps = [1, 2, 3, 4].map(tier => renderBudget(2560, 1440, 2, 2, false, true, tier));
+    assert(caps.every((v,i) => v > (caps[i-1] ?? 0)));
+    assert(renderBudget(2560,1440,2,2,true,true) < caps[2]);
+    console.log("ETC2 mip chain, HDR lighting and graphics budgets passed");
     console.log("Asset retries, layout eviction, live overrides and mesh reuse passed");
   } finally {
     globalThis.fetch = fetch;

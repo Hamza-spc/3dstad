@@ -1,5 +1,5 @@
 "use client";
-import Light from "./light";
+import Light, { Visuals } from "./light";
 import { useLanguage } from "./language";
 import { useEffect, useRef, useState, type MutableRefObject } from "react";
 import {
@@ -247,6 +247,7 @@ export default function Stadium({
       )}
       <div className="cameraTools glass">
         <Light design={fixture}/>
+        {fixture >= 5 && <Visuals design={fixture} />}
         <button
           aria-label={tr("Zoom out")}
           title={tr("Zoom out")}

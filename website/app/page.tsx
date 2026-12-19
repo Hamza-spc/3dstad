@@ -2,7 +2,7 @@
 import Assistant from "./assistant";
 import { mediaUrl } from "../lib/media";
 import TicketAccess from "./ticket-access";
-import Light from "./light";
+import Light, { Visuals } from "./light";
 import { useLanguage, LanguageProvider, LanguagePicker } from "./language";
 import {
   createContext,
@@ -901,6 +901,7 @@ function Home() {
                 {tr("Groups")}
               </a>
               <Light design={design} />
+              {design >= 5 && <Visuals design={design} />}
               <LanguagePicker />
               {spring && user && (
                 <button
@@ -918,7 +919,7 @@ function Home() {
                 </button>
               )}
               {previewOnly ? (
-                <button className="glass accountBtn" onClick={() => void sync().catch(() => {})}>
+                <button className="glass accountBtn retryOffice" onClick={() => void sync().catch(() => {})}>
                   {tr("Preview only · Retry booking")}
                 </button>
               ) : spring && (

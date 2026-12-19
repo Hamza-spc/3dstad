@@ -1,37 +1,66 @@
 import * as T from "three";
+import { key, lightMode, graphicsKey } from "./day";
+import { graphicsTier } from "./render-budget";
+import { grainMap, loadGrain, skyProbe } from "./surfaces";
 
-import { key, isDay } from "./day";
-
-// Update the active renderer in place, keeping the camera and selected seats.
 export function lightScene(
   scene: T.Scene,
   material: T.ShaderMaterial,
   signal: AbortSignal,
   draw: () => void,
-  design?: number,
+  design: number,
+  context: WebGL2RenderingContext | null,
 ) {
   const night = scene.background;
-  const sky = document.createElement("canvas");
-  sky.width = 2;
-  sky.height = 256;
-  const ctx = sky.getContext("2d")!;
-  const gradient = ctx.createLinearGradient(0, 0, 0, 256);
-  gradient.addColorStop(0, "#549fe6");
-  gradient.addColorStop(0.55, "#d7efff");
-  gradient.addColorStop(1, "#f1e8cb");
-  // The Tangier aerial ground plane fades to this colour at its outer edge.
-  ctx.fillStyle = design === 8 ? "#c4e0f7" : gradient;
-  ctx.fillRect(0, 0, 2, 256);
-  const texture = new T.CanvasTexture(sky);
-  texture.colorSpace = T.SRGBColorSpace;
-  const daylight = (material.uniforms.daylight = { value: false });
+  const u = material.uniforms;
+  u.daylight = { value: false };
+  u.sunset = { value: 0 };
+  u.quality = { value: graphicsTier(context) };
+  u.inWalk = { value: false };
+  u.gateForward = { value: new T.Vector3() };
+  u.gateOrigin = { value: new T.Vector3() };
+  u.grit = { value: context ? grainMap() : null };
+  u.skyLight = { value: null };
   function update() {
-    const day = isDay(design);
-    scene.userData.day = day;
-    scene.background = day ? texture : night;
-    daylight.value = day;
+    const mode = lightMode(design);
+    scene.userData.day = u.daylight.value = mode !== "night";
+    scene.userData.sunset = u.sunset.value = Number(mode === "sunset");
+    scene.background =
+      mode === "day"
+        ? new T.Color(0xc4e0f7)
+        : mode === "sunset"
+          ? new T.Color(0xf6ac76)
+          : night;
+    if (context) {
+      u.skyLight.value?.dispose();
+      u.skyLight.value = skyProbe(mode);
+    }
   }
   update();
+  // Low uses the small local grain map, avoiding a second full stadium
+  // draw at startup. Upgrade once if the user chooses a higher profile.
+  let requested = false;
+  function refine() {
+    if (
+      requested ||
+      u.quality.value < 2 ||
+      !context?.getExtension("WEBGL_compressed_texture_etc")
+    )
+      return;
+    requested = true;
+    loadGrain(signal).then(
+      (map) => {
+        if (signal.aborted) return map.dispose();
+        u.grit.value.dispose();
+        u.grit.value = map;
+        draw();
+      },
+      () => {
+        /* Keep the generated grain map when offline. */
+      },
+    );
+  }
+  refine();
   window.addEventListener(
     key,
     () => {
@@ -40,5 +69,20 @@ export function lightScene(
     },
     { signal },
   );
-  signal.addEventListener("abort", () => texture.dispose(), { once: true });
+  window.addEventListener(
+    graphicsKey,
+    () => {
+      u.quality.value = graphicsTier(context);
+      refine();
+    },
+    { signal },
+  );
+  signal.addEventListener(
+    "abort",
+    () => {
+      u.grit.value?.dispose();
+      u.skyLight.value?.dispose();
+    },
+    { once: true },
+  );
 }

@@ -1,4 +1,8 @@
+import { surfaces } from "./surfaces";
+import { lightScene } from "./lighting";
+import { graphicsKey } from "./day";
 import * as T from "three";
+import { districtLife } from "./district";
 import { geometry, venueMeshes, interior, recolor, seatFinish, seatPalette, rgb } from "./venues";
 import themes, { accessType, scaleFor } from "./designs";
 import { bayModel, chairModel, venueBowl } from "./venues";
@@ -86,9 +90,7 @@ function tint(g: T.BufferGeometry, c: number[]) {
   g.setAttribute("color", new T.BufferAttribute(colors, 3));
   return g;
 }
-import { lightScene } from "./lighting";
-import { tangierLight } from "./tangier";
-function material(design: number) {
+function material() {
   return new T.ShaderMaterial({
     side: T.DoubleSide,
     vertexColors: true,
@@ -110,12 +112,16 @@ function material(design: number) {
     fragmentShader: `
  uniform bool daylight;
  varying vec3 worldPos,normalDir,base;
- ${design === 8 ? tangierLight : ''}
+ ${surfaces}
  void main(){
- ${design === 8 ? `if(worldPos.z>-.12 && length(worldPos.xy/vec2(150.,125.))<1.14){
-    gl_FragColor=vec4(bowlLight(worldPos,normalDir,base),1.);
-    return;
- }` : ''}
+ #ifdef USE_INSTANCING
+   gl_FragColor=vec4(surface(worldPos,normalDir,base,.78),1.);
+   return;
+ #endif
+ if(worldPos.z>-.25 && length(worldPos.xy/vec2(160.,140.))<1.15){
+   gl_FragColor=vec4(surface(worldPos,normalDir,base,-1.),1.);
+   return;
+ }
  vec3 c=base;
  vec3 p=worldPos;
  float n=abs(dot(normalize(normalDir),normalize(vec3(.35,-.5,1.))));
@@ -157,9 +163,9 @@ function material(design: number) {
    float incidence=abs(dot(normalize(normalDir),sun));
    vec3 albedo=base;
    if(p.z<-.38) albedo=vec3(.64,.70,.62)+.04*grain;
-   vec3 lit=albedo*(vec3(.60,.68,.79)+vec3(.50,.42,.29)*incidence);
+   vec3 lit=albedo*(mix(vec3(.60,.68,.79),vec3(.53,.38,.32),sunset)+mix(vec3(.50,.42,.29),vec3(.90,.43,.19),sunset)*incidence);
    if(p.z<.04 && r<36.)lit*=.88+.13*smoothstep(-45.,-24.,p.y-.22*p.x);
-   gl_FragColor=vec4(mix(lit+.014*grain,vec3(.77,.88,.97),smoothstep(85.,264.,r)),1.);
+   gl_FragColor=vec4(mix(lit+.014*grain,mix(vec3(.77,.88,.97),vec3(.96,.68,.46),sunset),smoothstep(85.,264.,r)),1.);
    return;
  }
  // Fade the district into the same night sky beyond the last buildings.
@@ -407,9 +413,9 @@ export async function stadium(
   const render = displayBoards(renderer, fixture, strip, signal);
 
   const scene = new T.Scene(),
-    shade = material(fixture);
+    shade = material();
   scene.background = new T.Color(0x090d19);
-  lightScene(scene, shade, signal, draw, fixture);
+  lightScene(scene, shade, signal, draw, fixture, context);
   const plaza = tint(
     new T.PlaneGeometry(1500, 1500).translate(0, 0, -0.52),
     [0.063, 0.073, 0.106],
@@ -551,6 +557,10 @@ export async function stadium(
         : null,
     );
   }
+  let street:ReturnType<typeof districtLife>|undefined;
+  const refreshStreet = () => {
+    if(!signal.aborted && pose.exterior && !flight && !raf) raf=requestAnimationFrame(draw);
+  };
   let exteriorMix = Number(!!pose.exterior);
   function draw() {
     raf = 0;
@@ -559,6 +569,10 @@ export async function stadium(
     canopy.visible = exteriorMix > 0.3 || (fixture === 8 && !pose.focus);
     facade.visible = fixture < 5 || exteriorMix > 0.3;
     surroundings.visible = !pose.focus || !!flight;
+    const tier=shade.uniforms.quality.value;
+    if(pose.exterior && fixture>=5 && context && tier>1)
+      street ??= districtLife(scene,fixture,signal,refreshStreet);
+    street?.(exteriorMix>.3,tier);
     sectionPicking = fixture >= 5 && !pose.focus && pose.zoom <= 3;
     const all =
       pose.exterior || (flight && pose.zoom < 3)
@@ -712,11 +726,15 @@ export async function stadium(
         pose.overview = initial(width < height);
       }
     }
-    renderer.setPixelRatio(renderBudget(width, height, devicePixelRatio, fixture >= 5 ? 1.6 : 2, limited));
+    resolution();
+    mark(undefined,true);
+  }
+  function resolution(){
+    renderer.setPixelRatio(renderBudget(width, height, devicePixelRatio, fixture >= 5 ? 1.6 : 2, limited, false, shade.uniforms.quality.value));
     renderer.setSize(width, height, false);
     draw();
-    mark(undefined, true);
   }
+  window.addEventListener(graphicsKey, resolution, { signal });
   const ro = new ResizeObserver(resize);
   ro.observe(canvas);
   resize();

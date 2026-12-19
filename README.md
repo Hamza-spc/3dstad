@@ -130,6 +130,21 @@ Blender and the browser read the same per-seat colour indices in `tangier-layout
 
 The browser loads only the selected district, shell, roof, bowl and row data. WebGL uses instancing, lower detail in the distance and section outlines for aerial picking. The walkthrough starts at the section access gate, goes down the aisle and across the selected row, and finishes at the same camera position as the seat view. For example, section 5250 uses gate H3-50. Exterior entry structures are architectural illustrations. The animation does not simulate a route from a particular street entrance.
 
+### Stadium settings and the interactive walkthrough
+
+Start with `./run.sh` from the repository root and open [Tangier](http://localhost:8080/?fixture=8). Use the sliders icon on the home page, stadium map or seat view. Select **Sunset** and **High**, turn on **Matchday atmosphere**, then choose a seat and start the walkthrough. The film below shows gate T1-25 to section 8025, row 26, seat 1.
+
+[Watch the 16-second walkthrough](renders/phase-6/tangier.mp4) · [Previous chairs](renders/phase-6/previous.jpg) · [Updated chairs](renders/phase-6/day.jpg) · [Tangier at sunset](renders/phase-6/sunset.jpg) · [Fès at night](renders/phase-6/fes-night.jpg)
+
+- **Auto** chooses a rendering budget from browser hardware hints. Low keeps a small generated texture. Medium and above add surface relief, reflections, extra netting, light glows and street activity. High and Ultra add depth of field during the gate pause. Ultra increases crowd density and the near-seat detail radius.
+- **Matchday atmosphere** adds animated supporters, Moroccan flags, stadium displays and warm-up players to a single seat view and its walk. The synthetic crowd has no connection to bookings, ticket availability or the heatmap. The map and comparison views stay clear. Reduced motion stops ambient animation and bypasses the gate zoom.
+- **Stadium sound** starts off and stays local to the tab. The browser synthesizes crowd ambience and a chant rhythm, with a gate announcement when a suitable local voice is available. Lighting, quality and crowd preferences persist in browser storage. The example video is silent.
+- These changes run in the interactive Three.js scenes. The home page uses the existing venue stills with color adjustments. The software renderer retains a simpler view with lighting color changes. No external media generation service or new backend is required.
+
+Run `node scripts/surface.mjs` inside `website/` to regenerate the ETC2 texture. The build fingerprints it for caching. Use `node_modules/.bin/jiti tests/assets.ts` in that directory to check the mip chain, lighting probes and rendering budgets. With the QA server running on port 18080, run `npm test -- graphics.spec.mjs` from `qa/` for the mobile controls and walkthrough test.
+
+### Rebuilding the venue models
+
 The assets are already included. To regenerate or check the six models, run from the repository root with Python 3, Blender and cwebp on PATH.
 
 ```sh

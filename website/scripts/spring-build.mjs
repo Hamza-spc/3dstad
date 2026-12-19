@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 const revisions = {};
 for (const folder of ["", "venues/", "boards/"]) {
   for (const file of await readdir(resolve("public", folder))) {
-    if (!/\.(bin|json|webp|png)$/.test(file)) continue;
+    if (!/\.(bin|json|webp|png|ktx2)$/.test(file)) continue;
     const data = await readFile(resolve("public", folder, file));
     revisions["/" + folder + file] = createHash("sha256")
       .update(data)
