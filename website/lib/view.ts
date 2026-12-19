@@ -1,6 +1,7 @@
 import { tangierSky, tangierLight } from "./tangier";
 import { lightScene } from "./lighting";
 import { createWalk, seatEye, type Walk } from "./walk";
+import { seatWaypoint } from "./seat-waypoint";
 import { entrance, openGate } from "./entrance";
 import { software } from "./software";
 import { displayBoards, loadBoards } from "./boards";
@@ -221,6 +222,7 @@ export async function viewer(
         cut: T.BufferGeometry;
         roofCut: T.BufferGeometry;
         seat: T.InstancedMesh<T.BufferGeometry>;
+        waypoint: ReturnType<typeof seatWaypoint>;
       }
     | undefined;
   function draw() {
@@ -245,6 +247,7 @@ export async function viewer(
       );
       camera.updateProjectionMatrix();
       extras.seat.visible = frame.settle < 0.3;
+      extras.waypoint.update(camera, seconds);
     } else {
       camera.position.copy(eye);
       camera.fov = canvas.closest(".compareScene")
@@ -260,6 +263,7 @@ export async function viewer(
     const radius = fixture === 8 ? (path ? 7.5 : 11) : 13;
     updateDetail(camera.position, path && !context ? 7.5 : radius);
     render(scene, camera, !!path);
+    if (!context) extras?.waypoint.paintFallback(camera);
   }
   function size() {
     const w = canvas.clientWidth,
@@ -283,6 +287,7 @@ export async function viewer(
     stands.geometry = bowl;
     canopy.geometry = roof;
     scene.remove(extras.portal, extras.seat);
+    extras.waypoint.dispose();
     extras.portal.geometry.dispose();
     extras.cut.dispose();
     extras.roofCut.dispose();
@@ -330,7 +335,9 @@ export async function viewer(
     for (let i = 0; i < color.count; i++) color.setXYZ(i, 0.11, 0.98, 1);
     // Some roof supports intersect the approach, including the upper Fès gates.
     const roofCut = openGate(roof, route);
-    extras = { portal, cut, roofCut, seat: add(selected, 1) };
+    const waypoint = seatWaypoint(route, canvas, !!context);
+    if (context) scene.add(waypoint.arrow);
+    extras = { portal, cut, roofCut, seat: add(selected, 1), waypoint };
     extras.seat.setMatrixAt(
       0,
       matrix.makeRotationZ(seat[5]).setPosition(seat[2], seat[3], seat[4]),

@@ -416,3 +416,8 @@ This entry supersedes the passkey handoff and the in-progress entry above. The r
 - Maven packaging passed. Pushed the backend changes to main for automatic Northflank deployment. Check public session Google configuration, browser login, wallet and hosted report totals after deployment.
 - Production verification completed after readiness returned UP. Checked Chrome against https://wc2030-morocco.pages.dev. The Google challenge returned 200 and Continue with Google opened accounts.google.com. Personal Google sign-in was not completed. Admin password login, session, wallet, dashboard, attendance and logout all returned 200. Signed-in home showed no ticket office warning. Checked screenshots in .cache/wc-live-{google,home,overview,attendance}.png.
 - Hosted reports now match local mock totals for all seven fixtures. 3,296 visitors, 31,618 bookings, 119,449 active seats, 83,781 admitted, EUR 13,126,480 simulated net. Brazil is fixture 11 on the hosted database. Keep the historical timestamps, so recent minute windows can be empty.
+
+## 2026-12-19 · Seat destination marker
+
+- Added a translucent turquoise arrow over the selected chair or accessible bay in both the preview and booked walkthroughs. It appears at the tunnel exit, floats and pulses, fades over the final second of approach and is removed on Skip, arrival or exit. Reduced motion keeps the glow steady. The CPU fallback projects the same artwork with the walk camera.
+- Checked the production build, TypeScript, section picking, 30,000 legacy routes and all six Moroccan venue inventories and routes. Reviewed desktop, phone and software-rendered frames. Lowered the marker over wheelchair bays so it points to the floor space.
