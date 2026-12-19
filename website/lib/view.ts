@@ -235,6 +235,7 @@ export async function viewer(
       camera.position.copy(frame.position);
       const entry =
         fixture >= 5 ? 1 - T.MathUtils.smoothstep(seconds, 0.3, 2.6) : 0;
+      camera.zoom = frame.zoom;
       camera.fov = T.MathUtils.lerp(
         w < h ? 87 : 70 + 9 * entry,
         seatFov,
@@ -250,6 +251,7 @@ export async function viewer(
       extras.waypoint.update(camera, seconds);
     } else {
       camera.position.copy(eye);
+      camera.zoom = 1;
       camera.fov = canvas.closest(".compareScene")
         ? T.MathUtils.clamp(82 / camera.aspect, seatFov, 82)
         : seatFov;
@@ -263,7 +265,15 @@ export async function viewer(
     const radius = fixture === 8 ? (path ? 7.5 : 11) : 13;
     updateDetail(camera.position, path && !context ? 7.5 : radius);
     render(scene, camera, !!path);
-    if (!context) extras?.waypoint.paintFallback(camera);
+    // The moving LEDs render in a separate pass. Draw the marker last so
+    // a banner behind it cannot overwrite the translucent arrow.
+    if (extras?.waypoint.arrow.visible) {
+      if (renderer instanceof T.WebGLRenderer) {
+        renderer.autoClear = false;
+        renderer.render(extras.waypoint.arrow, camera);
+        renderer.autoClear = true;
+      } else extras.waypoint.paintFallback(camera);
+    }
   }
   function size() {
     const w = canvas.clientWidth,
@@ -326,7 +336,8 @@ export async function viewer(
   function start(block: number, notify: (walking: boolean) => void) {
     if (path || abort.aborted) return;
     pointer = false;
-    const route = createWalk(block, seat);
+    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const route = createWalk(block, seat, !reducedMotion);
     const portal = new T.Mesh(entrance(route, theme), shade);
     const cut = openGate(bowl, route);
     const selected =
@@ -336,7 +347,6 @@ export async function viewer(
     // Some roof supports intersect the approach, including the upper Fès gates.
     const roofCut = openGate(roof, route);
     const waypoint = seatWaypoint(route, canvas, !!context);
-    if (context) scene.add(waypoint.arrow);
     extras = { portal, cut, roofCut, seat: add(selected, 1), waypoint };
     extras.seat.setMatrixAt(
       0,

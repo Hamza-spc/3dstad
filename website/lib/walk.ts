@@ -25,7 +25,56 @@ export function seatEye(q: Seat) {
   return new Vector3(q[2], q[3], q[4] + 1.19);
 }
 
-export function createWalk(block: number, seat: Seat) {
+// Share the marker's resting height with the camera. Tracking its animated
+// bob instead would move the whole stadium during the close-up.
+export function waypointSize(distance: number, bay: boolean) {
+  const height =
+    clamp(distance * 0.19, 0.19, 0.76) + Math.max(0, distance - 11) * 0.044;
+  return { height, tip: bay ? 0.22 : 0.99 };
+}
+
+export function createWalk(block: number, seat: Seat, focus = true) {
+  const route = walkingPath(block, seat);
+  const { gateTime, target } = route;
+  const pause = focus ? 3.4 : 0;
+
+  // Both routes brake to rest at the tunnel exit. Freeze the walking clock
+  // here, while the marker, camera turn and lens continue in real time.
+  function at(seconds: number) {
+    const elapsed = seconds - gateTime;
+    const frame = route.at(elapsed <= 0 ? seconds : Math.max(gateTime, seconds - pause));
+    const edge = Math.min(elapsed, pause - elapsed);
+    if (edge <= 0) return { ...frame, zoom: 1 };
+
+    const dx = target.x - frame.position.x;
+    const dy = target.y - frame.position.y;
+    const distance = Math.hypot(dx, dy);
+    const { tip, height } = waypointSize(
+      distance,
+      route.accessible === "Wheelchair space",
+    );
+    const dz = target.z + tip + 0.12 - frame.position.z;
+    const pan = smoothstep(edge, 0, 1.05);
+    frame.heading = turn(frame.heading, Math.atan2(dy, dx), pan);
+    frame.pitch = lerp(frame.pitch, Math.atan2(dz, distance), pan);
+    // Pan first, then tighten the lens. Leave space for the chair below
+    // the arrow and limit magnification for seats right beside the gate.
+    const framing = Math.max(1.65, height * 2.45);
+    const magnification = clamp(Math.hypot(distance, dz) / framing, 1.35, 6);
+    const zoom = magnification ** smoothstep(edge, 0.48, 1.28);
+    return { ...frame, zoom };
+  }
+  return {
+    ...route,
+    at,
+    resumeTime: gateTime + pause,
+    rowTime: route.rowTime + pause,
+    chairTime: route.chairTime + pause,
+    duration: route.duration + pause,
+  };
+}
+
+function walkingPath(block: number, seat: Seat) {
   const [row, number, x, y, z, yaw] = seat;
   const bank = bankFor(block);
   if (block >= 5000 && !bank)
@@ -199,7 +248,7 @@ export function createWalk(block: number, seat: Seat) {
     const steps = length * down;
     const walk = gate.clone();
     if (t < gateTime) {
-      // Ease through the gate and keep moving at the threshold.
+      // Ease to a stop at the threshold.
       walk.addScaledVector(
         out,
         12.8 * (1 - enter) ** 1.65 * (1 + 1.65 * enter),

@@ -421,3 +421,10 @@ This entry supersedes the passkey handoff and the in-progress entry above. The r
 
 - Added a translucent turquoise arrow over the selected chair or accessible bay in both the preview and booked walkthroughs. It appears at the tunnel exit, floats and pulses, fades over the final second of approach and is removed on Skip, arrival or exit. Reduced motion keeps the glow steady. The CPU fallback projects the same artwork with the walk camera.
 - Checked the production build, TypeScript, section picking, 30,000 legacy routes and all six Moroccan venue inventories and routes. Reviewed desktop, phone and software-rendered frames. Lowered the marker over wheelchair bays so it points to the floor space.
+
+## 2026-12-19 · Focus on the seat after the tunnel
+
+- Both the preview and booked walks now stop on the section landing for 3.4 seconds. The camera pans to the selected marker, zooms according to distance, holds for 0.84 seconds and eases back before walking resumes. The marker keeps floating on its own clock. Reduced motion bypasses the new pause. The earlier booked-ticket camera check is unchanged.
+- Shortened the final tunnel side panels and rails after seeing a rear-row sightline obstruction in Marrakech. Draw the waypoint after the LED boards so they cannot overwrite the arrow. Skip resets the lens immediately.
+- TypeScript, walk, sections, morocco, finder, spring-build and the framework production build passed. The builds retain the large-chunk warning. Added focus alignment and timing checks to tests/morocco.ts. Inspected Chromium frames for all six venues, including phone, software rendering and wheelchair access. Verified Skip resets the zoom and reduced motion keeps moving. These were local viewer checks, with no new real face check or public release.
+- Local preview on the original Mac desktop in Seat-focus-Fes.mp4 shows section 10210, row 11, seat 27. The close-up starts just after five seconds.

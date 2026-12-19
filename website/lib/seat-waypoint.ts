@@ -1,5 +1,5 @@
 import * as T from "three";
-import type { Walk } from "./walk";
+import { waypointSize, type Walk } from "./walk";
 
 // Bake the luminous rim once, so the walk doesn't need a full-screen bloom pass.
 function arrowArt() {
@@ -58,7 +58,6 @@ export function seatWaypoint(
   arrow.name = "Seat waypoint";
   arrow.rotation.order = "ZXY";
   arrow.rotation.x = Math.PI / 2;
-  arrow.renderOrder = 10;
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const ctx = webgl ? null : canvas.getContext("2d");
   const projected = new T.Vector3();
@@ -74,12 +73,13 @@ export function seatWaypoint(
     const dy = camera.position.y - target.y;
     const distance = Math.hypot(dx, dy);
     // Keep the tip over the seat and limit its apparent size on the final step.
-    const height =
-      T.MathUtils.clamp(distance * 0.19, 0.19, 0.76) +
-      Math.max(0, distance - 11) * 0.044;
+    const { height, tip } = waypointSize(
+      distance,
+      route.accessible === "Wheelchair space",
+    );
+    material.depthTest = time < gateTime || time > route.resumeTime;
     const wave = motion.matches ? 0 : Math.sin(time * 2.7);
     const lift = (0.15 + 0.1 * wave) * Math.min(1, distance / 2);
-    const tip = route.accessible === "Wheelchair space" ? 0.22 : 0.99;
     arrow.position.copy(target);
     arrow.position.z += tip + lift + height / 2;
     arrow.rotation.z = Math.atan2(dx, -dy);
@@ -111,7 +111,6 @@ export function seatWaypoint(
   }
 
   function dispose() {
-    arrow.removeFromParent();
     shape.dispose();
     material.dispose();
     texture.dispose();

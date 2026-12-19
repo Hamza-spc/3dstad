@@ -169,8 +169,9 @@ export function entrance(route: Walk, theme: Venue) {
     box(trim, side * (scanner - 0.28), -8.68, 0.93, 0.04, 1.29, 0.021);
     for (let i = 0; i < 4; i++)
       box(0x768397, side * (0.64 + 1.3 * i), -11, 0.014, 0.012, 5.4, 0.006);
-    // Segmented wall panels, kick lights and handrails.
-    for (let i = 0; i < 8; i++) {
+    // Leave the final metre open so the landing has a clear sightline
+    // across the rear row when the camera turns towards the waypoint.
+    for (let i = 0; i < 7; i++) {
       const y = -7.5 + i;
       box(i % 2 ? 0x353f55 : 0x39465d, side * 1.75, y, 1.36, 0.13, 0.99, 2.71);
       box(black, side * 1.66, y, 0.44, 0.12, 0.98, 0.88);
@@ -180,7 +181,7 @@ export function entrance(route: Walk, theme: Venue) {
       box(white, side * 1.57, y, 0.24, 0.06, 0.85, 0.035);
       box(steel, side * 1.57, y + 0.5, 1.41, 0.15, 0.054, 2.78);
     }
-    box(0xaab8ca, side * 1.45, -4, 0.99, 0.063, 8, 0.068);
+    box(0xaab8ca, side * 1.45, -4.5, 0.99, 0.063, 7, 0.068);
     box(steel, side * 0.54, -4.05, 0.032, 0.024, 8.1, 0.012);
     box(white, side * 1.27, -4, 2.68, 0.07, 8.05, 0.046);
     for (let i = 0; i < 3; i++) {

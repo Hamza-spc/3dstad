@@ -22,7 +22,7 @@ import {
   cameraPath,
 } from "../lib/stadium";
 import { seatFinish, seatPalette } from "../lib/venues";
-import { createWalk, seatEye } from "../lib/walk";
+import { createWalk, seatEye, waypointSize } from "../lib/walk";
 
 assert.deepEqual(
   matches.map((m) => m.place),
@@ -108,6 +108,33 @@ for (const venue of profiles) {
           .setZ(route.gate.z)
           .distanceTo(route.gate) < 1e-5,
       );
+      // The landing stays still while the camera turns and zooms. The
+      // resting arrow tip should be just below the centre of the frame.
+      const entry = route.at(route.gateTime);
+      const mid = (route.gateTime + route.resumeTime) / 2;
+      const focus = route.at(mid);
+      assert.equal(entry.zoom, 1);
+      assert(focus.zoom > 1 && focus.zoom <= 6);
+      assert.deepEqual(focus.position, entry.position);
+      const delta = route.target.clone().sub(focus.position);
+      const distance = Math.hypot(delta.x, delta.y);
+      const { tip } = waypointSize(distance, route.accessible === "Wheelchair space");
+      assert(Math.abs(distance * Math.cos(focus.heading) - delta.x) < 1e-6);
+      assert(Math.abs(distance * Math.sin(focus.heading) - delta.y) < 1e-6);
+      assert(Math.abs(distance * Math.tan(focus.pitch) - delta.z - tip) < 0.2);
+      assert.deepEqual(route.at(mid + 0.35), focus);
+      const resume = route.at(route.resumeTime);
+      assert.equal(resume.zoom, 1);
+      assert(resume.position.distanceTo(entry.position) < 1e-6);
+      assert(Math.abs(resume.heading - entry.heading) < 1e-6);
+      assert(Math.abs(resume.pitch - entry.pitch) < 1e-6);
+      if (seat[1] === 1 || route.accessible) {
+        const direct = createWalk(block, seat, false);
+        assert.equal(direct.resumeTime, direct.gateTime);
+        const after = route.at(route.resumeTime + 0.3);
+        assert(after.position.distanceTo(entry.position) > 0);
+        assert(after.position.distanceTo(direct.at(direct.gateTime + 0.3).position) < 1e-6);
+      }
       const end = route.at(route.duration);
       assert(end.position.distanceTo(seatEye(seat)) < 1e-6);
       assert(
