@@ -1,5 +1,7 @@
 # WC 2030 MOROCCO
 
+[Public demo](https://wc2030-morocco.pages.dev) · Cloudflare Pages serves the stadiums. Northflank hosts the Spring Boot API and PostgreSQL database independently of the local app. See [public deployment](ops/public/README.md).
+
 ## Spring Boot and PostgreSQL
 
 From the project folder, run `./run.sh` to start the local database and app. Then open [WC 2030 MOROCCO](http://localhost:8080). The [ticket office guide](backend/README.md) covers registration, local email previews, administrator credentials, the customer service inbox, seat holds, simulated payments and refunds, reporting, deployment and importing earlier reservations. The Java build packages the 3D React app and API together.
@@ -10,12 +12,12 @@ See the [match-day guide](backend/README.md#match-day) to try live seat updates,
 
 Run `./run.sh` and open [the local app](http://localhost:8080). Sign in and choose **My tickets**. Select one seat on a confirmed booking. Pre-purchase seat views, comparisons and navigation are unrestricted.
 
-1. Choose **Verify face** to scan from the ticket. Alternatively, choose **My seat** to start walking. The stadium tour pauses at the assigned gate and shows **Verify your face to enter**. A pending transfer must be resolved first.
+1. **My seat** is disabled until you verify the selected seat. Hover over it or focus it with Tab to see “Please verify with face id”. Choose **Verify face** on the ticket to begin. Resolve any pending transfer first.
 2. Read the consent notice, select **I agree · Start camera** and grant camera access. Use a [camera-capable browser on localhost or HTTPS](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia). Face the camera in even light with only one person in the oval. Slowly turn or tilt as prompted, returning to center each time. The scan expires in 60 seconds. Cancelling or failing a scan leaves the existing transfer status unchanged.
-3. On success, **that seat can no longer be transferred**. Each seat in a booking is independent. If someone else will use a seat, transfer it before scanning. If you verified at the gate, the walk resumes immediately. The staff QR scanner remains a separate process.
-4. Each time you reopen **My seat** on a verified ticket, the gate asks for **one straight-on look**. Choose **Start camera** and look straight ahead for a moment. The walk continues after a successful face match. A cancelled check or a mismatch keeps the gate closed and the transfer lock in place.
+3. A successful scan enables **My seat** and **locks transfers for that seat**. Each seat in a booking is independent. If someone else will use a seat, transfer it before scanning. The staff QR scanner remains a separate process.
+4. Each time you choose **My seat** on a verified ticket, the gate asks for **one straight-on look**. Choose **Start camera** and look straight ahead for a moment. The walk continues after a successful face match. A cancelled check or a mismatch keeps the gate closed and the transfer lock in place.
 
-[Ticket](renders/ticket-access/ticket.png) · [Gate](renders/ticket-access/gate.png) · [Camera](renders/ticket-access/camera.png) · [Phone](renders/ticket-access/mobile.png) · [Locked seat](renders/ticket-access/bound.png) · [Return visit](renders/ticket-access/return-gate.png) · [Seat view](renders/ticket-access/pov.png)
+[Unverified ticket](renders/ticket-access/ticket.png) · [Camera](renders/ticket-access/camera.png) · [Phone](renders/ticket-access/mobile.png) · [Locked seat](renders/ticket-access/bound.png) · [Gate check](renders/ticket-access/return-gate.png) · [Seat view](renders/ticket-access/pov.png)
 
 ### How the camera check works
 

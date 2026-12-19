@@ -3,6 +3,56 @@
   border-color: #85cfff99;
   font-weight: 600;
 }
+.ticketSeats {
+  position: relative;
+}
+.seatVisitWrap {
+  display: inline-flex;
+  justify-content: center;
+  border-radius: 24px;
+}
+.seatVisitWrap:focus-visible {
+  outline: 2px solid #b3e1ff;
+  outline-offset: 3px;
+}
+.ticketSeats .seatVisit:disabled {
+  background: #10192866;
+  border-color: #ffffff38;
+  color: #c1c8d2;
+  cursor: not-allowed;
+}
+.seatVisitHint {
+  position: absolute;
+  z-index: 1;
+  bottom: calc(100% + 4px);
+  width: max-content;
+  max-width: 100%;
+  padding: 3px 9px;
+  border: 1px solid #a7deff55;
+  border-radius: 10px;
+  background: #0c192b;
+  box-shadow: 0 4px 14px #0004;
+  color: #f4f9ff;
+  text-align: center;
+  font-size: 0.8rem;
+  line-height: 1.25;
+  pointer-events: none;
+  visibility: hidden;
+}
+.seatVisitWrap:is(:hover, :focus-visible) .seatVisitHint {
+  visibility: visible;
+}
+.seatVisitWrap:first-child .seatVisitHint {
+  inset-inline-start: 0;
+}
+@media (max-width: 800px) {
+  .paper:has(.seatVisitHint) .details {
+    margin-bottom: 32px;
+  }
+  .seatVisitHint {
+    inset-inline-start: 0;
+  }
+}
 .seatBound {
   display: inline-flex;
   align-items: center;

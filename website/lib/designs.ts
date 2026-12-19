@@ -1,3 +1,4 @@
+import { mediaUrl } from "./media";
 import originals from "./venues.json";
 import morocco from "./morocco.json";
 import type { Blocks, Seat } from "./model";
@@ -102,7 +103,7 @@ export async function loadLayout(design: number, signal: AbortSignal) {
   if (layoutCache?.design === design) return layoutCache.blocks;
   const profile = venueFor(design);
   const response = await fetch(
-    profile ? "/venues/" + profile.id + "-layout.json" : "/seats.json",
+    mediaUrl(profile ? "/venues/" + profile.id + "-layout.json" : "/seats.json"),
     { signal },
   );
   if (!response.ok) throw Error("Unable to load seat data");

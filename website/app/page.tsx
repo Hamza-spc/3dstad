@@ -1,5 +1,6 @@
 "use client";
 import Assistant from "./assistant";
+import { mediaUrl } from "../lib/media";
 import TicketAccess from "./ticket-access";
 import Light from "./light";
 import { useLanguage, LanguageProvider, LanguagePicker } from "./language";
@@ -462,6 +463,7 @@ function Home() {
     history.replaceState(null, "", url);
   }, [session, matches]);
   const spring = session?.spring;
+  const previewOnly = !!session?.previewOnly;
   const user = session?.user;
   function open(target?: Panel) {
     if (target === "support" && user?.role === "ADMIN") {
@@ -562,9 +564,11 @@ function Home() {
       setHold(undefined);
     }
     if (info.spring) {
-      const list = await api<Fixture[]>("catalog");
+      const [list, pending] = await Promise.all([
+        api<Fixture[]>("catalog"),
+        info.user ? api<Hold>("holds") : undefined,
+      ]);
       setMatches(list.map(formatFixture));
-      const pending = info.user ? await api<Hold>("holds") : undefined;
       setHold(pending?.booking ? pending : undefined);
     }
     setSession(info);
@@ -576,15 +580,24 @@ function Home() {
     window.addEventListener("focus", update);
     return () => window.removeEventListener("focus", update);
   }, [session?.spring, sync]);
+  const walletOnly = spring && (stage === 0 || stage === 5);
   const refresh = useCallback(async () => {
-    if (!session) return;
+    if (!session || (walletOnly && !session.user)) return;
+    if (session.previewOnly) {
+      setStockId(active.id);
+      setSold([]);
+      setRules([]);
+      return;
+    }
     const id = ++latest.current;
     try {
-      const result: Stock = session.spring
-        ? await api<Stock>("stock?fixture=" + active.id)
-        : await getStock(active.id);
+      const result: Stock = walletOnly
+        ? { tickets: await api<Stock["tickets"]>("wallet"), sold: [] }
+        : session.spring
+          ? await api<Stock>("stock?fixture=" + active.id)
+          : await getStock(active.id);
       if (id !== latest.current) return;
-      setStockId(active.id);
+      setStockId(walletOnly ? undefined : active.id);
       setSold((prev) =>
         prev.length === result.sold.length &&
         prev.every((s, i) => s === result.sold[i])
@@ -619,8 +632,8 @@ function Home() {
         fail("Ticket office unavailable. Try reloading.");
       }
     }
-  }, [session, active.id, stage, order?.booking]);
-  const live = useLive(spring, user?.id, active.id, refresh, sync);
+  }, [session, active.id, stage, order?.booking, walletOnly]);
+  const live = useLive(spring && !previewOnly, user?.id, walletOnly ? undefined : active.id, refresh, sync);
   useEffect(() => {
     sync()
       .then(() => {
@@ -637,13 +650,21 @@ function Home() {
       );
   }, [sync]);
   useEffect(() => {
-    refresh();
-    const h = setInterval(refresh, spring && !live.online ? 5000 : 15000);
-    return () => {
-      ++latest.current;
-      clearInterval(h);
-    };
-  }, [refresh, live.online, spring]);
+    void refresh();
+    return () => { ++latest.current; };
+  }, [refresh]);
+  useEffect(() => {
+    if (previewOnly) {
+      const retry = setInterval(() => {
+        if (!document.hidden) void sync().catch(() => {});
+      }, 60000);
+      return () => clearInterval(retry);
+    }
+    if (walletOnly && !user) return;
+    const update = () => { if (!document.hidden) void refresh(); };
+    const h = setInterval(update, spring && !live.online ? 5000 : 15000);
+    return () => clearInterval(h);
+  }, [refresh, live.online, spring, walletOnly, user, previewOnly, sync]);
   async function finish(booking: string, release: boolean) {
     try {
       if (release) await api("release", { booking });
@@ -709,13 +730,12 @@ function Home() {
     return () => window.removeEventListener("keydown", onKey);
   });
   const theme = themes[active.design];
-  useEffect(() => {
-    if (stage !== 0) return;
-    for (const i of [nextIndex(m + 1), nextIndex(m - 1)]) {
-      const preview = new Image();
-      preview.src = "/venues/" + themes[matches[i].design].id + ".webp";
-    }
-  }, [stage, m, active.design]);
+  function previewPoster(index: number) {
+    if (index === m || !matches[index]) return;
+    const preview = new Image();
+    preview.fetchPriority = "low";
+    preview.src = mediaUrl("/venues/" + themes[matches[index].design].id + ".webp");
+  }
   const subtotal = selected.length
     ? cost(m, block, active.base) * selected.length
     : 0;
@@ -769,7 +789,7 @@ function Home() {
       open("checkout");
       return;
     }
-    if (unavailable || !selected.length || !session) return;
+    if (previewOnly || unavailable || !selected.length || !session) return;
     if (spring) {
       if (!user) {
         open("login");
@@ -834,7 +854,7 @@ function Home() {
         className={"step" + stage + (walk ? " walking" : "")}
         style={
           {
-            "--venue-image": "url(/venues/" + theme.id + ".webp)",
+            "--venue-image": "url(" + mediaUrl("/venues/" + theme.id + ".webp") + ")",
             "--club": theme.primary,
             "--accent": theme.secondary,
           } as React.CSSProperties
@@ -897,7 +917,11 @@ function Home() {
                   )}
                 </button>
               )}
-              {spring && (
+              {previewOnly ? (
+                <button className="glass accountBtn" onClick={() => void sync().catch(() => {})}>
+                  {tr("Preview only · Retry booking")}
+                </button>
+              ) : spring && (
                 <button
                   className="accountBtn glass"
                   aria-label={user ? user.name : tr("Sign in")}
@@ -908,7 +932,7 @@ function Home() {
                   <span>{user ? user.name : tr("Sign in")}</span>
                 </button>
               )}
-              <button
+              {!previewOnly && <button
                 className="glass my"
                 aria-label={tr("My tickets")}
                 disabled={busy}
@@ -918,14 +942,14 @@ function Home() {
                     return;
                   }
                   if (spring) sync().catch((e) => fail(e.message));
-                  refresh();
+                  else void refresh();
                   showWallet(true);
                 }}
               >
                 <Ticket size={18} />
                 {tr("My tickets")}
                 {tickets.length > 0 && <b>{tickets.length}</b>}
-              </button>
+              </button>}
               <button
                 className="glass round expand"
                 aria-label={full ? tr("Exit fullscreen") : tr("Fullscreen")}
@@ -958,6 +982,7 @@ function Home() {
                       <button
                         className="round glass"
                         aria-label={tr("Previous match")}
+                        onPointerEnter={() => previewPoster(nextIndex(m - 1))}
                         onClick={() => setMatch(nextIndex(m - 1))}
                       >
                         <ChevronLeft />
@@ -965,6 +990,7 @@ function Home() {
                       <button
                         className="round glass"
                         aria-label={tr("Next match")}
+                        onPointerEnter={() => previewPoster(nextIndex(m + 1))}
                         onClick={() => setMatch(nextIndex(m + 1))}
                       >
                         <ChevronRight />
@@ -983,6 +1009,8 @@ function Home() {
                           }
                           key={i}
                           data-distant={Math.abs(offset) > 2 || undefined}
+                          onPointerEnter={() => previewPoster(i)}
+                          onFocus={() => previewPoster(i)}
                           style={{ "--offset": offset } as React.CSSProperties}
                           onClick={() => {
                             if (i === m) change(1);
@@ -1038,6 +1066,7 @@ function Home() {
                           tr("Show ") + tr(matches[i].home) + tr(" vs ") + tr(matches[i].away)
                         }
                         className={i === m ? "on" : ""}
+                        onPointerEnter={() => previewPoster(i)}
                         onClick={() => setMatch(i)}
                       />
                     ))}
@@ -1211,8 +1240,8 @@ function Home() {
               </>
             )}
             {stage === 1 && spring && (
-              <span className="stockSignal glass" data-online={live.online}>
-                {live.online ? tr("Live availability") : tr("Refreshing seats")}
+              <span className="stockSignal glass" data-online={!previewOnly && live.online}>
+                {previewOnly ? tr("Preview only") : live.online ? tr("Live availability") : tr("Refreshing seats")}
               </span>
             )}
             {stage === 1 && (
@@ -1339,12 +1368,13 @@ function Home() {
                     disabled={
                       busy ||
                       !session ||
+                      previewOnly ||
                       (!hold && (unavailable || !active.open))
                     }
                     className="primary"
                     onClick={reserve}
                   >
-                    {busy
+                    {previewOnly ? tr("Booking offline") : busy
                       ? tr("Booking…")
                       : hold
                         ? tr("Resume checkout")
@@ -1390,7 +1420,7 @@ function Home() {
             )}
           </section>
         }
-        {stage === 0 && spring && !panel && !wallet && (
+        {stage === 0 && spring && !previewOnly && !panel && !wallet && (
           <Assistant
             key={user?.id ?? "guest"}
             user={user}
@@ -1512,7 +1542,7 @@ function Home() {
             </div>
           </div>
         )}
-        {spring && (stage===1||stage===4) && active.open && !panel && !walk && !hold && !finder && (
+        {spring && !previewOnly && (stage===1||stage===4) && active.open && !panel && !walk && !hold && !finder && (
           <MatchAccess key={active.id+"-"+user?.id} match={active} user={user}
             map={stage===1} login={()=>open(user?"verifyCode":"login")} exit={()=>change(0)}/>
         )}

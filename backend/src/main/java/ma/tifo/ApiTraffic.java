@@ -50,8 +50,15 @@ class ApiTraffic extends OncePerRequestFilter {
     if (!uri.startsWith("/api/") && !uri.startsWith("/actuator/")) {
       if (uri.matches("/assets/[a-zA-Z0-9_-]+-[a-zA-Z0-9_-]{8,}\\.(js|css)"))
         response.setHeader("Cache-Control", "public, max-age=31536000, immutable");
-      else if (uri.matches("/(venues|boards)/[a-zA-Z0-9_-]+\\.(bin|json|webp|png)"))
-        response.setHeader("Cache-Control", "public, max-age=300, must-revalidate");
+      else if (uri.matches(
+          "/(?:(?:venues|boards)/[a-zA-Z0-9_-]+|chair|bowl|open|seats|morocco-192)\\.(bin|json|webp|png)")) {
+        var query = request.getQueryString();
+        response.setHeader(
+            "Cache-Control",
+            query != null && query.matches("v=[a-f0-9]{16}")
+                ? "public, max-age=31536000, immutable"
+                : "public, max-age=300, must-revalidate");
+      }
       chain.doFilter(request, response);
       return;
     }

@@ -9,6 +9,7 @@ export type User = {
 };
 export type Session = {
   simulation?: boolean;
+  previewOnly?: boolean;
   spring: boolean;
   user?: User;
   csrf?: string;

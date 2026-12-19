@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 
 const origin = process.env.APP_ORIGIN;
 test.use({ baseURL: origin });
-test("purchased seat stops at the gate until a live camera match and locks only that seat", async ({
+test("My seat requires per-seat verification followed by a single frontal gate check", async ({
   page,
   playwright,
 }) => {
@@ -227,7 +227,24 @@ test("purchased seat stops at the gate until a live camera match and locks only 
         ),
       )
       .toBe(true);
-  await expect(page.locator(".verifySeat")).toBeVisible();
+  const visit = page.locator(".seatVisit");
+  const verify = page.locator(".verifySeat");
+  const hint = page.locator(".seatVisitHint");
+  const explanation = "Please verify with face id";
+  const checkLocked = async (message = explanation) => {
+    await expect(verify).toBeEnabled();
+    await expect(visit).toBeDisabled();
+    await expect(visit).toHaveAccessibleDescription(message);
+    await visit.hover();
+    await expect(hint).toBeVisible();
+    await expect(hint).toHaveText(message);
+    await expect(hint).toBeInViewport({ ratio: 1 });
+    const details = await page.locator(".ticket .details").boundingBox();
+    const tip = await hint.boundingBox();
+    const actions = await page.locator(".ticketSeats").boundingBox();
+    expect(tip.y).toBeGreaterThanOrEqual(details.y + details.height);
+    expect(tip.y + tip.height).toBeLessThanOrEqual(actions.y);
+  };
   await expect
     .poll(() =>
       page
@@ -237,14 +254,30 @@ test("purchased seat stops at the gate until a live camera match and locks only 
         ),
     )
     .toBe(1);
+  await checkLocked();
   await shot("ticket");
-  for (const [language, title] of [
-    ["fr", "Vérifiez votre visage"],
-    ["ar", "تحقّق من وجهك"],
+  const box = await visit.boundingBox();
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(dialog).not.toBeVisible();
+  await page.mouse.move(0, 0);
+  await expect(hint).toBeHidden();
+  await verify.focus();
+  await page.keyboard.press("Shift+Tab");
+  await expect(hint).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(dialog).not.toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(verify).toBeFocused();
+  await expect(hint).toBeHidden();
+  for (const [language, title, message] of [
+    ["fr", "Vérifiez votre visage", "Veuillez vérifier votre visage"],
+    ["ar", "تحقّق من وجهك", "يرجى التحقق من وجهك"],
   ]) {
     await page.locator("select.language").selectOption(language);
     await page.setViewportSize({ width: 360, height: 740 });
-    await page.locator(".verifySeat").click();
+    await checkLocked(message);
+    await shot("locked-" + language);
+    await verify.click();
     await expect(dialog.getByRole("heading")).toHaveText(title);
     await expect(start).toBeInViewport();
     expect(
@@ -255,11 +288,12 @@ test("purchased seat stops at the gate until a live camera match and locks only 
     await page.setViewportSize({ width: 1280, height: 720 });
   }
   await page.locator("select.language").selectOption("en");
-  await page.locator(".seatVisit").click();
-  await expect(dialog).toHaveAttribute("data-phase", "gate");
+  await expect(visit).toBeDisabled();
+  await verify.click();
+  await expect(dialog).toHaveAttribute("data-phase", "verify");
   await expect(dialog.locator(".walkSkip")).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => window.opened)).toBe(0);
-  await shot("gate");
+  await shot("verify-notice");
   await start.click();
   await expect(dialog.getByRole("alert")).toContainText(
     "Camera access is blocked",
@@ -272,7 +306,8 @@ test("purchased seat stops at the gate until a live camera match and locks only 
   await page.keyboard.press("Escape");
   await stopped();
   await expect(page.locator(".transferButton")).toBeVisible();
-  await page.locator(".seatVisit").click();
+  await expect(visit).toBeDisabled();
+  await verify.click();
   await switchCamera("frozen");
   await start.click();
   await expect(dialog.getByRole("alert")).toContainText("frozen");
@@ -287,12 +322,11 @@ test("purchased seat stops at the gate until a live camera match and locks only 
   await start.click();
   await expect(dialog.locator(".scanProgress")).toBeVisible();
   await shot("camera");
-  await expect(dialog).toHaveAttribute("data-phase", "walking");
+  await expect(dialog).not.toBeVisible();
   await stopped();
-  await dialog.locator(".walkSkip").click();
-  await expect(dialog).toHaveAttribute("data-phase", "seat");
-  await shot("pov");
-  await dialog.locator(".seatReturn").click();
+  await expect(visit).toBeEnabled();
+  await expect(hint).toHaveCount(0);
+  await expect(visit).toHaveAccessibleDescription("");
   await expect(page.locator(".seatBound")).toBeVisible();
   await expect(page.locator(".transferButton")).toHaveCount(0);
   await shot("bound");
@@ -312,7 +346,7 @@ test("purchased seat stops at the gate until a live camera match and locks only 
     409,
   );
   const openReturnGate = async () => {
-    await page.locator(".seatVisit").click();
+    await visit.click();
     await expect(dialog).toHaveAttribute("data-phase", "gate");
     await expect(dialog.getByRole("heading")).toHaveText("Quick face check");
     await expect(dialog.locator(".walkSkip")).toHaveCount(0);
@@ -357,13 +391,16 @@ test("purchased seat stops at the gate until a live camera match and locks only 
   await api("transfers", { ...ticket, email }, 409);
   await dialog.locator(".walkSkip").click();
   await expect(dialog).toHaveAttribute("data-phase", "seat");
+  await shot("pov");
   await dialog.locator(".seatReturn").click();
   await openReturnGate();
   await page.keyboard.press("Escape");
   await page.locator(".ticketSeats button[aria-pressed=false]").click();
   await expect(page.locator(".transferButton")).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.locator(".verifySeat").click();
+  await checkLocked();
+  await shot("locked-mobile");
+  await verify.click();
   await expect(dialog).toHaveAttribute("data-phase", "verify");
   await shot("mobile");
   await switchCamera("other");
@@ -380,6 +417,8 @@ test("purchased seat stops at the gate until a live camera match and locks only 
   await expect(dialog).not.toBeVisible();
   await stopped();
   await expect(page.locator(".seatBound")).toBeVisible();
+  await expect(visit).toBeEnabled();
+  await expect(hint).toHaveCount(0);
   await page.locator(".accountBtn").click();
   const remove = page.getByRole("button", { name: "Delete face reference" });
   await remove.click();
@@ -392,7 +431,7 @@ test("purchased seat stops at the gate until a live camera match and locks only 
   await api("transfers", { ...ticket, email: "other@example.test" }, 409);
   await api("ticket-face/start", { ticket, consent: true, quick: true }, 409);
   await page.keyboard.press("Escape");
-  await page.locator(".seatVisit").click();
+  await visit.click();
   await expect(dialog.getByRole("heading")).toHaveText(
     "Set up face matching again",
   );

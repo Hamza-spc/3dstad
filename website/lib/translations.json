@@ -3,6 +3,10 @@
     "Ma place",
     "مقعدي"
   ],
+  "Please verify with face id": [
+    "Veuillez vérifier votre visage",
+    "يرجى التحقق من وجهك"
+  ],
   "Verified · Transfer locked": [
     "Vérifié · Transfert bloqué",
     "تم التحقق · النقل مقفل"
@@ -1058,6 +1062,18 @@
   "Japan": [
     "Japon",
     "اليابان"
+  ],
+  "Preview only · Retry booking": [
+    "Aperçu · Réessayer",
+    "معاينة · أعد المحاولة"
+  ],
+  "Booking offline": [
+    "Réservations indisponibles",
+    "الحجز غير متاح"
+  ],
+  "Preview only": [
+    "Aperçu uniquement",
+    "معاينة فقط"
   ],
   "Live availability": [
     "Places en direct",

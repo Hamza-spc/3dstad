@@ -24,11 +24,12 @@ export function lightScene(
   ctx.fillRect(0, 0, 2, 256);
   const texture = new T.CanvasTexture(sky);
   texture.colorSpace = T.SRGBColorSpace;
+  const daylight = (material.uniforms.daylight = { value: false });
   function update() {
     const day = isDay(design);
     scene.userData.day = day;
     scene.background = day ? texture : night;
-    material.uniforms.daylight = { value: day };
+    daylight.value = day;
   }
   update();
   window.addEventListener(

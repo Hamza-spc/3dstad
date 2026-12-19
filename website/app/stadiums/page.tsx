@@ -1,4 +1,5 @@
 "use client";
+import { mediaUrl } from "../../lib/media";
 import Light from "../light";
 import { useEffect, useState } from "react";
 import {
@@ -45,7 +46,7 @@ function Guide({
   return (
     <>
       <section className="atlasHero">
-        <img src={"/venues/" + venue.id + ".webp"} alt={venue.name} />
+        <img src={mediaUrl("/venues/" + venue.id + ".webp")} alt={venue.name} />
         <div>
           <span className="atlasCity">
             <MapPin size={15} />
@@ -194,7 +195,7 @@ function Directory() {
               <a key={v.id} href={"/stadiums/" + v.id}>
                 <div className="atlasPhoto">
                   <img
-                    src={"/venues/" + v.id + ".webp"}
+                    src={mediaUrl("/venues/" + v.id + ".webp")}
                     width={1600}
                     height={900}
                     loading={i < 2 ? "eager" : "lazy"}

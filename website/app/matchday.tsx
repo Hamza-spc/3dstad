@@ -51,7 +51,7 @@ const headlines = {
 export function useLive(
   spring: boolean | undefined,
   user: string | undefined,
-  fixture: number,
+  fixture: number | undefined,
   refresh: () => Promise<void>,
   sync: () => Promise<void>,
 ) {
@@ -79,6 +79,7 @@ export function useLive(
       retry = 500,
       timer: number,
       flush: number;
+    let connected = false;
     let stock = false,
       account = false,
       catalog = false;
@@ -111,7 +112,9 @@ export function useLive(
         if (stopped) return;
         retry = 500;
         setOnline(true);
-        dispatch("inbox");
+        // Initial loads run on mount. Only reconnects have a missed-event window.
+        if (connected) dispatch("inbox");
+        connected = true;
       };
       socket.onmessage = (e) => dispatch(e.data);
       socket.onclose = () => {
@@ -125,7 +128,7 @@ export function useLive(
     void load().catch(() => {});
     connect();
     const poll = setInterval(() => {
-      void load().catch(() => {});
+      if (!document.hidden && user) void load().catch(() => {});
     }, 15000);
     return () => {
       stopped = true;

@@ -1,7 +1,8 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   Footprints,
+  LockKeyhole,
   ScanFace,
   ShieldCheck,
   SkipForward,
@@ -43,6 +44,7 @@ export default function TicketAccess({
   refresh,
 }: Props) {
   const { tr } = useLanguage();
+  const hintId = useId();
   const [phase, set] = useState<Phase>("closed");
   const [message, tell] = useState("");
   const [checkStatus, setCheckStatus] = useState({
@@ -82,7 +84,8 @@ export default function TicketAccess({
           signal,
         );
         if (signal.aborted) return;
-        if (status.verified && !atGate) {
+        // Refresh a stale ticket if its verification changed in another tab.
+        if (status.verified !== atGate) {
           close();
           void refresh();
           return;
@@ -133,9 +136,28 @@ export default function TicketAccess({
   }, [phase, seat, booking, block, design]);
   return (
     <>
-      <button className="seatVisit" onClick={() => open(true)}>
-        <Footprints size={16} /> {tr("My seat")}
-      </button>
+      <span
+        className="seatVisitWrap"
+        tabIndex={verified ? undefined : 0}
+        role={verified ? undefined : "group"}
+        aria-label={verified ? undefined : tr("My seat")}
+        aria-describedby={verified ? undefined : hintId}
+      >
+        <button
+          className="seatVisit"
+          disabled={!verified}
+          aria-describedby={verified ? undefined : hintId}
+          onClick={() => open(true)}
+        >
+          {verified ? <Footprints size={16} /> : <LockKeyhole size={16} />}
+          {tr("My seat")}
+        </button>
+        {!verified && (
+          <span className="seatVisitHint" role="tooltip" id={hintId}>
+            {tr("Please verify with face id")}
+          </span>
+        )}
+      </span>
       {verified ? (
         <span className="seatBound">
           <ShieldCheck size={16} />

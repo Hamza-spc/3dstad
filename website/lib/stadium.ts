@@ -10,6 +10,8 @@ import {
 } from "./sections";
 import { software } from "./software";
 import { displayBoards, loadBoards } from "./boards";
+import { ChairBatch, chairTransform } from "./chair-batch";
+import { limitedGraphics, renderBudget } from "./render-budget";
 import { code, type Seat, type Blocks } from "./model";
 
 type CameraPose = {
@@ -91,14 +93,16 @@ function material(design: number) {
     side: T.DoubleSide,
     vertexColors: true,
     vertexShader: `
+ ${chairTransform}
  varying vec3 worldPos,normalDir,base;
  void main(){
  vec4 p=vec4(position,1.);
  base=color;
  normalDir=normal;
  #ifdef USE_INSTANCING
- p=instanceMatrix*p;
- normalDir=mat3(instanceMatrix)*normal;
+ mat4 seatTransform=chairMatrix();
+ p=seatTransform*p;
+ normalDir=mat3(seatTransform)*normal;
  #endif
  worldPos=p.xyz;
  gl_Position=projectionMatrix*modelViewMatrix*p;
@@ -391,16 +395,17 @@ export async function stadium(
     ({ seats }) => seats[Math.floor(seats.length / 2)],
   );
   const overlay = sectionOverlay(layer, sections, heat);
+  const limited = limitedGraphics();
   const context = canvas.getContext("webgl2", {
     preserveDrawingBuffer: !!strip,
-    antialias: true,
+    antialias: !limited,
     alpha: false,
   });
   const renderer = context
-    ? new T.WebGLRenderer({ canvas, context, antialias: true })
+    ? new T.WebGLRenderer({ canvas, context, antialias: !limited })
     : software(canvas);
   const render = displayBoards(renderer, fixture, strip, signal);
-  renderer.setPixelRatio(Math.min(devicePixelRatio, fixture >= 5 ? 1.6 : 2));
+
   const scene = new T.Scene(),
     shade = material(fixture);
   scene.background = new T.Color(0x090d19);
@@ -421,36 +426,19 @@ export async function stadium(
   const picked = new Set(selected);
   const matrix = new T.Matrix4();
   const detailLimit = 3700;
-  function batch(
-    source: T.BufferGeometry,
-    color: string,
-    seats: Spot[],
-    detailed = false,
-  ) {
+  function detail(source: T.BufferGeometry, color: string) {
     const g = fixture === 8 && source === chair
       ? recolor(source, { 0x2454aa: color })
       : tint(source.clone(), rgb(color));
-    const mesh = new T.InstancedMesh(
-      g,
-      shade,
-      detailed ? detailLimit : seats.length + 128,
-    );
+    const mesh = new T.InstancedMesh(g, shade, detailLimit);
     mesh.frustumCulled = false;
-    if (detailed) mesh.count = 0;
-    else fill(mesh, seats);
+    mesh.count = 0;
     scene.add(mesh);
     return mesh;
   }
-  function fill(mesh: T.InstancedMesh, seats: Spot[]) {
-    mesh.count = seats.length;
-    for (let i = 0; i < seats.length; i++) {
-      const { q } = seats[i];
-      mesh.setMatrixAt(
-        i,
-        matrix.makeRotationZ(q[5]).setPosition(q[2], q[3], q[4]),
-      );
-    }
-    mesh.instanceMatrix.needsUpdate = true;
+  function fill(batch: ChairBatch, seats: Spot[]) {
+    for (let i = 0; i < seats.length; i++) batch.place(i, seats[i].q);
+    batch.commit(seats.length);
   }
   const simple = distant(fixture >= 5);
   if (fixture === 8) simple.scale(1.12, 1.28, 1.02);
@@ -475,6 +463,13 @@ export async function stadium(
     buckets[index].push(s);
     bucket.set(s, index);
   }
+  function overviewBatch(i: number, hex: string) {
+    const source = i >= bayIndex ? bay : simple;
+    const batch = new ChairBatch(tint(source.clone(), rgb(hex)), shade, buckets[i].length + 128, !!context);
+    fill(batch, buckets[i]);
+    scene.add(batch.mesh);
+    return batch;
+  }
   const groups = [
     ...palette,
     fixture === 2 ? "#55596b" : "#232839",
@@ -482,8 +477,9 @@ export async function stadium(
     "#14bfe8",
     "#232839",
   ].map((hex, i) => ({
-    small: batch(i >= bayIndex ? bay : simple, hex, buckets[i]),
-    full: batch(i >= bayIndex ? bay : chair, hex, buckets[i], true),
+    hex,
+    small: overviewBatch(i, hex),
+    full: detail(i >= bayIndex ? bay : chair, hex),
   }));
   // Detailed geometry is instanced only for visible seats at close range.
   let width = 0,
@@ -574,7 +570,7 @@ export async function stadium(
       all.length < (context ? detailLimit : pose.focus ? 2400 : 650) &&
       pose.zoom > 3);
     for (const group of groups) {
-      group.small.visible = !close;
+      group.small.mesh.visible = !close;
       group.full.visible = close;
       group.full.count = 0;
     }
@@ -716,6 +712,7 @@ export async function stadium(
         pose.overview = initial(width < height);
       }
     }
+    renderer.setPixelRatio(renderBudget(width, height, devicePixelRatio, fixture >= 5 ? 1.6 : 2, limited));
     renderer.setSize(width, height, false);
     draw();
     mark(undefined, true);
@@ -858,11 +855,11 @@ export async function stadium(
       canvas.onwheel =
       canvas.onkeydown =
         null;
-    for (const { small, full } of groups)
-      for (const mesh of [small, full]) {
-        mesh.geometry.dispose();
-        mesh.dispose();
-      }
+    for (const { small, full } of groups) {
+      small.dispose();
+      full.geometry.dispose();
+      full.dispose();
+    }
     simple.dispose();
     bay.dispose();
     shade.dispose();
@@ -894,20 +891,11 @@ export async function stadium(
     for (const index of changed) {
       const g = groups[index],
         seats = buckets[index];
-      const mesh = g.small;
-      if (mesh.instanceMatrix.count < seats.length) {
-        scene.remove(mesh);
-        mesh.dispose();
-        const larger = new T.InstancedMesh(
-          mesh.geometry,
-          shade,
-          seats.length + 128,
-        );
-        larger.frustumCulled = false;
-        g.small = larger;
-        scene.add(larger);
-      }
-      fill(g.small, seats);
+      if (g.small.capacity < seats.length) {
+        scene.remove(g.small.mesh);
+        g.small.dispose();
+        g.small = overviewBatch(index, g.hex);
+      } else fill(g.small, seats);
     }
     if (!flight) {
       mark(pointed, true);

@@ -1,4 +1,5 @@
 import * as T from "three";
+import { mediaUrl } from "./media";
 import type { Seat } from "./model";
 import themes, { bankFor } from "./designs";
 
@@ -14,7 +15,7 @@ export function bayModel() {
 
 // Decode compact triangle lists exported from Blender in stadium metres.
 export async function geometry(name: string, scale: number) {
-  const res = await fetch("/" + name + ".bin");
+  const res = await fetch(mediaUrl("/" + name + ".bin"));
   if (!res.ok) throw Error("Geometry failed to load");
   const buf = await new Response(
     res.body!.pipeThrough(new DecompressionStream("gzip")),

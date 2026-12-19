@@ -1,4 +1,5 @@
 "use client";
+import { mediaUrl } from "../lib/media";
 
 import { useEffect, useRef, useState } from "react";
 import {
@@ -77,7 +78,7 @@ export function Checkout({ hold, matches, finish, run }: {
   return (
     <div className="payFlow">
       <section className="payStub">
-        {match && <img alt="" src={"/venues/" + themes[match.design].id + ".webp"} />}
+        {match && <img alt="" src={mediaUrl("/venues/" + themes[match.design].id + ".webp")} />}
         <div className="payLine">
           <span className="payTag">{tr("Simulation")}</span>
           <span className="payTimer" data-urgent={left < 60}>

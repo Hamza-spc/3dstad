@@ -4,6 +4,8 @@ import { createWalk, seatEye, type Walk } from "./walk";
 import { entrance, openGate } from "./entrance";
 import { software } from "./software";
 import { displayBoards, loadBoards } from "./boards";
+import { ChairBatch, chairTransform } from "./chair-batch";
+import { limitedGraphics, renderBudget } from "./render-budget";
 import * as T from "three";
 import { code, type Blocks, type Seat } from "./model";
 
@@ -39,21 +41,22 @@ export async function viewer(
   if (abort.aborted) return;
   const theme = themes[fixture],
     bowl = fixture >= 5 ? base : interior(base, theme);
+  const limited = limitedGraphics();
   const context = canvas.getContext("webgl2", {
     preserveDrawingBuffer: !!strip,
-    antialias: true,
+    antialias: !limited,
     alpha: false,
   });
   const renderer = context
     ? new T.WebGLRenderer({
         canvas,
         context,
-        antialias: true,
+        antialias: !limited,
         alpha: false,
       })
     : software(canvas);
   const render = displayBoards(renderer, fixture, strip, abort);
-  renderer.setPixelRatio(Math.min(1.55, devicePixelRatio));
+
   const scene = new T.Scene();
   scene.background = new T.Color(0x080d1b);
   const eye = seatEye(seat);
@@ -64,6 +67,7 @@ export async function viewer(
     side: T.DoubleSide,
     vertexColors: true,
     vertexShader: `
+ ${chairTransform}
  varying vec3 tint,loc,n;
  varying float chairHeight;
  void main(){
@@ -72,8 +76,9 @@ export async function viewer(
  n=normal;
  #ifdef USE_INSTANCING
  chairHeight=position.z;
- p=instanceMatrix*p;
- n=mat3(instanceMatrix)*normal;
+ mat4 seatTransform=chairMatrix();
+ p=seatTransform*p;
+ n=mat3(seatTransform)*normal;
  #endif
  tint=color;loc=p.xyz;
  gl_Position=projectionMatrix*modelViewMatrix*p;
@@ -144,17 +149,17 @@ export async function viewer(
     scene.add(mesh);
     return mesh;
   }
-  // Follow the moving eye with the detailed chair meshes. Use precomputed
-  // transforms to avoid rebuilding the entire stadium on each frame.
+  // Only near chairs need full matrices. Far chairs use compact positions and yaw.
   const groups = seatPalette(fixture).map((color, k) => {
     const count = accents.filter((v) => v === k).length;
+    const distant = new ChairBatch(recolor(proxy, { 0x295cb8: color }), shade, count, !!context);
+    scene.add(distant.mesh);
     return {
       // A 13 m detail radius covers a small fraction of even the largest bowl.
       full: add(recolor(chair, { 0x2454aa: color }), Math.min(count, 3000)),
-      distant: add(recolor(proxy, { 0x295cb8: color }), count),
+      distant, farCount: 0,
     };
   });
-  const transforms = new Float32Array(seats.length * 16);
   const matrix = new T.Matrix4();
   const platforms = add(bayModel(), bays.length);
   bays.forEach((q, i) =>
@@ -163,12 +168,6 @@ export async function viewer(
       matrix.makeRotationZ(q[5]).setPosition(q[2], q[3], q[4]),
     ),
   );
-  for (const [i, q] of seats.entries()) {
-    matrix
-      .makeRotationZ(q[5])
-      .setPosition(q[2], q[3], q[4])
-      .toArray(transforms, i * 16);
-  }
   const detailCenter = new T.Vector3(Infinity, Infinity, Infinity);
   let previousRadius = 0;
   function updateDetail(at: T.Vector3, radius: number) {
@@ -176,24 +175,21 @@ export async function viewer(
       return;
     detailCenter.copy(at);
     previousRadius = radius;
-    for (const { full, distant } of groups) full.count = distant.count = 0;
+    for (const group of groups) group.full.count = group.farCount = 0;
     for (let i = 0; i < seats.length; i++) {
       const q = seats[i];
       const dx = q[2] - at.x,
         dy = q[3] - at.y;
-      const { full, distant } = groups[accents[i]];
-      const batch =
-        dx * dx + dy * dy < radius * radius &&
-        full.count < full.instanceMatrix.count
-          ? full
-          : distant;
-      const offset = batch.count++ * 16;
-      const dest = batch.instanceMatrix.array;
-      for (let k = 0; k < 16; k++) dest[offset + k] = transforms[i * 16 + k];
+      const group = groups[accents[i]];
+      const { full, distant } = group;
+      if (dx * dx + dy * dy < radius * radius && full.count < full.instanceMatrix.count) {
+        full.setMatrixAt(full.count++, matrix.makeRotationZ(q[5]).setPosition(q[2], q[3], q[4]));
+      } else distant.place(group.farCount++, q);
     }
-    for (const { full, distant } of groups)
-      full.instanceMatrix.needsUpdate =
-        distant.instanceMatrix.needsUpdate = true;
+    for (const { full, distant, farCount } of groups) {
+      full.instanceMatrix.needsUpdate = true;
+      distant.commit(farCount);
+    }
   }
   // Widen the Tangier sightline and leave headroom for the open skyline.
   const seatFov = fixture === 8 ? 64 : 55;
@@ -272,6 +268,7 @@ export async function viewer(
     // Cap moving frames on dense terraces and restore full detail on arrival.
     const factor = path && !context ? Math.min(1, 670 / w, 710 / h)
       : path && fixture === 8 ? Math.min(1, 1152 / w, 1050 / h) : 1;
+    renderer.setPixelRatio(renderBudget(w, h, devicePixelRatio, 1.55, limited, !!path));
     renderer.setSize(Math.round(w * factor), Math.round(h * factor), false);
     draw();
   }
@@ -406,7 +403,8 @@ export async function viewer(
     [bowl, proxy, roof].forEach((g) => g.dispose());
     for (const { full, distant } of groups) {
       full.geometry.dispose();
-      distant.geometry.dispose();
+      scene.remove(distant.mesh);
+      distant.dispose();
     }
     platforms.geometry.dispose();
     shade.dispose();
