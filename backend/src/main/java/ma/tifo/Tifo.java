@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.*;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mail.SimpleMailMessage;
@@ -210,6 +211,7 @@ class Outbox {
                 + " locked");
     for (var item : batch) {
       try {
+        byte[] attachment = (byte[]) item.get("attachment");
         var message = new SimpleMailMessage();
         message.setTo((String) item.get("recipient"));
         message.setSubject((String) item.get("subject"));
@@ -218,13 +220,21 @@ class Outbox {
             || (host.isBlank() && origin.startsWith("http://127.0.0.1:"))) {
           Path path =
               Files.createDirectories(Path.of(".data/mail")).resolve(item.get("id") + ".txt");
-          if ((boolean) item.get("local_only")) {
+          if ((boolean) item.get("local_only") || attachment != null) {
             var mime = sender.createMimeMessage();
-            var receipt = new MimeMessageHelper(mime, "UTF-8");
-            receipt.setFrom("receipts@wc2030.example");
+            var receipt = new MimeMessageHelper(mime, attachment != null, "UTF-8");
+            receipt.setFrom(
+                (boolean) item.get("local_only") || host.isBlank()
+                    ? "receipts@wc2030.example"
+                    : from);
             receipt.setTo((String) item.get("recipient"));
             receipt.setSubject(message.getSubject());
             receipt.setText(message.getText());
+            if (attachment != null)
+              receipt.addAttachment(
+                  (String) item.get("attachment_name"),
+                  new ByteArrayResource(attachment),
+                  "application/pdf");
             mime.saveChanges();
             try (var out = Files.newOutputStream(path.resolveSibling(item.get("id") + ".eml"))) {
               mime.writeTo(out);
@@ -241,8 +251,22 @@ class Outbox {
         } else {
           if (host.isBlank() || from.isBlank())
             throw new IllegalStateException("Missing SMTP configuration");
-          message.setFrom(from);
-          sender.send(message);
+          if (attachment == null) {
+            message.setFrom(from);
+            sender.send(message);
+          } else {
+            var mime = sender.createMimeMessage();
+            var receipt = new MimeMessageHelper(mime, true, "UTF-8");
+            receipt.setFrom(from);
+            receipt.setTo((String) item.get("recipient"));
+            receipt.setSubject(message.getSubject());
+            receipt.setText(message.getText());
+            receipt.addAttachment(
+                (String) item.get("attachment_name"),
+                new ByteArrayResource(attachment),
+                "application/pdf");
+            sender.send(mime);
+          }
         }
         db.update("delete from mail where id=?", item.get("id"));
       } catch (Exception ex) {

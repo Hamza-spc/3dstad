@@ -28,6 +28,7 @@ class TicketFaces {
   private final FaceVault vault;
   private final Accounts accounts;
   private final String cookie;
+  private final TicketPdf ticketPdf;
   private final Map<UUID, Scan> scans = new ConcurrentHashMap<>();
 
   TicketFaces(
@@ -36,12 +37,14 @@ class TicketFaces {
       FaceVision vision,
       FaceVault vault,
       Accounts accounts,
+      TicketPdf ticketPdf,
       @Value("${tifo.cookie:TIFO}") String cookie) {
     this.db = db;
     this.transactions = transactions;
     this.vision = vision;
     this.vault = vault;
     this.accounts = accounts;
+    this.ticketPdf = ticketPdf;
     this.cookie = cookie;
   }
 
@@ -232,6 +235,7 @@ class TicketFaces {
             u.id(),
             scan.ticket.booking,
             scan.ticket.seat);
+        ticketPdf.queue(u.id(), scan.ticket.booking, scan.ticket.seat);
         db.update(
             "insert into audit(actor,action,detail) values(?,?,?)",
             u.id(),
