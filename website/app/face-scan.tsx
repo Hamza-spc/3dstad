@@ -261,9 +261,9 @@ export function FaceScan({
       <small>{label}</small>
       {stage === "notice" ? (
         <>
-          {quick ? (
+          {quick || !returning ? (
             <>
-              <h2>{tr("Quick face check")}</h2>
+              <h2>{tr(quick ? "Quick face check" : atGate ? "Verify your face to enter" : "Verify your face")}</h2>
               <p>
                 {tr(
                   "Look straight at the camera once to continue to your seat. No turns or tilts.",
@@ -290,8 +290,8 @@ export function FaceScan({
                   returning
                     ? "Your saved face was deleted or expired. Complete the full scan again to continue."
                     : enrolled
-                      ? "Follow the camera prompts to match the face saved on your account."
-                      : "Follow the camera prompts to set up face matching for this account.",
+                      ? "Look straight at the camera once. No turns or tilts."
+                      : "Look straight at the camera once to set up face matching. No turns or tilts.",
                 )}
               </p>
               <div className="facePrivacy">

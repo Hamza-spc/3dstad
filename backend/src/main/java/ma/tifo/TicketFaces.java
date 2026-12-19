@@ -125,7 +125,9 @@ class TicketFaces {
             reference,
             returning,
             System.nanoTime() + 60_000_000_000L,
-            new FaceChallenge(quick));
+            // Enrollment and subsequent ticket checks both use one frontal pose.
+            // The challenge still confirms two distinct live frames of that pose.
+            new FaceChallenge(true));
     var old = scans.put(u.id(), scan);
     if (old != null)
       synchronized (old) {
