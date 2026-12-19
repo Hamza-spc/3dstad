@@ -24,7 +24,10 @@ import org.springframework.web.bind.annotation.GetMapping;
 @EnableScheduling
 public class Tifo {
   public static void main(String[] args) {
-    SpringApplication.run(Tifo.class, args);
+    var app = new SpringApplication(Tifo.class);
+    // Only the hosted demo has this linked Northflank addon.
+    if (System.getenv("NF_WC2030_DB_HOST") != null) app.setAdditionalProfiles("morocco-demo");
+    app.run(args);
   }
 }
 
@@ -109,7 +112,7 @@ where (s->>'block')::int/1000=?
       db.update(
           "insert into users(email,name,password,role,verified) values(?,'WC 2030 MOROCCO"
               + " Admin',?,'ADMIN',true) on conflict(email) do update set"
-              + " name=excluded.name,password=excluded.password,role='ADMIN',verified=true,enabled=true",
+              + " password=excluded.password where users.role='ADMIN' and users.enabled and users.verified",
           normalized,
           encoder.encode(pass));
     }

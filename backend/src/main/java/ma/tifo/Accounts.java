@@ -6,7 +6,6 @@ import jakarta.servlet.http.*;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.time.Duration;
 import java.util.*;
 import org.springframework.http.ResponseCookie;
@@ -220,7 +219,6 @@ on conflict(owner,purpose) do update set digest=excluded.digest,expires=excluded
       @Valid @RequestBody Credentials c, HttpServletRequest req, HttpServletResponse response) {
     check(c.password.getBytes(StandardCharsets.UTF_8).length <= 72, 400, "Password is too long.");
     throttle("login" + c.email, 12);
-    provisionConfiguredAdmin(c);
     var rows =
         db.queryForList("select id,password,enabled,verified from users where email=?", c.email);
     var row = rows.isEmpty() ? Map.of() : rows.getFirst();
@@ -232,24 +230,6 @@ on conflict(owner,purpose) do update set digest=excluded.digest,expires=excluded
         "Email or password is incorrect, or this account is disabled.");
     startSession((UUID) row.get("id"), password, null, req, response);
     return Map.of("verified", (boolean) row.get("verified"));
-  }
-
-  /** Recover a configured deployment admin if its database seed was missed during startup. */
-  private void provisionConfiguredAdmin(Credentials credentials) {
-    String email = System.getenv("ADMIN_EMAIL"), configuredPassword = System.getenv("ADMIN_PASSWORD");
-    if (email == null || configuredPassword == null) return;
-    String normalized = email.trim().toLowerCase(Locale.ROOT);
-    if (!credentials.email.equals(normalized)
-        || !MessageDigest.isEqual(
-            credentials.password.getBytes(StandardCharsets.UTF_8),
-            configuredPassword.getBytes(StandardCharsets.UTF_8))) return;
-    passwordRules(configuredPassword);
-    db.update(
-        "insert into users(email,name,password,role,verified) values(?,'WC 2030 MOROCCO"
-            + " Admin',?,'ADMIN',true) on conflict(email) do update set"
-            + " name=excluded.name,password=excluded.password,role='ADMIN',verified=true,enabled=true",
-        normalized,
-        encoder.encode(configuredPassword));
   }
 
   private void startSession(

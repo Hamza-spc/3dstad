@@ -1,4 +1,7 @@
--- Only the local simulation profile runs this file, once per sandbox.
+-- The hosted demo replays the original fictional history at its original timestamp.
+create temporary table seed_context on commit drop as
+select coalesce(current_setting('tifo.replay_at',true)::timestamptz,now()) as seeded,
+       current_setting('tifo.opener_seed',true)::int as opener;
 create table simulation_events (
   id bigserial primary key,
   fixture int not null references fixtures,
@@ -16,18 +19,19 @@ insert into users(email,name,password,verified,created)
 select 'visitor.'||i||'@example.test',
   (array['Soufiane','Ghita','Zakaria','Amal','Hana','Lina','Jawad','Adam','Imane','Meryem','Jad','Basma','Lucas','Maya','João','Emma'])[1+(i-1)%16]
   ||' '||(array['Idrissi','Benali','Khalil','Amrani','El Fassi','Mansouri','Garcia','Costa','Silva','Martin','Rossi','Taylor','Ziani','Bennani','Saidi','Rami'])[1+((i-1)/16)%16],
-  '!',true,now()-(40+i%240)*interval '1 day'
-from generate_series(1,3296) i;
+  '!',true,seeded-(40+i%240)*interval '1 day'
+from generate_series(1,3296) i cross join seed_context;
 insert into simulation_people
-select split_part(split_part(email,'@',1),'.',2)::int,id from users where email like 'visitor.%@example.test';
+select i,id from generate_series(1,3296) i join users on email='visitor.'||i||'@example.test';
 
 create temporary table batches on commit drop as
 with banks as (
   select f.id fixture, f.base, s.block,s.seat,s.premium,
     ((s.seat%1000-1)/4) as party,
-    (s.block/3+f.id*7)%11 as heat
+    (s.block/3+(case when m.number=1 then coalesce(opener,f.id) else f.id end)*7)%11 as heat
   from current_fixtures f join venues v on f.venue=v.id join seats s on v.layout=s.layout
   left join cup_matches m on f.id=m.fixture
+  cross join seed_context
   where (m.number is null or m.number=1) and s.available
 ), grouped as (
   select fixture,block,seat/1000 as row_no,party,base+premium price,heat,
@@ -39,17 +43,24 @@ with banks as (
   select *,row_number() over(partition by fixture order by block,row_no,party) as n from grouped
 )
 select gen_random_uuid() id, p.account, fixture,block,price,seats,numbered.n,heat,
-  now()-interval '2 hours'-((numbered.n*47+block*13)%40320)*interval '1 minute' bought
-from numbered join simulation_people p on p.n=97+(numbered.n-1)%3200;
+  seeded-interval '2 hours'-((numbered.n*47+block*13)%40320)*interval '1 minute' bought
+from numbered join simulation_people p on p.n=97+(numbered.n-1)%3200 cross join seed_context;
+
+-- Preserve live seat claims and administrative closures without renumbering other parties.
+delete from batches b using tickets t
+where t.active and t.fixture=b.fixture and t.block=b.block and t.seat=any(b.seats);
+delete from batches b using fixtures f, overrides o
+where f.id=b.fixture and o.venue=f.venue and o.block=b.block and not o.available
+  and (o.seat=0 or o.seat=any(b.seats));
 
 insert into bookings(id,owner,fixture,block,price,created,expires,status,confirmed)
 select id,account,fixture,block,price,bought-interval '42 seconds',bought+interval '4 minutes','CONFIRMED',bought from batches;
 insert into tickets(booking,fixture,block,seat,admitted,scanned_by)
 select id,fixture,block,chair,
-  case when arrived then now()-((n*13+block)%3600)*interval '1 second' end,
-  case when arrived then (select id from users where email='support@example.test') end
+  case when arrived then seeded-((n*13+block)%3600)*interval '1 second' end,
+  case when arrived and opener is null then (select id from users where email='support@example.test') end
 from (select *, (n*13+block)%100 < (array[91,78,60,39,21,12,0,0,8,0,25])[heat+1] arrived from batches) b
-cross join lateral unnest(b.seats) x(chair);
+cross join lateral unnest(b.seats) x(chair) cross join seed_context;
 
 insert into demo_payments(request_id,booking,method,status,amount,home,away,venue,kickoff,created)
 select gen_random_uuid(),b.id,(array['VISA','MASTERCARD','PAYPAL'])[1+(b.n%3)],attempt,

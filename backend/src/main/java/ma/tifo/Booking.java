@@ -37,6 +37,22 @@ from current_fixtures f join venues v on f.venue=v.id left join cup_matches c on
     return db.queryForList(FIXTURES + " order by f.id");
   }
 
+  // The carousel and purchased tickets need the signed-in fan's passes,
+  // never the entire venue's reserved-seat list.
+  @GetMapping("/wallet")
+  List<Map<String, Object>> wallet(@AuthenticationPrincipal User user) {
+    return db.queryForList(
+        """
+select b.id as booking,b.fixture,b.block,(extract(epoch from b.created)*1000)::bigint as created,
+ json_agg(t.seat order by t.seat)::text as codes, sum(b.price) as amount,
+ json_object_agg(t.seat,json_build_object('code',case when t.admitted is null then t.pass end,
+ 'admitted',t.admitted,'bound',t.verified_holder is not null,'faceVerified',t.face_verified_at is not null,'pending',exists(select from transfers x where x.booking=t.booking and x.seat=t.seat and x.status='PENDING')))::text as passes
+from bookings b join tickets t on b.id=t.booking
+where coalesce(t.holder,b.owner)=? and b.status='CONFIRMED' and t.active group by b.id order by b.created desc
+""",
+        user.id());
+  }
+
   @GetMapping("/stock")
   Object stock(@RequestParam int fixture, @AuthenticationPrincipal User user) {
     var f = db.queryForMap(FIXTURES + " where f.id=?", fixture);
@@ -45,19 +61,7 @@ from current_fixtures f join venues v on f.venue=v.id left join cup_matches c on
             "select block||'-'||seat from tickets where fixture=? and active order by block,seat",
             String.class,
             fixture);
-    var orders =
-        user == null
-            ? List.of()
-            : db.queryForList(
-                """
-select b.id as booking,b.fixture,b.block,(extract(epoch from b.created)*1000)::bigint as created,
- json_agg(t.seat order by t.seat)::text as codes, sum(b.price) as amount,
- json_object_agg(t.seat,json_build_object('code',case when t.admitted is null then t.pass end,
- 'admitted',t.admitted,'bound',t.verified_holder is not null,'faceVerified',t.face_verified_at is not null,'pending',exists(select from transfers x where x.booking=t.booking and x.seat=t.seat and x.status='PENDING')))::text as passes
-from bookings b join tickets t on b.id=t.booking
-where coalesce(t.holder,b.owner)=? and b.status='CONFIRMED' and t.active group by b.id order by b.created desc
-""",
-                user.id());
+    var orders = user == null ? List.of() : wallet(user);
     return Map.of(
         "match",
         f,
