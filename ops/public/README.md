@@ -14,6 +14,8 @@ website/node_modules/.bin/wrangler pages deploy STAGING_DIRECTORY --project-name
 
 The gateway reads API_ORIGIN and GATEWAY_KEY from Pages production settings. Redeploy Pages after changing them. The optional Spring gateway filter activates when TIFO_EDGE_KEY is configured. Spring supplies the Google web client ID through the session endpoint. Set GOOGLE_CLIENT_ID on Northflank to override the hosted demo default. Register the exact public origin in Google Auth Platform.
 
+The hosted Spring profile requires a persistent Northflank runtime secret named `TIFO_FACE_KEY`. Set it once to 32 random bytes encoded as standard Base64 and keep the same value across builds, restarts and replicas. Never commit it. Missing or malformed keys disable scanning. Local development defaults to the private key file. A lost key cannot decrypt prior references. Affected holders can remove their own reference in Profile and scan again. Verified seats retain their transfer locks.
+
 The hosted demo profile replays fictional matchday data once. See [project history](../../PROGRESS.md) for the fixture mapping and totals. Keep local databases, runtime credentials and face data private.
 
 ## Retired Mac deployment

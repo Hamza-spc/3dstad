@@ -261,9 +261,9 @@ export function FaceScan({
       <small>{label}</small>
       {stage === "notice" ? (
         <>
-          {quick || !returning ? (
+          {quick ? (
             <>
-              <h2>{tr(quick ? "Quick face check" : atGate ? "Verify your face to enter" : "Verify your face")}</h2>
+              <h2>{tr("Quick face check")}</h2>
               <p>
                 {tr(
                   "Look straight at the camera once to continue to your seat. No turns or tilts.",

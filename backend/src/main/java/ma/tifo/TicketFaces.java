@@ -9,7 +9,10 @@ import java.io.IOException;
 import java.security.*;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -49,6 +52,22 @@ class TicketFaces {
   }
 
   record Ticket(@NotNull UUID booking, @Positive int seat) {}
+
+  // Check the same prerequisites as /start on each hosted rollout, without
+  // opening a scan, accessing any camera or logging account data.
+  @EventListener(ApplicationReadyEvent.class)
+  public void warmUp() {
+    if (!vault.managed()) return;
+    var log = LoggerFactory.getLogger(TicketFaces.class);
+    try {
+      vault.prepare();
+      vision.prepare();
+      log.info("Face verification ready with managed key and vision models. Active references={}",
+          db.queryForObject("select count(*) from ticket_faces where expires>now()", Long.class));
+    } catch (ResponseStatusException e) {
+      log.error("Face verification unavailable at startup. {}", e.getReason());
+    }
+  }
 
   record Begin(@NotNull @Valid Ticket ticket, @AssertTrue boolean consent, boolean quick) {}
 
@@ -113,12 +132,11 @@ class TicketFaces {
     var row = transactions.execute(tx -> ticket(u, begin.ticket));
     boolean returning = verified(u, row);
     UUID reference = vault.reference(u.id());
-    // Determine the challenge here. The browser can only confirm which consent
-    // notice was shown. A single pose must never enroll or bind a new seat.
+    // The server decides whether the returning holder can use the short notice.
     boolean quick = returning && reference != null;
     check(begin.quick == quick, 409, "Ticket changed. Reopen it.");
-    vision.prepare();
     vault.prepare();
+    vision.prepare();
     var scan =
         new Scan(
             UUID.randomUUID(),

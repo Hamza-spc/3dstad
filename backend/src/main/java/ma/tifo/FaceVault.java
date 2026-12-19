@@ -9,8 +9,10 @@ import java.nio.file.*;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.security.*;
 import java.util.*;
+import javax.crypto.AEADBadTagException;
 import javax.crypto.Cipher;
 import javax.crypto.spec.*;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -24,20 +26,57 @@ class FaceVault {
   private final JdbcTemplate db;
   private final Path keyPath;
   private final SecureRandom random = new SecureRandom();
+  private final SecretKeySpec managedKey;
+  private final boolean managed;
 
-  FaceVault(JdbcTemplate db, @Value("${tifo.face.key-file:.data/ticket-face.key}") String path) {
-    this.db = db;
-    keyPath = Path.of(path).toAbsolutePath();
+  FaceVault(JdbcTemplate db, String path) {
+    this(db, path, "", false);
   }
 
-  private static ResponseStatusException unavailable(Exception e) {
+  // Never fall back to a disposable container file on the public service.
+  @Autowired
+  FaceVault(
+      JdbcTemplate db,
+      @Value("${tifo.face.key-file:.data/ticket-face.key}") String path,
+      @Value("${TIFO_FACE_KEY:}") String encoded,
+      @Value("${tifo.face.require-managed-key:false}") boolean required) {
+    this.db = db;
+    keyPath = Path.of(path).toAbsolutePath();
+    managed = required || !encoded.isBlank();
+    managedKey = managed ? decodeKey(encoded) : null;
+  }
+
+  private static SecretKeySpec decodeKey(String encoded) {
+    byte[] raw;
+    try {
+      raw = Base64.getDecoder().decode(encoded.strip());
+    } catch (IllegalArgumentException invalid) {
+      raw = new byte[0];
+    }
+    try {
+      return raw.length == 32 ? new SecretKeySpec(raw, "AES") : null;
+    } finally {
+      Arrays.fill(raw, (byte) 0);
+    }
+  }
+
+  boolean managed() {
+    return managed;
+  }
+
+  private ResponseStatusException unavailable(Exception e) {
     return new ResponseStatusException(
         HttpStatus.SERVICE_UNAVAILABLE,
-        "Face reference unavailable. Check the local server key.",
+        managed ? "Face reference unavailable. Check TIFO_FACE_KEY."
+            : "Face reference unavailable. Check the local server key.",
         e);
   }
 
   private synchronized SecretKeySpec key(boolean create) throws IOException {
+    if (managed) {
+      if (managedKey == null) throw new IOException("Missing or invalid managed face key");
+      return managedKey;
+    }
     if (create && !Files.exists(keyPath, LinkOption.NOFOLLOW_LINKS)) {
       Files.createDirectories(keyPath.getParent());
       var permissions =
@@ -66,7 +105,7 @@ class FaceVault {
   void prepare() {
     try {
       key(
-          !db.queryForObject(
+          !managed && !db.queryForObject(
               "select exists(select from ticket_faces where expires>now())", Boolean.class));
     } catch (IOException | UnsupportedOperationException e) {
       throw unavailable(e);
@@ -87,6 +126,14 @@ class FaceVault {
       if (!encrypt) return cipher.doFinal(input, 12, input.length - 12);
       byte[] body = cipher.doFinal(input);
       return ByteBuffer.allocate(12 + body.length).put(iv).put(body).array();
+    } catch (AEADBadTagException e) {
+      if (!managed) throw unavailable(e);
+      // An old pod's private file cannot be recovered. Never replace a reference
+      // implicitly, even if the current holder is already signed in.
+      throw new ResponseStatusException(
+          HttpStatus.CONFLICT,
+          "Your saved face reference can't be opened. In Profile, choose Delete face reference,"
+              + " then scan again. Verified seats stay locked.");
     } catch (GeneralSecurityException | IOException e) {
       throw unavailable(e);
     }

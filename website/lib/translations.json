@@ -2675,6 +2675,10 @@
     "Annuler la vérification",
     "إلغاء المسح"
   ],
+  "Your saved face reference can't be opened. In Profile, choose Delete face reference, then scan again. Verified seats stay locked.": [
+    "Impossible de lire votre empreinte faciale. Dans Profil, choisissez Supprimer l’empreinte faciale, puis relancez le scan. Les places vérifiées restent verrouillées.",
+    "تعذّر فتح بصمة الوجه المحفوظة. اختر حذف بصمة الوجه من الملف الشخصي، ثم امسح وجهك مجددًا. تظل المقاعد التي تم التحقق منها مقفلة."
+  ],
   "Delete face reference": [
     "Supprimer l’empreinte faciale",
     "حذف بصمة الوجه"
@@ -2786,6 +2790,14 @@
   "Quick face check": [
     "Vérification rapide du visage",
     "تحقّق سريع من الوجه"
+  ],
+  "Look straight at the camera once. No turns or tilts.": [
+    "Regardez la caméra de face un instant, sans tourner ni incliner la tête.",
+    "انظر مباشرة إلى الكاميرا مرة واحدة. لا حاجة لتدوير رأسك أو إمالته."
+  ],
+  "Look straight at the camera once to set up face matching. No turns or tilts.": [
+    "Pour configurer la reconnaissance faciale, regardez la caméra de face un instant, sans tourner ni incliner la tête.",
+    "انظر مباشرة إلى الكاميرا مرة واحدة لإعداد مطابقة الوجه. لا حاجة لتدوير رأسك أو إمالته."
   ],
   "Look straight at the camera once to continue to your seat. No turns or tilts.": [
     "Regardez la caméra de face un instant pour rejoindre votre place. Gardez la tête droite.",

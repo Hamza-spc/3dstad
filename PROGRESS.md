@@ -435,6 +435,12 @@ This entry supersedes the passkey handoff and the in-progress entry above. The r
 - TypeScript, walk, sections, morocco, finder, spring-build and the framework production build passed. The builds retain the large-chunk warning. Added focus alignment and timing checks to tests/morocco.ts. Inspected Chromium frames for all six venues, including phone, software rendering and wheelchair access. Verified Skip resets the zoom and reduced motion keeps moving. These were local viewer checks, with no new real face check or public release.
 - Local preview on the original Mac desktop in Seat-focus-Fes.mp4 shows section 10210, row 11, seat 27. The close-up starts just after five seconds.
 
+## 2026-12-19 · Hosted face scan startup repair
+
+- Northflank logged 200 for ticket status and repeated 503 for scan start. OpenCV was loaded, the data directory was writable and the previous container’s local key was absent. The file-based vault refuses to replace a missing key while active references exist.
+- Saved a persistent TIFO_FACE_KEY in Northflank for the next deployment. Hosted Spring requires this key, checks it and loads the models on startup. Local development retains its file key. An unreadable old reference now prompts the holder to use Profile → Delete face reference and scan again. No automatic deletions, ticket unlocks or database migration.
+- Restored the first scan’s retention and transfer notice. Pages handles face service 503s separately. Spring packaging, both production web builds, section, finder, walk and Moroccan stadium checks passed locally. Check the new Northflank startup message and the Pages bundle after deployment. A physical scan requires the holder.
+
 ## State 5 and graphics work
 
 - Published c5ab58d on main and Cloudflare Pages. CI passed. The public API recovered after a temporary 503 during restart. The live Fès walk, zoom, arrival and Skip were checked.

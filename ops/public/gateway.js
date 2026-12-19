@@ -61,6 +61,9 @@ export default {
         headers:h,method,body:request.body,redirect:"manual",signal:controller.signal,cache:"no-store",
       });
       if (live && response.status === 101) return response;
+      if (response.status === 503 && path.startsWith("/api/tifo/ticket-face/"))
+        return Response.json({error: "Face scanning is unavailable. Please try again."},
+          {status: 503, headers: noStore});
       if (response.status >= 500 || response.status >= 300 && response.status < 400)
         return offline(url,method);
       const out = new Headers(noStore);
