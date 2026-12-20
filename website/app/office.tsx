@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import {
   api,
+  cleanEmailInput,
   type User,
   type Fixture,
   type Hold,
@@ -100,6 +101,8 @@ export function Field({
       <input
         name={name}
         type={type}
+        onInput={type === "email" ? cleanEmailInput : undefined}
+        onBlur={type === "email" ? cleanEmailInput : undefined}
         defaultValue={value}
         required={required}
         min={min}

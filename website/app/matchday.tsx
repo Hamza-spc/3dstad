@@ -12,7 +12,7 @@ import {
   Ticket,
   MessageSquare,
 } from "lucide-react";
-import { api, type Fixture } from "../lib/office";
+import { api, cleanEmailInput, type Fixture } from "../lib/office";
 import { rows, type Order } from "../lib/model";
 
 type Notice = {
@@ -408,6 +408,8 @@ export function Transfers({
             {tr("Recipient email")}
             <input
               type="email"
+              onInput={cleanEmailInput}
+              onBlur={cleanEmailInput}
               name="email"
               autoComplete="off"
               required

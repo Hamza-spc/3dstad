@@ -1,5 +1,13 @@
 import { zone } from "./cup";
 import { matches, type Blocks, type Order } from "./model";
+
+// Copied addresses can carry Unicode line separators or directional marks.
+// Clean the field before native email validation runs, including on autofill.
+export function cleanEmailInput({ currentTarget: input }: { currentTarget: HTMLInputElement }) {
+  const clean = input.value.replace(/[\u200B-\u200F\u202A-\u202E\u2060\u2066-\u2069\uFEFF]/g, "").trim();
+  if (clean !== input.value) input.value = clean;
+}
+
 export type User = {
   id: string;
   email: string;
