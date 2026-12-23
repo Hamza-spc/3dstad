@@ -344,8 +344,7 @@ function Pass({
               booking={order.booking}
               seat={seat}
               block={order.block}
-              design={m.design}
-              match={m.home + "  /  " + m.away}
+              fixture={m}
               passCode={
                 !pass.pending && !pass.admitted && Date.parse(m.kickoff) > Date.now()
                   ? pass.code

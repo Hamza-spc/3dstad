@@ -513,3 +513,9 @@ Historical notes. The VIP room revision below supersedes the original lounge and
 
 ### Skyboxes and check-in release
 - Publication requested after local testing. Push the root main branch for Northflank, then publish the matching static build and gateway to wc2030-morocco on Cloudflare Pages. Verify the hosted session, stock, assets and both check-in controls. Keep the existing production data, face key and all eight checkpoint tags unchanged.
+
+### Booked skybox exploration · 23 December 2026
+- My seat and approved check-in now finish at the purchased balcony POV with free movement enabled. The first step leads into the aisle. Explore moves into the room, and My seat restores the ticket's own view. Room switching and new purchases stay in the pre-booking flow.
+- Scoped keyboard input to the active dialog. The first phone test exposed an Escape event closing both the menu and the ticket journey. Fixed it and reran the test successfully.
+- Tested the full Royal route in desktop Chrome and a Panoramic purchase in phone-sized Playwright with the software renderer, including Skip, movement, room services, return to the seat and simulated QR entry. TypeScript, sections, walk, VIP, Spring UI and production builds passed. Local only. Face check-in shares the arrival path but was not rerun.
+- Follow-up on localhost. The earlier first step faced the balcony rail. Movement now starts a short route around the chairs and through the nearest door. Added Stand up and AZERTY support. Verified full saved-ticket arrival and QR rehearsal in Chrome using the software renderer, plus phone controls, Skip, all 90 exit paths, TypeScript, production and Spring builds. Restarted the regular local server with the new bundle.

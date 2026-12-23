@@ -34,6 +34,7 @@ export type VipInput = {
   box: VipBox;
   fixture?: string;
   inspect?: (id: Amenity | number) => void;
+  seated?: (atSeat: boolean) => void;
   initial?: number;
   phase?: (phase: VipPhase) => void;
   targets?: (list: SeatTarget[]) => void;
@@ -79,7 +80,7 @@ export function loungeCamera(
   signal: AbortSignal,
   schedule: () => void,
   drawField: (cam: T.PerspectiveCamera) => void,
-  booked?: { atGate?: () => void; arrived: () => void },
+  booked?: { atGate?: () => void; arrived: (suite?: VipBox) => void },
 ) {
   let box = input.box;
   const room = hospitality(box, input.fixture);
@@ -107,7 +108,11 @@ export function loungeCamera(
           signal,
           schedule,
           () => phase === "exploring",
-          (id) => input.inspect?.(id),
+          (id) => {
+            if (booked && typeof id === "number" && id !== active?.slot) return;
+            input.inspect?.(id);
+          },
+          input.seated,
         )
       : undefined;
   if (tour && gl) {
@@ -149,10 +154,13 @@ export function loungeCamera(
     marker?.dispose();
     marker = undefined;
     pan = tilt = 0;
-    show(active ? "seated" : tour ? "exploring" : "picking");
+    if (booked && tour && active) {
+      tour.atSeat(active);
+      show("exploring");
+    } else show(active ? "seated" : tour ? "exploring" : "picking");
     report?.(false);
     report = undefined;
-    booked?.arrived();
+    booked?.arrived(tour ? box : undefined);
   }
   function navigate(slot?: number) {
     if (signal.aborted || route) return;
@@ -178,6 +186,12 @@ export function loungeCamera(
       ? {
           action(item) {
             if (route) return;
+            if (booked && active) {
+              // Keep the stadium camera anchored to this ticket throughout the visit.
+              if (item === "My seat") tour.atSeat(active);
+              else if (item !== "Seats") tour.reset(item);
+              return;
+            }
             active = undefined;
             if (item === "Seats") {
               show("picking");

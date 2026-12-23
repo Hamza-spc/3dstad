@@ -23,15 +23,16 @@ import { dishes, drinks } from "../lib/suite-menu";
 type Props = {
   box: VipBox;
   fixture: Fixture;
-  available: number;
   action: (name: SuiteAction) => void;
   move: (x: number, y: number) => void;
   inspect: Amenity | undefined;
   dismiss: () => void;
-  switchRoom: (step: number) => void;
-  changeable: boolean;
   sitting: boolean;
-};
+  atSeat?: boolean;
+} & (
+  | { available: number; switchRoom: (step: number) => void; changeable: boolean }
+  | { available?: never; switchRoom?: never; changeable?: never }
+);
 export function SuiteServices({
   box,
   fixture,
@@ -43,11 +44,14 @@ export function SuiteServices({
   switchRoom,
   changeable,
   sitting,
+  atSeat = false,
 }: Props) {
   const { tr, teams, day } = useLanguage();
   const ref = useRef<HTMLDialogElement>(null);
   const [help, hint] = useState(true);
   const name = tr(suiteNames[box.suite!]);
+  const booked = available === undefined;
+  const seatAction = atSeat ? "Stand up" : "My seat";
   useEffect(() => {
     const id = setTimeout(() => hint(false), 5800);
     return () => clearTimeout(id);
@@ -62,7 +66,7 @@ export function SuiteServices({
     ["Menu", Utensils],
     ["Match TV", MonitorPlay],
     [sitting ? "Stand up" : "Sofa", Armchair],
-    ["Balcony", DoorOpen],
+    [booked ? "Explore" : "Balcony", DoorOpen],
   ] as const;
   const list = (
     title: string,
@@ -84,32 +88,34 @@ export function SuiteServices({
   return (
     <>
       <div className="skyTitle">
-        <button
+        {switchRoom && <button
           className="round glass"
           disabled={!changeable}
           aria-label={tr("Previous skybox")}
           onClick={() => switchRoom(-1)}
         >
           <ChevronLeft size={17} />
-        </button>
+        </button>}
         <div>
           <small>
-            {tr("Skybox")} 0{box.suite! + 1} / 03
+            {tr("Skybox")} 0{box.suite! + 1}{!booked && " / 03"}
           </small>
           <b>{name}</b>
         </div>
-        <button
+        {switchRoom && <button
           className="round glass"
           disabled={!changeable}
           aria-label={tr("Next skybox")}
           onClick={() => switchRoom(1)}
         >
           <ChevronRight size={17} />
-        </button>
+        </button>}
       </div>
       {help && (
         <span className="suiteHint">
-          {tr("Drag to look · WASD or pad to walk · Tap objects")}
+          {tr(atSeat
+            ? "Press W or tap Stand up to enter your skybox"
+            : "Drag to look · WASD or pad to walk · Tap objects")}
         </span>
       )}
       {!sitting && (
@@ -119,6 +125,7 @@ export function SuiteServices({
           onPointerDown={(e) => {
             e.currentTarget.setPointerCapture(e.pointerId);
             hint(false);
+            if (atSeat) action("Stand up");
             const r = e.currentTarget.getBoundingClientRect();
             move(
               ((e.clientX - r.left) / r.width) * 2 - 1,
@@ -145,9 +152,9 @@ export function SuiteServices({
             {tr(id)}
           </button>
         ))}
-        <button className="clubGold glass" onClick={() => action("Seats")}>
+        <button className="clubGold glass" onClick={() => action(booked ? seatAction : "Seats")}>
           <Footprints size={16} />
-          {tr("Seats")} · {available}
+          {booked ? tr(seatAction) : tr("Seats") + " · " + available}
         </button>
       </div>
       <dialog
@@ -198,7 +205,7 @@ export function SuiteServices({
               ],
               [tr("Section"), box.block],
               [tr("Gate"), box.gate],
-              [tr("Balcony"), available + " / 5 " + tr("available")],
+              [tr("Balcony"), booked ? name : available + " / 5 " + tr("available")],
             ].map(([key, v]) => (
               <div key={key} className="suiteItem">
                 {key}

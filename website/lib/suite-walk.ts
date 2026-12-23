@@ -1,6 +1,6 @@
 import * as T from "three";
-import type { Shot } from "./vip-route";
-import type { VipBox } from "./vip";
+import { turn, vipView, type Shot } from "./vip-route";
+import type { VipBox, VipChair } from "./vip";
 
 export type Amenity =
   | "Menu"
@@ -10,12 +10,40 @@ export type Amenity =
   | "Sofa"
   | "Balcony"
   | "Washroom";
-export type SuiteAction = Amenity | "Explore" | "Stand up" | "Seats";
+export type SuiteAction = Amenity | "Explore" | "Stand up" | "Seats" | "My seat";
 export type SuiteControls = {
   action: (item: SuiteAction) => void;
   move: (x: number, y: number) => void;
 };
 const { clamp, smoothstep } = T.MathUtils;
+// Step out in front of the booked chair, then follow the row to the nearest
+// sliding door. Walking straight ahead from the original POV hits the rail.
+export function leaveChair(c: VipChair, startYaw: number, startTilt: number) {
+  const side = c.x > 0 ? 1 : -1;
+  const door = side * 5.24;
+  const corner = 0.44 + Math.abs(c.x - door) / 3.5;
+  const duration = corner + 1.18;
+  const aisleYaw = side * Math.PI / 2;
+  return {
+    duration,
+    at(t: number, aspect: number): Shot {
+      const shot = vipView(c, aspect);
+      const rise = smoothstep(t, 0, 0.45);
+      const across = smoothstep(t, 0.34, corner + 0.08);
+      const through = smoothstep(t, corner, duration);
+      shot.position.x = T.MathUtils.lerp(c.x, door, across);
+      shot.position.y = T.MathUtils.lerp(shot.position.y, 1.55, rise) - 3.33 * through;
+      shot.position.z = T.MathUtils.lerp(shot.position.z, 1.59, rise)
+        + 0.94 * (1 - smoothstep(shot.position.y, -1.13, 0.27));
+      const heading = turn(startYaw, aisleYaw, smoothstep(t, 0, 0.65));
+      const towardDoor = turn(heading, side * Math.PI, smoothstep(t, corner - 0.24, corner + 0.42));
+      shot.yaw = turn(towardDoor, -side * 1.69, smoothstep(t, corner + 0.53, duration));
+      shot.tilt = T.MathUtils.lerp(startTilt, -0.10, rise);
+      shot.fov = T.MathUtils.lerp(shot.fov, aspect < 0.88 ? 83 : 69, rise);
+      return shot;
+    },
+  };
+}
 // Furniture bounds include the camera's clearance. Sliding panels open when
 // approaching either staircase, without requiring a precise tap on a handle.
 export function insideSuite(x: number, y: number) {
@@ -41,6 +69,7 @@ export function suiteWalk(
   schedule: () => void,
   exploring: () => boolean,
   inspect: (id: Amenity | number) => void,
+  seated?: (atSeat: boolean) => void,
 ) {
   const position = new T.Vector3(0, -1.79, 2.53);
   let yaw = Math.PI,
@@ -54,6 +83,26 @@ export function suiteWalk(
     moved = 0,
     sitting = false;
   const keys = new Set<string>();
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  let chair: VipChair | undefined;
+  let exit: ReturnType<typeof leaveChair> | undefined;
+  let elapsed = 0;
+  function stand() {
+    if (!chair || exit) return;
+    exit = leaveChair(chair, yaw, tilt);
+    seated?.(false);
+    elapsed = 0;
+    previous = performance.now();
+    schedule();
+  }
+  function movementKey(e: KeyboardEvent) {
+    // Accept printed WASD and ZQSD keys, including French Mac keyboards.
+    const key = e.key.toLowerCase();
+    if (key === "z" || key === "w") return "KeyW";
+    if (key === "q" || key === "a") return "KeyA";
+    if (key === "s" || key === "d") return "Key" + key.toUpperCase();
+    return e.code;
+  }
   const targets: Array<
     [Amenity | number, number, number, number, number, number, number]
   > = [
@@ -116,9 +165,11 @@ export function suiteWalk(
   window.addEventListener(
     "keydown",
     (e) => {
+      const key = movementKey(e);
       if (
         !exploring() ||
-        document.querySelector("dialog[open]") ||
+        (e.target instanceof Element &&
+          e.target.closest("dialog[open]") !== canvas.closest("dialog[open]")) ||
         e.ctrlKey ||
         e.altKey ||
         e.metaKey ||
@@ -131,16 +182,18 @@ export function suiteWalk(
           "ArrowDown",
           "ArrowLeft",
           "ArrowRight",
-        ].includes(e.code)
+        ].includes(key)
       )
         return;
       e.preventDefault();
-      keys.add(e.code);
+      // Latch the first step here. A quick press may end before the next frame.
+      if (key !== "ArrowLeft" && key !== "ArrowRight") stand();
+      keys.add(key);
       schedule();
     },
     { signal },
   );
-  window.addEventListener("keyup", (e) => keys.delete(e.code), { signal });
+  window.addEventListener("keyup", (e) => keys.delete(movementKey(e)), { signal });
   canvas.addEventListener(
     "pointerdown",
     (e) => {
@@ -185,7 +238,14 @@ export function suiteWalk(
   );
   canvas.addEventListener("pointercancel", release, { signal });
   function reset(item: SuiteAction) {
+    if (item === "Stand up" && chair) {
+      stand();
+      return;
+    }
     release();
+    chair = undefined;
+    seated?.(false);
+    exit = undefined;
     sitting = item === "Sofa";
     tilt = -0.123;
     yaw = Math.PI;
@@ -201,10 +261,36 @@ export function suiteWalk(
     previous = 0;
     schedule();
   }
+  function atSeat(c: VipChair) {
+    release();
+    chair = c;
+    seated?.(true);
+    exit = undefined;
+    sitting = false;
+    previous = 0;
+    const view = vipView(c, camera.aspect);
+    position.copy(view.position);
+    yaw = view.yaw;
+    tilt = view.tilt;
+    schedule();
+  }
   function pose(aspect: number): Shot {
     const now = performance.now(),
       dt = Math.min(0.08, (now - previous) / 1000);
     previous = now;
+    if (exit) {
+      elapsed = reduced.matches ? exit.duration : elapsed + dt;
+      const shot = exit.at(elapsed, aspect);
+      position.copy(shot.position);
+      yaw = shot.yaw;
+      tilt = shot.tilt;
+      if (elapsed >= exit.duration) {
+        chair = undefined;
+        exit = undefined;
+      }
+      schedule();
+      return shot;
+    }
     const pressed = (k: string) => Number(keys.has(k));
     const side = dx + pressed("KeyD") - pressed("KeyA");
     const ahead =
@@ -214,7 +300,7 @@ export function suiteWalk(
       pressed("ArrowUp") -
       pressed("ArrowDown");
     yaw += (pressed("ArrowRight") - pressed("ArrowLeft")) * dt * 1.62;
-    if (!sitting && (side || ahead)) {
+    if (!chair && !sitting && (side || ahead)) {
       const speed = (dt * 1.84) / Math.max(1, Math.hypot(side, ahead));
       const x =
         position.x + speed * (ahead * Math.sin(yaw) + side * Math.cos(yaw));
@@ -229,14 +315,16 @@ export function suiteWalk(
       position: position.clone(),
       yaw,
       tilt,
-      fov: aspect < 0.88 ? 83 : 69,
+      fov: chair ? vipView(chair, aspect).fov : aspect < 0.88 ? 83 : 69,
     };
   }
   return {
     pose,
+    atSeat,
     reset,
     release,
     move: (x: number, y: number) => {
+      if (x || y) stand();
       dx = x;
       dy = y;
       schedule();

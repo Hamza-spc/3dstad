@@ -221,14 +221,69 @@ test("skybox services, balcony purchase and QR rehearsal on a phone",async({page
   await expect(lounge).toHaveAttribute("data-phase","seated");
   await lounge.locator(".vipBook").click();
   await page.locator(".paySubmit").click();
+  const dialog=page.locator(".seatJourney");
+  const canvas=dialog.locator("canvas").first();
+  const returned=dialog.locator(".exitJourney");
+  const frame=()=>canvas.evaluate(c=>c.toDataURL("image/jpeg",0.4));
+  await page.locator(".seatVisit").click();
+  await expect(dialog.locator(".skyTitle")).toContainText("Panoramic");
+  await expect(dialog.locator(".vipChair")).toHaveCount(0);
+  await expect(button("Next skybox")).toHaveCount(0);
+  const seated=await frame();
+  await expect(button("Stand up")).toBeVisible();
+  await page.keyboard.press("w");
+  await expect(dialog.locator(".clubGold")).toHaveText("My seat");
+  await expect.poll(frame).not.toBe(seated);
+  const standing=await frame();
+  await page.keyboard.down("d");
+  try {
+    await expect.poll(frame).not.toBe(standing);
+  } finally {
+    await page.keyboard.up("d");
+  }
+  await button("Explore").click();
+  await button("Menu").click();
+  await expect(dialog.locator(".suiteItem")).toHaveCount(9);
+  await page.keyboard.press("Escape");
+  await expect(dialog.locator(".suiteSheet")).not.toBeVisible();
+  await button("Match TV").click();
+  await expect(dialog.locator(".suiteSheet")).toContainText("Ibn Batouta");
+  await button("Close").click();
+  await button("Sofa").click();
+  await button("Stand up").click();
+  await dialog.getByRole("button",{name:"My seat",exact:true}).click();
+  await expect.poll(frame).toBe(seated);
+  await returned.click();
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  await page.locator(".seatVisit").click();
+  await dialog.locator(".walkSkip").click();
+  await expect(dialog.locator(".suitePad")).toBeVisible();
+  await button("Stand up").click();
+  await expect(dialog.locator(".clubGold")).toHaveText("My seat");
+  await returned.click();
+  await page.emulateMedia({reducedMotion:"reduce"});
   await page.locator(".chooseQr").click();
   await page.locator(".confirmQr").click();
   await page.locator(".simulateEntry").click();
-  const dialog=page.locator(".seatJourney");
   await expect(dialog).toHaveAttribute("data-phase","reader");
   await expect(dialog.locator(".walkSkip")).toHaveCount(0);
+  await expect(dialog.locator(".suitePad")).toHaveCount(0);
   await expect(dialog).toHaveAttribute("data-phase","seat");
-  await dialog.locator(".seatReturn").click();
+  await expect(dialog.locator(".skyTitle")).toContainText("Panoramic");
+  await page.keyboard.press("w");
+  await expect.poll(frame).toBe(standing);
+  await dialog.locator(".clubGold").click();
+  await expect.poll(frame).toBe(seated);
+  const pad=await dialog.locator(".suitePad").boundingBox();
+  const before=await frame();
+  await page.mouse.move(pad.x+pad.width*.85,pad.y+pad.height*.5);
+  await page.mouse.down();
+  try {
+    await expect.poll(frame).not.toBe(before);
+  } finally {
+    await page.mouse.up();
+  }
+  await returned.click();
   const wallet=await (await page.request.get("/api/tifo/wallet")).json();
   expect(wallet[0].block).toBe(block);
   expect(JSON.parse(wallet[0].passes)[seat]).toMatchObject({qrSelected:true,faceVerified:false,admitted:null});

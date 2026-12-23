@@ -9,7 +9,10 @@ import {
   X,
 } from "lucide-react";
 import { QRCodeCanvas } from "qrcode.react";
-import { api } from "../lib/office";
+import { api, type Fixture } from "../lib/office";
+import type { VipBox } from "../lib/vip";
+import type { Amenity, SuiteAction } from "../lib/suite-walk";
+import { SuiteServices } from "./suite-services";
 import { gateCode, loadLayout } from "../lib/designs";
 import { code, rows } from "../lib/model";
 import type { ViewControls } from "../lib/view";
@@ -35,8 +38,7 @@ type Props = {
   booking: string;
   seat: number;
   block: number;
-  design: number;
-  match: string;
+  fixture: Fixture;
   verified: boolean;
   qr: boolean;
   passCode: string | null;
@@ -47,14 +49,19 @@ export default function TicketAccess({
   booking,
   seat,
   block,
-  design,
-  match,
+  fixture,
   verified,
   qr,
   passCode,
   refresh,
 }: Props) {
   const { tr } = useLanguage();
+  const { design } = fixture;
+  const match = fixture.home + "  /  " + fixture.away;
+  const [suite, setSuite] = useState<VipBox>();
+  const [atSeat, setAtSeat] = useState(false);
+  const [inspect, showInfo] = useState<Amenity>();
+  const [sitting, sit] = useState(false);
   const [phase, set] = useState<Phase>("closed");
   const [message, tell] = useState("");
   const [status, remember] = useState<Status>({
@@ -72,6 +79,23 @@ export default function TicketAccess({
   const [fallback, plain] = useState(false);
   const sound = useRef<AudioContext | null>(null);
   const ticket = { booking, seat };
+  useEffect(() => {
+    if (phase === "seat" && suite && !inspect)
+      canvas.current?.focus({ preventScroll: true });
+  }, [phase, suite, inspect]);
+  function visit(item: SuiteAction) {
+    const tour = controls.current?.vip?.suite;
+    if (!tour) return;
+    if (item === "Menu" || item === "Drinks" || item === "Buffet" ||
+        item === "Match TV" || item === "Washroom") {
+      tour.move(0, 0);
+      showInfo(item);
+    } else {
+      sit(item === "Sofa");
+      tour.action(item);
+      canvas.current?.focus({ preventScroll: true });
+    }
+  }
   useEffect(
     () => () => {
       current.current?.abort();
@@ -85,6 +109,10 @@ export default function TicketAccess({
     void sound.current?.close();
     sound.current = null;
     modal.current?.close();
+    setSuite(undefined);
+    setAtSeat(false);
+    showInfo(undefined);
+    sit(false);
     set("closed");
     tell("");
     simulate(false);
@@ -172,7 +200,12 @@ export default function TicketAccess({
         {
           block,
           match,
-          arrived: () => set("seat"),
+          arrived: (box) => {
+            setSuite(box);
+            set("seat");
+          },
+          inspect: (item) => visit(typeof item === "number" ? "My seat" : item),
+          seated: setAtSeat,
           atGate: simulation ? () => set("reader") : undefined,
         },
       );
@@ -291,6 +324,7 @@ export default function TicketAccess({
         aria-label={tr(simulation ? "Simulate check-in" : "My seat")}
         data-phase={phase}
         onCancel={(e) => {
+          if (e.target !== e.currentTarget) return;
           e.preventDefault();
           close();
         }}
@@ -398,7 +432,19 @@ export default function TicketAccess({
             {tr("Skip")} <SkipForward size={16} />
           </button>
         )}
-        {phase === "seat" && (
+        {phase === "seat" && suite && (
+          <SuiteServices
+            box={suite}
+            atSeat={atSeat}
+            fixture={fixture}
+            action={visit}
+            move={(x, y) => controls.current?.vip?.suite?.move(x, y)}
+            inspect={inspect}
+            dismiss={() => showInfo(undefined)}
+            sitting={sitting}
+          />
+        )}
+        {phase === "seat" && !suite && (
           <button className="glass seatReturn" onClick={close}>
             <Footprints size={18} /> {label} · {tr("Back to ticket")}
           </button>

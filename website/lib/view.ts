@@ -1,5 +1,5 @@
 import type { loungeCamera, VipControls, VipInput } from "./lounge-camera";
-import { boxForSeat } from "./vip";
+import { boxForSeat, type VipBox } from "./vip";
 import { matchday } from "./atmosphere";
 import { stadiumSound } from "./sound";
 import { focusPass } from "./focus";
@@ -41,7 +41,14 @@ export async function viewer(
   blocks: Blocks,
   abort: AbortSignal,
   fixture = 0,
-  booked?: {block:number; match?:string; atGate?:()=>void; arrived:()=>void},
+  booked?: {
+    block: number;
+    match?: string;
+    atGate?: () => void;
+    arrived: (suite?: VipBox) => void;
+    inspect?: VipInput["inspect"];
+    seated?: VipInput["seated"];
+  },
   vip?: VipInput,
 ): Promise<ViewControls | undefined> {
   // A VIP chair selected on the ordinary map, in comparison or from a
@@ -60,7 +67,13 @@ export async function viewer(
           );
         });
     const match = block && boxForSeat(block, code(seat), blocks);
-    if (match) vip = { box: match.box, initial: match.chair.slot, fixture: booked?.match };
+    if (match) vip = {
+      box: match.box,
+      initial: match.chair.slot,
+      fixture: booked?.match,
+      inspect: booked?.inspect,
+      seated: booked?.seated,
+    };
   }
   const [[base, chair], roof, strip, lounge] = await Promise.all([
     fixture >= 5 ? Promise.all([venueBowl(fixture), chairModel(fixture)]) : preload(),

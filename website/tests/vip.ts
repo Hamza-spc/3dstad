@@ -172,7 +172,7 @@ console.log(
 
 // Three additional room experiences share live premium inventory, never VIP IDs.
 import { skyboxes } from "../lib/vip";
-import { insideSuite } from "../lib/suite-walk";
+import { insideSuite, leaveChair } from "../lib/suite-walk";
 const suites = new Set<string>();
 for (const venue of profiles) {
   const blocks = expandLayout(
@@ -195,6 +195,20 @@ for (const venue of profiles) {
       assert.equal(box.gate, gateCode(box.block));
       const route = vipRoute(c);
       same(route.at(route.duration, 1.6), vipView(c, 1.6));
+      for (const aspect of aspects) {
+        const seat = vipView(c, aspect);
+        const exit = leaveChair(c, seat.yaw, seat.tilt);
+        same(exit.at(0, aspect), seat);
+        for (let t = 0.45; t < exit.duration; t += 1 / 30) {
+          const { x, y } = exit.at(t, aspect).position;
+          assert(insideSuite(x, y), "Blocked exit from " + key);
+        }
+        // Verify we can actually walk into the room, not just move the camera.
+        const { position, yaw } = exit.at(exit.duration, aspect);
+        assert(position.y < -1.45);
+        for (let d = 0; d < 2; d += 0.05)
+          assert(insideSuite(position.x + d * Math.sin(yaw), position.y + d * Math.cos(yaw)));
+      }
     }
   }
 }
