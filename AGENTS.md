@@ -16,3 +16,5 @@ The State 4 website has tree ID `ef57b4f6f33a81864909cc88b23a672e3e8c3a4c`.
 “Go back to state 6” means restore the fixed local annotated tag `refs/tags/state-6` before the cinematic matchday changes. Its website tree is `36a40f606547e428e3faf130bcca394de80b345e`. Preserve the reference recording locally.
 
 “Go back to state 7” means restore the fixed local annotated tag `refs/tags/state-7` at `34295da0f9f7a1293650915ec2a1ad6cdf3ebfe3` (VIP lounge before the realism pass). Its website tree is `235df20edf42279f25d33aa4da884cda8ba047b3`. Read REALISM_HANDOFF.md and the latest PROGRESS.md entries before resuming the realism pass.
+
+“Go back to state 8” means restore the fixed annotated tag `refs/tags/state-8` for the six-venue realism release, before any Unreal Engine work. Its website tree is `844eb7d6ac733682b43fe50b7758bbc1e9c8d429`. Follow the same recovery and verification rules above.

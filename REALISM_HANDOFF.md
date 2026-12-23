@@ -2,7 +2,7 @@
 
 Paste this into a fresh Codex session on this Mac:
 
-> Open ~/Desktop/3dstad at the root, read AGENTS.md, REALISM_HANDOFF.md and the end of PROGRESS.md. Check git status including untracked files. Continue the stadium realism work from the last verified step below. Preserve all changes and fixed tags. Keep this pass local until I ask to publish it. Implement and inspect real browser views, then update the handoff. Avoid restarting completed work.
+> Open ~/Desktop/3dstad at the root, read AGENTS.md, REALISM_HANDOFF.md and the end of PROGRESS.md. Check git status including untracked files. Continue the stadium realism work from the last verified step below. Preserve all changes and fixed tags. State 8 was approved for publication. Keep further changes local until requested. Implement and inspect real browser views, then update the handoff. Avoid restarting completed work.
 
 ## Purpose and constraints
 
@@ -17,7 +17,7 @@ The root annotated state-7 points to 34295da0f9f7a1293650915ec2a1ad6cdf3ebfe3 an
 - First inspect the latest notes below. The six designs have IDs 5–10 in scripts/morocco.py. The generator supplies compact meshes shared with Blender and Three.js. The web app renders them in website/lib/stadium.ts and view.ts. The shared surface shader is in surfaces.ts. Check boards.ts and terraces.ts for additional geometry.
 - Work locally. Start via ./run.sh or reuse an existing local Spring server. Build inside website with node scripts/spring-build.mjs. A running server can use backend/target/ui via Spring static-locations. Use http://127.0.0.1:8080/?fixture=5 for Hassan II and fixture=8 for Tangier. Verify the other designs too. Avoid external mail or production data.
 - Check website with node_modules/.bin/tsc --noEmit, node_modules/.bin/jiti tests/NAME.ts for sections, walk, morocco, venues, assets, finder and vip, then npm run build. Verify camera and map images in actual Chrome, including small screens. Keep generated QA materials away from secrets.
-- The first interactive realism pass is complete locally. Follow the verification and next steps below.
+- The first interactive realism pass is saved as state-8. Follow the verification and next steps below.
 
 ### Field and perimeter
 
@@ -31,7 +31,7 @@ The initial Blender export exposed a shadowed vector variable in the seat mask. 
 
 ### Current status and reproducible checks
 
-Local only. The interactive experience uses the existing Three.js renderer and shared procedural geometry. Blender provides the editable models and Cycles renders. No Unreal Engine project or streaming server was added. No new purchases, dependencies, database migrations or deployment. The public build remains separate.
+State 8 is the approved realism release. The interactive experience uses the existing Three.js renderer and shared procedural geometry. Blender provides the editable models and Cycles renders. No Unreal Engine project or streaming server was added. No new purchases, dependencies, database migrations or deployment. Check live release status independently on Pages and Northflank.
 
 - Inspect renders/realism/index.html offline. The slider compares actual Chrome captures from State 7 and the new working tree. See renders/realism/hassan-mobile.jpg and hassan-exterior.jpg too. The six updated Blender scenes live in assets/venues. The matching 1600 × 900 PNGs are in renders/venues. The matching WebP assets are in website/public/venues.
 - Use the root repository. Run git log -1 and git status. Check port 8080 before starting the app again. This session used 127.0.0.1 on port 8080 with local PostgreSQL on port 55432, static files from backend/target/ui and outbound mail disabled. For ordinary local use the existing ./run.sh launcher is unchanged. Never point QA or new previews at production.
