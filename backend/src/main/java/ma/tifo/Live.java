@@ -3,6 +3,7 @@ package ma.tifo;
 import java.io.IOException;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
@@ -16,14 +17,19 @@ import org.springframework.web.socket.handler.*;
 @EnableWebSocket
 class SocketConfig implements WebSocketConfigurer {
   private final Live live;
+  private final String liveOrigin;
 
-  SocketConfig(Live live) {
+  SocketConfig(Live live, @Value("${tifo.live-origin:}") String liveOrigin) {
     this.live = live;
+    this.liveOrigin = liveOrigin;
   }
 
   @Override
   public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
-    registry.addHandler(live, "/api/tifo/live");
+    var registration = registry.addHandler(live, "/api/tifo/live");
+    // Pages forwards the browser Origin to a separate Spring host.
+    // Keep Spring's same-origin default for local and simulation profiles.
+    if (!liveOrigin.isBlank()) registration.setAllowedOrigins(liveOrigin);
   }
 }
 

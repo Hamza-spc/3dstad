@@ -494,3 +494,8 @@ Historical notes. The VIP room revision below supersedes the original lounge and
 ## State 8 release
 - The owner requested publication of the Blender and Three.js realism pass. State 8 preserves the six venues from 83469c1 with website tree 844eb7d6ac733682b43fe50b7758bbc1e9c8d429. All 286 present files in the nested website checkout are included. Keep the earlier tags fixed.
 - Release channels are GitHub main for Northflank and a separate production upload for Cloudflare Pages. Check public readiness, session, asset versions and booking UI after each rollout.
+
+## Live seat feed after State 8
+
+- State 8 was published to Pages and Northflank. The public API returned a regular session and stock requests succeeded, but the socket upgrade returned HTTP 403. With separate frontend and API hosts the Spring same-origin check rejected the public Pages origin. The client used its five-second polling fallback.
+- The hosted morocco-demo profile now explicitly allows https://wc2030-morocco.pages.dev for /api/tifo/live. The Pages origin check, user authorization and local same-origin behavior are unchanged. The new embedded Tomcat test reproduced the 403 before the change, then passed with a real stock notification and two rejected origins. Java 21 Maven suite passed 17 tests with six environment-specific skips. This backend-only release uses Northflank CD on main. Retain the state-8 tag unchanged.
