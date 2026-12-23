@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stadium comparison · WC 2030 Morocco</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080d17;color:#f2f6fc;font:16px system-ui,sans-serif}
+main{width:min(94vw,1280px);margin:3vh auto}
+header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:18px}
+small{font-weight:700;color:#84dfd8;letter-spacing:.12em}h1{font-size:clamp(22px,3vw,38px);margin:3px 0;letter-spacing:-.04em}
+select{background:#142033;border:1px solid #445065;padding:12px;color:white;font:inherit;border-radius:10px;max-width:100%}
+figure{margin:0;position:relative;aspect-ratio:8/5;overflow:hidden;border-radius:16px;background:#1b2b41}
+img{position:absolute;width:100%;height:100%;inset:0}
+#after{clip-path:inset(0 0 0 var(--x))}i{position:absolute;left:var(--x);height:100%;border-left:2px solid #8cf7df;filter:drop-shadow(0 0 4px black)}
+label{display:flex;gap:14px;align-items:center;margin:16px auto;font-size:14px;white-space:nowrap}
+input{flex:1;min-width:0;accent-color:#84dfd8;height:28px;cursor:ew-resize}p{font-size:14px;color:#9fb0c9}
+</style>
+<main>
+<header><div><small>WC 2030 MOROCCO / LOCAL PREVIEW</small><h1>Stadium comparison</h1></div>
+<select aria-label="Camera view">
+<option value="tangier-map">Tangier · Pitch corners</option>
+<option value="hassan-seat">Hassan II · Seat view</option>
+<option value="hassan-row">Hassan II · Concourse</option>
+<option value="tangier-row">Tangier · Seat detail</option>
+<option value="fes-map">Fès · Track and lighting</option>
+</select></header>
+<figure style="--x:45%"><img id="before" alt="Original venue"><img id="after" alt="Updated venue"><i></i></figure>
+<label>State 7<input type="range" value="45" min="0" max="100" aria-label="Comparison divider">Updated</label>
+<p>Drag the divider to compare browser captures. Move it all the way left to see the updated stadium.</p>
+</main>
+<script>
+const view=document.querySelector("select"), slider=document.querySelector("input");
+function show(){
+  for (const id of ["before","after"]) document.getElementById(id).src=view.value+"-"+id+".jpg";
+}
+view.onchange=show;
+slider.oninput=()=>document.querySelector("figure").style.setProperty("--x",slider.value+"%");
+show();
+</script>
+</html>

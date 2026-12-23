@@ -153,7 +153,7 @@ export function sectionOverlay(
         if (!bank) continue;
         ctx.beginPath();
         trace(b);
-        ctx.fillStyle = zoneLights[bank.zone] + (hover === b ? "b0" : "55");
+        ctx.fillStyle = zoneLights[bank.zone] + (hover === b ? "92" : "23");
         ctx.fill();
       }
     }
@@ -166,7 +166,7 @@ export function sectionOverlay(
     } else {
       ctx.beginPath();
       for (const b of paths.keys()) trace(b);
-      ctx.strokeStyle = "rgba(230,246,255,.69)";
+      ctx.strokeStyle = "rgba(230,246,255,.34)";
       ctx.lineWidth = 0.8;
       ctx.stroke();
     }
@@ -246,21 +246,6 @@ export function sectionOverlay(
       // A shape as well as a color distinguishes unavailable chairs, including
       // the dark seats in the yellow and black stands.
       ctx.beginPath();
-      ctx.beginPath();
-      for (const { s, x, y, scale } of chairs) {
-        if (!s.open || s.bay) continue;
-        const r = T.MathUtils.clamp(scale * 0.102, 1.38, 5.2);
-        ctx.moveTo(x + r, y);
-        ctx.arc(x, y, r, 0, 2 * Math.PI);
-      }
-      ctx.fillStyle = "#ffe293d9";
-      ctx.shadowColor = "#ffac12";
-      ctx.shadowBlur = 5;
-      ctx.fill();
-      ctx.shadowBlur = 0;
-      ctx.strokeStyle = "#ffd04e";
-      ctx.lineWidth = 1.1;
-      ctx.stroke();
       for (const { s, x, y, scale } of chairs) {
         if (s.open) continue;
         const r = T.MathUtils.clamp(scale * 0.091, 1.5, 4.2);

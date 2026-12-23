@@ -21,6 +21,22 @@ def material(col):
     mat.diffuse_color=rgba
     p['Base Color'].default_value=rgba
     p['Roughness'].default_value=.42
+    if key in ('356e3d','407b43','777a82','d5d6d6','a5a29e','afaba2'):
+        p['Roughness'].default_value=.84
+        nodes=mat.node_tree.nodes
+        tex=nodes.new('ShaderNodeTexNoise'); tex.location=(-850,-180)
+        tex.inputs['Scale'].default_value=6
+        coords=nodes.new('ShaderNodeTexCoord'); coords.location=(-1100,-180)
+        bump=nodes.new('ShaderNodeBump'); bump.location=(-490,-180)
+        bump.inputs['Strength'].default_value=.25
+        bump.inputs['Distance'].default_value=.018
+        link=mat.node_tree.links.new
+        link(coords.outputs['Object'],tex.inputs['Vector'])
+        link(tex.outputs['Fac'],bump.inputs['Height'])
+        link(bump.outputs['Normal'],p['Normal'])
+    if key in ('30485d','32495a','2d4155','44596b','394f60'):
+        p['Metallic'].default_value=.54
+        p['Roughness'].default_value=.18
     if key in ('fff2cc','ffdd91','eaf7ff','1ada84','ed2a41','ff7bae'):
         p['Emission Color'].default_value=rgba
         p['Emission Strength'].default_value=3 if key not in ('1ada84','ed2a41') else 1.7
@@ -45,9 +61,9 @@ def mesh(name,file,scale=100,color=None,replace=None):
     scene.collection.objects.link(ob)
     return ob
 
-def chairs(kind,color,points,tangier):
-    file=WEB/('venues/tangier-chair.bin' if tangier else 'chair.bin')
-    source=mesh('Chair '+kind,file,10000,bytes.fromhex(color[1:]),bytes.fromhex('2454aa') if tangier else None)
+def chairs(kind,color,points):
+    file=WEB/'venues/tangier-chair.bin'
+    source=mesh('Chair '+kind,file,10000,bytes.fromhex(color[1:]),bytes.fromhex('2454aa'))
     source.hide_render=True
     source.hide_set(True)
     data=B.data.meshes.new(kind)
@@ -84,11 +100,16 @@ def populate(meta):
             step=(delta.length-1.65)/n
             for j in range(n):
                 x,y=u.lerp(v,(.825+(j+.5)*step)/delta.length)
-                accent=int((j+1+2*(k+1)+s['block'])%[24,19,8,30,13,22][meta['design']-5]<3)
+                # Same deterministic upholstery mask as website/lib/venues.ts.
+                r,num,block=k+1,j+1,s['block']
+                seed=(num*991+r*751+block*173)%1009
+                noise=seed*seed%101
+                band=abs((r+abs(block%8-4)*2)%24-12)
+                accent=int(noise < [5,8,18,0,13,6][meta['design']-5]+max(0,4-band)*14)
                 if 'finishes' in s: accent=int(s['finishes'][k][j])
                 pts[accent].append((x,y,s['z']+s['rise']*k,yaw,s['block'],k+1,j+1))
     assert sum(map(len,pts))==meta['capacity']
-    for k,color in enumerate(palette): chairs(['primary','secondary','club','press'][k],color,pts[k],meta['id']=='tangier')
+    for k,color in enumerate(palette): chairs(['primary','secondary','club','press'][k],color,pts[k])
 
 def render(meta):
     global scene
@@ -113,33 +134,89 @@ def render(meta):
             l=(k+1)%4
             faces.append((j+k,j+l,j+l+4,j+k+4));slots.append(col)
         faces.append(tuple(j+t for t in (4,5,6,7)));slots.append((col+1)%5 if col<5 else col)
+    # Small irregular crowns instead of cuboid stand-ins in the camera
+    # frustum. Each crown is a single mesh island with a sunlit cap.
+    def tree(x,y,h):
+        j=len(vertices)
+        radius=h*rng.uniform(.31,.52)
+        shade=rng.randrange(5,8)
+        for layer in range(2):
+            for k in range(6):
+                a=(k+.3*layer)*math.pi/3
+                r=radius*rng.uniform(.68,1.15)*(1-.39*layer)
+                vertices.append((x+r*math.cos(a),y+r*math.sin(a),h*(.48+.35*layer+rng.uniform(-.12,.08))))
+        vertices.extend([(x,y,h),(x,y,-.3)])
+        for k in range(6):
+            a=j+k;b=j+(k+1)%6
+            faces.extend([(a,b,b+6,a+6),(a+6,b+6,j+12),(b,a,j+13)])
+            slots.extend([shade,shade,6])
     for x in range(-28,29):
         for y in range(-28,29):
             if max(abs(x),abs(y))<11 or rng.random()<.14: continue
             xx=x*30+rng.uniform(-3,3);yy=y*30+rng.uniform(-3,3)
             if i==0 or rng.random()<.32:
-                for k in range(5):building(xx+rng.uniform(-11,11),yy+rng.uniform(-11,11),4,4,rng.uniform(4,9),rng.randint(5,7))
+                for k in range(3):tree(xx+rng.uniform(-11,11),yy+rng.uniform(-11,11),rng.uniform(5,15))
             else:
                 ht=rng.uniform(4,24)
                 building(xx,yy,rng.uniform(6,12),rng.uniform(5,11),ht,rng.randint(0,4))
                 building(xx,yy,4,3,ht+2,1)
+    a=meta['extent']-7+[65,20,31,19,41,15][i]
+    b=a-[21,21,30,25,36,36][i]
+    power=[4.2,3.4,8,2.36,2.25,2.55][i]
+    for _ in range(245 if i==0 else 155):
+        x,y=rng.uniform(-310,310),rng.uniform(-310,310)
+        if (abs(x)/(a+49))**power+(abs(y)/(b+49))**power<1: continue
+        for k in range(12):
+            tree(x+rng.uniform(-10,10),y+rng.uniform(-10,10),rng.uniform(5,13))
+    # Low ridges behind the site fall into warmer atmospheric haze.
+    for n in range(3):
+        for k in range(256):
+            angle=k*math.tau/256
+            radius=930+340*n
+            height=(68+n*58+26*math.sin(8*angle+n)+16*math.cos(27*angle)+rng.uniform(-7,7))
+            if i==0:
+                # The lower Hassan II camera sees beyond the tree line.
+                # Use shallow, overlapping foothills so the horizon stays open.
+                radius=1050+280*n
+                height=16+n*7+11*math.sin(11*angle+n)+3*math.cos(41*angle)
+            j=len(vertices)
+            for d,z in [(radius-(340 if i==0 else 150),-.9 if i==0 else 0),(radius,height)]:
+                vertices.append((math.cos(angle)*d,math.sin(angle)*d,z))
+            if k:
+                faces.append((j-2,j-1,j+1,j));slots.append(8+n)
     buildings=B.data.meshes.new('Outskirts')
     buildings.from_pydata(vertices,[],faces)
-    for tone in ('b8aca0','eee6d8','bc967f','cfc1af','dbc2a5','446043','264734','476847'):
+    for tone in ('b8aca0','eee6d8','bc967f','cfc1af','dbc2a5','435222','172d1e','314627','7b848a','a0998d','c7b59e'):
         buildings.materials.append(material(bytes.fromhex(tone)))
     buildings.polygons.foreach_set('material_index',slots)
+    if i==0:
+        for polygon in buildings.polygons:
+            if polygon.material_index>=5: polygon.use_smooth=True
     scene.collection.objects.link(B.data.objects.new('Outskirts',buildings))
     populate(meta)
     scene.world=B.data.worlds.new("Tangier daylight" if i==3 else "Dusk")
     scene.world.use_nodes=True
     sky=scene.world.node_tree.nodes['Background'].inputs[0]
-    sky.default_value=(.54,.66,.88,1) if i==3 else (.42,.55,.78,1)
+    # Gradient on the actual sky dome, with separate camera and diffuse energy.
+    world=scene.world.node_tree
+    tex=world.nodes.new('ShaderNodeTexCoord')
+    separate=world.nodes.new('ShaderNodeSeparateXYZ')
+    ramp=world.nodes.new('ShaderNodeValToRGB')
+    tex.location=(-940,80); separate.location=(-730,80); ramp.location=(-520,80)
+    ramp.color_ramp.elements[0].color=(1.32,1.14,.91,1) if i!=3 else (1.16,1.3,1.5,1)
+    ramp.color_ramp.elements[1].position=.5
+    ramp.color_ramp.elements[1].color=(.15,.35,.7,1)
+    world.links.new(tex.outputs['Generated'],separate.inputs[0])
+    world.links.new(separate.outputs['Z'],ramp.inputs[0])
+    world.links.new(ramp.outputs[0],sky)
+    world.nodes['Background'].inputs[1].default_value=.43
+    scene.view_settings.look='AgX - Medium High Contrast'
     sun=B.data.lights.new('Atlas sun','SUN')
-    sun.color=(1,.81,.65) if i!=3 else (1,.925,.79)
-    sun.energy=3.7 if i!=3 else 4.4
-    sun.angle=.12
+    sun.color=(1,.74,.48) if i!=3 else (1,.925,.79)
+    sun.energy=5.4 if i!=3 else 4.4
+    sun.angle=.055
     lamp=B.data.objects.new('Atlas sun',sun);scene.collection.objects.link(lamp)
-    lamp.rotation_euler=(.37,-.81,.11) if i==3 else (.65,-.87,.11)
+    lamp.rotation_euler=(.37,-.81,.11) if i==3 else (.32,-1.07,.43)
     for j in range(12):
         u=j*math.pi/6
         l=B.data.lights.new('Floodlights','POINT'); l.energy=4500 if i!=3 else 0
@@ -153,7 +230,31 @@ def render(meta):
     center=Vector((0,0,[22,20,8,19,5,6][i]))
     cam.location=center+Vector((math.sin(yaw)*math.cos(elev),-math.cos(yaw)*math.cos(elev),math.sin(elev)))*meta['extent']*[4.45,3.85,3.96,3.4,4.05,3.68][i]
     cam.rotation_euler=(center-cam.location).to_track_quat('-Z','Y').to_euler()
-    cam.data.lens=40
+    cam.data.lens=40;cam.data.clip_end=4800
+    # A small amount of air perspective pulls distant geometry off the rim.
+    for index,mat in enumerate(buildings.materials):
+        nodes=mat.node_tree.nodes
+        camera=nodes.new('ShaderNodeCameraData'); camera.location=(-780,-190)
+        falloff=nodes.new('ShaderNodeMapRange'); falloff.location=(-525,-190)
+        falloff.inputs['From Min'].default_value=meta['extent']*4.5
+        falloff.inputs['From Max'].default_value=meta['extent']*9.2
+        falloff.inputs['To Max'].default_value=.27 if index>=8 else .085
+        properties=nodes['Principled BSDF'].inputs
+        properties['Emission Color'].default_value=(.61,.77,.94,1)
+        mat.node_tree.links.new(camera.outputs['View Distance'],falloff.inputs[0])
+        mat.node_tree.links.new(falloff.outputs[0],properties['Emission Strength'])
+    if i==0:
+        mat=land.data.materials[0]
+        nodes=mat.node_tree.nodes
+        cam_depth=nodes.new('ShaderNodeCameraData')
+        falloff=nodes.new('ShaderNodeMapRange')
+        falloff.inputs['From Min'].default_value=810
+        falloff.inputs['From Max'].default_value=2200
+        falloff.inputs['To Max'].default_value=.51
+        surface=nodes['Principled BSDF'].inputs
+        surface['Emission Color'].default_value=(.75,.8,.9,1)
+        mat.node_tree.links.new(cam_depth.outputs['View Distance'],falloff.inputs[0])
+        mat.node_tree.links.new(falloff.outputs[0],surface['Emission Strength'])
     scene.render.engine='CYCLES'
     scene.cycles.samples=int(os.getenv('SPP','5'));scene.cycles.max_bounces=2;scene.cycles.use_denoising=True
     prefs=B.context.preferences.addons['cycles'].preferences
@@ -169,7 +270,7 @@ def render(meta):
     scene.render.filepath=str(file)
     B.ops.wm.save_as_mainfile(filepath=str(ROOT/'assets/venues'/(slug+'.blend')),compress=True)
     B.ops.render.render(write_still=True)
-    subprocess.run([shutil.which('cwebp') or '/opt/homebrew/bin/cwebp','-quiet','-q','91',str(file),'-o',str(WEB/'venues'/(slug+'.webp'))],check=True)
+    subprocess.run([shutil.which('cwebp') or '/opt/homebrew/bin/cwebp','-quiet','-q',('78' if i==0 else '88'),str(file),'-o',str(WEB/'venues'/(slug+'.webp'))],check=True)
     print("READY",slug,flush=True)
 
 for meta in json.loads((ROOT/'website/lib/morocco.json').read_text()):

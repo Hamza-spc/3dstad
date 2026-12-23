@@ -2,7 +2,7 @@ import { surfaces } from "./surfaces";
 import { lightScene } from "./lighting";
 import { graphicsKey } from "./day";
 import * as T from "three";
-import { districtLife } from "./district";
+import { districtLife, districtLighting } from "./district";
 import { geometry, venueMeshes, interior, recolor, seatFinish, seatPalette, rgb } from "./venues";
 import themes, { accessType, scaleFor } from "./designs";
 import { bayModel, chairModel, venueBowl } from "./venues";
@@ -96,9 +96,10 @@ function material(cutaway = false) {
     vertexColors: true,
     vertexShader: `
  ${chairTransform}
- varying vec3 worldPos,normalDir,base;
+ varying vec3 worldPos,normalDir,base,chairPoint;
  void main(){
  vec4 p=vec4(position,1.);
+ chairPoint=position;
  base=color;
  normalDir=normal;
  #ifdef USE_INSTANCING
@@ -112,67 +113,46 @@ function material(cutaway = false) {
     fragmentShader: `
  ${cutaway ? "uniform float cutaway;" : ""}
  uniform bool daylight;
- varying vec3 worldPos,normalDir,base;
+ #ifdef DISTRICT
+ uniform sampler2D siteLight;
+ #endif
+ varying vec3 worldPos,normalDir,base,chairPoint;
  ${surfaces}
  void main(){
  ${cutaway ? "if(length(worldPos.xy)<cutaway) discard;" : ""}
  #ifdef USE_INSTANCING
-   gl_FragColor=vec4(surface(worldPos,normalDir,base,.78),1.);
+   gl_FragColor=vec4(surface(worldPos,normalDir,base,chairPoint.z),1.);
    return;
  #endif
- if(worldPos.z>-.25 && length(worldPos.xy/vec2(160.,140.))<1.15){
+ #ifndef DISTRICT
    gl_FragColor=vec4(surface(worldPos,normalDir,base,-1.),1.);
-   return;
- }
- vec3 c=base;
- vec3 p=worldPos;
- float n=abs(dot(normalize(normalDir),normalize(vec3(.35,-.5,1.))));
- float r=length(max(abs(p.xy)-vec2(54.,34.),0.));
- float grain=fract(sin(dot(floor(p.xy*55.),vec2(14.361,5.181)))*17114.91);
- #ifdef USE_INSTANCING
- c*=.64+.55*n;
- c+=.052*abs(normalDir.z);
  #else
- if(p.z<-.38){
- float a=smoothstep(49.,57.,r);
- float ring=1.-smoothstep(.06,.19,abs(mod(r,6.)-3.));
- float pool=pow(max(0.,cos(atan(p.y,p.x)*7.+.4)),4.);
- c=vec3(.035,.046,.081)+a*(.18+.82*pool)*exp(-.041*max(0.,r-55.))*vec3(.53,.386,.27);
- c+=.025*grain+.035*ring;
- }else if(r>45. || p.z>31.){
- float lamp=.48+.52*pow(max(0.,cos(atan(p.y,p.x)*12.+.4)),4.);
- float lit=smoothstep(.82,1.,max(max(c.r,c.g),c.b));
- c*=mix(.43+.42*n+.36*lamp,.98+.14*n,lit);
- c+=.014*grain;
- if(p.z<.08)c*=.74+.32*lamp;
- float fog=smoothstep(81.,175.,r);
- c=mix(c,vec3(.036,.055,.10),fog*.74);
- }else if(p.z<.02&&c.g>c.r){
- c*=.83+.22*exp(-.00058*dot(p.xy,p.xy));c+=.042*grain;
- }else if(c.r>.9&&c.g<.24){c*=vec3(1.,.68,1.);}
- else if(c.r<.94){c*=.30+.28*n;c+=.018*grain;
-    float bank=cos(p.x*.32)*cos(p.y*.28);
-    c*=.88+.17*bank;
-    if(r>42.&&p.z>23.)c+=vec3(.12,.15,.2)*smoothstep(27.,30.,p.z);}
- #endif
- float shade=.87+.16*cos(p.x*.045+p.y*.025);
- if(p.z>=0.&&r<44.){
- float wash=exp(-pow(abs((p.x+18.)*.013+(p.y-15.)*.038),2.));
- c+=vec3(.13,.094,.06)*wash;
- }
+ vec3 p=worldPos;
+ vec3 ao=texture2D(siteLight,p.xy/610.+.5).rgb;
+ float radius=max(abs(p.x),abs(p.y));
+ float grain=texture2D(grit,p.xy*.033).r-.5;
+ vec3 normal=normalize(normalDir);
+ float facing=abs(dot(normal,normalize(vec3(-.47,-1.,.63))));
+ bool ground=p.z<.04;
+ vec3 albedo=ground?base*(.88+.24*grain):base;
+ if(p.z<-.38) albedo=vec3(.41,.48,.43);
+ float contact=ground?1.-.6*ao.g:1.;
+ vec3 lit;
+ vec3 sky;
  if(daylight){
-   vec3 sun = normalize(vec3(-.5,.34,.8));
-   float incidence=abs(dot(normalize(normalDir),sun));
-   vec3 albedo=base;
-   if(p.z<-.38) albedo=vec3(.64,.70,.62)+.04*grain;
-   vec3 lit=albedo*(mix(vec3(.60,.68,.79),vec3(.53,.38,.32),sunset)+mix(vec3(.50,.42,.29),vec3(.90,.43,.19),sunset)*incidence);
-   if(p.z<.04 && r<36.)lit*=.88+.13*smoothstep(-45.,-24.,p.y-.22*p.x);
-   gl_FragColor=vec4(mix(lit+.014*grain,mix(vec3(.77,.88,.97),vec3(.96,.68,.46),sunset),smoothstep(85.,264.,r)),1.);
-   return;
+   vec3 sun=mix(vec3(.54,.48,.39),vec3(.91,.52,.24),sunset);
+   vec3 fill=mix(vec3(.58,.64,.73),vec3(.48,.34,.31),sunset);
+   lit=albedo*(fill+sun*facing*(ground?1.-.86*ao.b:1.));
+   sky=mix(vec3(.77,.88,.97),vec3(.96,.68,.46),sunset);
+ }else{
+   vec3 pool=vec3(1.,.7,.36)*ao.r;
+   lit=albedo*(vec3(.21,.27,.39)*(.74+.33*facing)+pool);
+   if(base.r>.97 && base.g>.77) lit=base*1.18;
+   sky=vec3(.0353,.051,.098);
  }
- // Fade the district into the same night sky beyond the last buildings.
- float edge=smoothstep(242.,304.,max(abs(p.x),abs(p.y)));
- gl_FragColor=vec4(mix(c*shade,vec3(.0353,.051,.098),edge),1.);
+ float fade=smoothstep(daylight?174.:220.,305.,radius);
+ gl_FragColor=vec4(mix(lit*contact,sky,fade),1.);
+ #endif
  }`,
   });
 }
@@ -431,12 +411,25 @@ export async function stadium(
     skin.uniforms = { ...shade.uniforms, cutaway: { value: 0 } };
     signal.addEventListener("abort", () => skin.dispose(), { once: true });
   }
+  // Classify by mesh. A radial shader switch bisected the broad canopy
+  // and split the exterior paving into two differently lit rings.
+  const outside = context ? material() : shade;
+  if (outside !== shade) {
+    outside.defines = { DISTRICT: 1 };
+    const siteLight = districtLighting(district);
+    outside.uniforms = { ...shade.uniforms, siteLight: { value: siteLight } };
+    signal.addEventListener("abort", () => {
+      siteLight.dispose();
+      outside.dispose();
+    }, { once: true });
+  }
   const facade = new T.Mesh(shell, skin);
   const canopy = new T.Mesh(roof, skin),
-    surroundings = new T.Mesh(district, shade);
+    surroundings = new T.Mesh(district, outside);
   scene.add(
     facade,
-    ...[plaza, bowl].map((g) => new T.Mesh(g, shade)),
+    new T.Mesh(plaza, outside),
+    new T.Mesh(bowl, shade),
     surroundings,
     canopy,
   );
@@ -444,7 +437,7 @@ export async function stadium(
   const matrix = new T.Matrix4();
   const detailLimit = 3700;
   function detail(source: T.BufferGeometry, color: string) {
-    const g = fixture === 8 && source === chair
+    const g = fixture >= 5 && source === chair
       ? recolor(source, { 0x2454aa: color })
       : tint(source.clone(), rgb(color));
     const mesh = new T.InstancedMesh(g, shade, detailLimit);

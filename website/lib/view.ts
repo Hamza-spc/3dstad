@@ -101,9 +101,10 @@ export async function viewer(
     vertexColors: true,
     vertexShader: `
  ${chairTransform}
- varying vec3 tint,loc,n;
+ varying vec3 tint,loc,n,chairPoint;
  varying float chairHeight;
  void main(){
+ chairPoint=position;
  chairHeight=-1.;
  vec4 p=vec4(position,1.);
  n=normal;
@@ -118,7 +119,7 @@ export async function viewer(
  }`,
     fragmentShader: `
  uniform bool daylight;
- varying vec3 tint,loc,n;
+ varying vec3 tint,loc,n,chairPoint;
  varying float chairHeight;
  ${surfaces}
  void main(){

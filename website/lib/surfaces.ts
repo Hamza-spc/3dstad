@@ -112,6 +112,24 @@ const vec3 white=vec3(1.);
 vec3 film(vec3 x) {
   return sqrt(clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.));
 }
+// Signed distances in metres, shared by the aerial and seated cameras.
+// Retain a subpixel fringe around paint at high viewing distances.
+float boxStripe(vec2 q, vec2 halfSpan) {
+  vec2 d=abs(q)-halfSpan;
+  return abs(max(d.x,d.y));
+}
+float stripeDistance(vec2 uv){
+  vec2 a=abs(uv);
+  float d=min(a.x,boxStripe(uv,vec2(52.5,34.)));
+  float r=length(a);
+  d=min(d, min(abs(r-9.15),r-.066));
+  vec2 goal=vec2(52.5-a.x,a.y);
+  d=min(d,boxStripe(goal-vec2(8.25,0.),vec2(8.25,20.16)));
+  d=min(d,boxStripe(goal-vec2(2.75,0.),vec2(2.75,9.16)));
+  float penalty=length(goal-vec2(11.,0.));
+  d=min(d,min(penalty-.055,max(abs(penalty-9.15),16.5-goal.x)));
+  return min(d,abs(length(a-vec2(52.5,34.))-1.));
+}
 vec3 surface(vec3 p, vec3 normalDir, vec3 base, float chair) {
   vec3 n=normalize(normalDir);
   vec3 v=normalize(cameraPosition-p);
@@ -125,18 +143,49 @@ vec3 surface(vec3 p, vec3 normalDir, vec3 base, float chair) {
   vec3 fill=daylight?mix(vec3(.44,.59,.82),vec3(.29,.30,.46),sunset):vec3(.29,.4,.59);
   vec3 illuminant=daylight?lamp*direct:vec3(.69,.82,1.)*(.47+.53*beams);
   if(!daylight)sun=normalize(vec3(.34,-.35,1.));
-  bool lawn=p.z<.005 && p.z>-.04 && base.g>base.r && abs(p.y)<37.6 && abs(p.x)<57.1;
-  if(lawn){
+  bool grassPlane=p.z<-.005 && p.z>-.016 && base.g>base.r+.08 && base.g>base.b;
+  bool whitePaint=abs(p.z)<.032 && distance(base,vec3(244.,246.,242.)/255.)<.003;
+  if(grassPlane||whitePaint){
     vec2 uv=p.xy;
-    float fleck=texture2D(grit,uv*.21).r-.5;
-    float variation=texture2D(grit,uv*.013).r-.5;
-    float cut=.5+.5*sin(uv.x*.55116+.1*variation);
-    vec3 grass=mix(vec3(.05,.256,.056),vec3(.119,.368,.077),smoothstep(.39,.61,cut));
-    grass*=.93+.1*base.g+.44*fleck+.22*variation+.029*cos(uv.y*1.96);
-    grass*=.973+.054*smoothstep(-.1,.1,cos(uv.y*.557));
-    float wash=1.14-.34*smoothstep(18.,62.,length(uv))+.11*beams;
-    vec3 turf=grass*(fill*.57+(daylight?illuminant*.57:vec3(.62,.83,.74)*wash));
-    return film(turf*.73);
+    vec2 a=abs(uv);
+    float edge=max(a.x-52.5,a.y-34.);
+    float grain=texture2D(grit,uv*vec2(.28,.47)).r-.5;
+    float mottling=texture2D(grit,uv*.017).r-.5;
+    float broad=texture2D(grit,uv*.0027+vec2(.61,.47)).r-.5;
+    float bend=.022*mottling+.008*sin(uv.y*.59);
+    float cut=smoothstep(-.10,.10,sin(uv.x*.598399+bend));
+    float crossCut=smoothstep(-.16,.16,cos(uv.y*.646));
+    float wear=exp(-.15*pow(abs(a.x-51.),2.)-.034*a.y*a.y)
+       +.38*exp(-.053*dot(uv,uv))+.55*exp(-.32*pow(abs(a.x-41.5),2.)-.32*a.y*a.y);
+    vec3 grass=mix(vec3(.043,.191,.049),vec3(.063,.253,.071),cut);
+    grass=mix(grass,vec3(.145,.176,.06),clamp(wear*(.35+.32*mottling),0.,.65));
+    grass*=.97+.059*crossCut+.42*grain+.27*mottling+.22*broad;
+    grass=mix(grass,vec3(.025,.119,.082)*(.98+.28*mottling+.34*grain),
+              .72*smoothstep(.76,3.65,edge+.5*mottling));
+    float mark=stripeDistance(uv);
+    // At a shallow seat angle the depth footprint is much longer than
+    // the width of a pixel. Filter across a line, not down its length.
+    vec2 dxUv=dFdx(uv), dyUv=dFdy(uv);
+    float px=max(length(dxUv),length(dyUv));
+    // Signed coordinates keep the footprint continuous across the paint.
+    if(a.x<.9 && abs(length(uv)-9.15)>.45 && a.y<33.5)
+      px=length(vec2(dxUv.x,dyUv.x));
+    px=clamp(px,.015,1.1);
+    float line=1.-smoothstep(.056-.20*px,.062+.79*px,mark);
+    float chalk=line*(1.-smoothstep(.08,.12+px,edge))*(.93+.11*grain);
+    vec3 field=mix(grass,vec3(.88,.91,.82),chalk);
+    float wash=1.15-.33*smoothstep(18.,67.,length(uv))+.08*beams;
+    float penumbra=smoothstep(-3.1,2.6,rim-18.*sunset);
+    vec3 lighting=daylight ? fill*.56+lamp*(.55*penumbra+.045) : vec3(.65,.86,.78)*wash;
+    vec2 q=vec2(a.x-53.5,max(0.,a.y-3.72));
+    float frame=length(max(abs(q)-vec2(1.,0.),0.));
+    float shadow=1.-.28*exp(-2.1*frame*frame);
+    if(daylight){
+      vec2 foot=uv-vec2(sign(uv.x)*52.5,sign(uv.y)*3.72);
+      float h=clamp(foot.y,0.,3.85);
+      shadow*=1.-.46*exp(-26.*pow(abs(foot.x-.47*h),2.)-12.*pow(abs(foot.y-h),2.));
+    }
+    return film(field*lighting*shadow*.70);
   }
   vec3 local=p-gateOrigin;
   float tunnel=0.;
@@ -165,6 +214,24 @@ vec3 surface(vec3 p, vec3 normalDir, vec3 base, float chair) {
   if(concrete)rgb*=.94+.37*grain+.14*(texture2D(grit,uv*.048).r-.5);
   float ao=.68+.32*up;
   if(plastic)ao=(.47+.49*smoothstep(.08,.86,chair))*(.94+.06*up);
+  // Recess under the backrest, raised edge and injection-moulded ribs.
+  if(plastic && chair>.39 && dist<16.){
+    float x=abs(chairPoint.x);
+    float edge=smoothstep(.18,.22,x);
+    float seat=smoothstep(.41,.48,chair)*(1.-smoothstep(.49,.57,chair));
+    float rib=smoothstep(.56,.6,chair)*(1.-smoothstep(.74,.78,chair));
+    float grooves=cos(165.*x);
+    rgb*=1.+.11*edge+.036*rib*grooves;
+    ao*=1.-.28*seat*smoothstep(.01,.145,chairPoint.y);
+    rough=clamp(rough+.024*rib*grooves-.055*edge,.23,.5);
+  }
+  bool glass=!plastic && p.z>6. && up<.05 && base.b>base.r+.12 && luma<.34 && sat>.13;
+  if(glass){
+    float reflection=pow(1.-abs(dot(v,n)),3.);
+    rgb*=.76+.52*reflection+.09*sin(3.4*p.z);
+    rough=.19;
+    metal=.65;
+  }
   if(tunnel>0.){
     float pool=pow(.5+.5*cos((depth-.5)*3.14159),2.);
     vec3 light=vec3(.66,.82,1.0)*(.38+.32*pool+.24*up);
@@ -194,7 +261,15 @@ vec3 surface(vec3 p, vec3 normalDir, vec3 base, float chair) {
     c+=(1.-smoothstep(13.,48.,dist))*(min(spec,vec3(1.5))+
       env*(F0+.22*pow(1.-nv,4.))*(1.-rough)*ao*(1.-.67*tunnel));
   }
-  if(!plastic && luma>.88 && (tunnel>.0 || p.z>24.))c+=base*(daylight?.55:1.65);
+  // Separate self-lit luminaires from the pale tensile roof membrane.
+  bool lampPanel=distance(base,vec3(255.,242.,204.)/255.)<.003 ||
+                 distance(base,vec3(234.,247.,255.)/255.)<.003;
+  if(!plastic && (lampPanel || (luma>.88 && tunnel>0.)))c+=base*(daylight?.55:1.65);
+  if(!plastic && !daylight && luma>.82 && p.z>6. && !lampPanel){
+    float shafts=pow(max(0.,cos(atan(p.y,p.x)*24.)),6.);
+    c*=.58+.18*beams;
+    c+=vec3(.21,.112,.046)*shafts*exp(-.04*p.z);
+  }
   if(plastic && base.g>.93 && base.b>.92 && base.r<.2)c+=vec3(.02,.36,.42);
   vec3 haze=daylight?mix(vec3(.76,.87,.98),vec3(1.,.64,.39),sunset):vec3(.11,.21,.35);
   return mix(film(c*.77),haze,(daylight?.145:.12)*smoothstep(32.,215.,dist));

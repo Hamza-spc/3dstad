@@ -55,12 +55,16 @@ export function seatFinish(design: number, block: number, q: Seat) {
   return finish === undefined ? Number(accent(design, block, q)) : Number(finish);
 }
 
-// Same parametric upholstery masks as scripts/venues.py. Keep row and seat
+// Same parametric upholstery masks as scripts/venues.py and morocco_blender.py. Keep row and seat
 // identities independent of material, picking and the reservation ledger.
 export function accent(fixture: number, b: number, q: Seat) {
   const [r, n] = q;
-  if (fixture >= 5)
-    return (n + 2 * r + b) % [24, 19, 8, 30, 13, 22][fixture - 5] < 3;
+  if (fixture >= 5) {
+    const seed = (n * 991 + r * 751 + b * 173) % 1009;
+    const noise = (seed * seed) % 101;
+    const band = Math.abs((r + Math.abs((b % 8) - 4) * 2) % 24 - 12);
+    return noise < [5, 8, 18, 0, 13, 6][fixture - 5] + Math.max(0, 4 - band) * 14;
+  }
   switch (fixture) {
     case 0:
       return r === 4 || r === 13 || r === 14 || (n + r) % 28 < 2;
@@ -108,7 +112,9 @@ export function interior(source: T.BufferGeometry, theme: Venue) {
 let roofCache: { design: number; data: Promise<T.BufferGeometry> } | undefined;
 export function venueRoof(design: number) {
   if (roofCache?.design !== design) {
-    const data = geometry("venues/" + themes[design].id + "-roof", 100);
+    const data = geometry("venues/" + themes[design].id + "-roof", 100).then(g =>
+      design === 5 ? smoothShell(g, [0xf6f1e1, 0xdddcd1, 0xeef0e8, 0xfff9e7], 0.88) : g,
+    );
     roofCache = { design, data };
     data.catch(() => {
       if (roofCache?.data === data) roofCache = undefined;
@@ -149,11 +155,35 @@ export function venueBowl(design: number) {
   return bowlCache.data;
 }
 let chairCache: Promise<T.BufferGeometry> | undefined;
-let tangierChair: Promise<T.BufferGeometry> | undefined;
+// The compact triangle stream has no shared indices. Average only the
+// fabric or plastic within a crease, keeping fasteners and edges crisp.
+function smoothShell(g: T.BufferGeometry, materials = [0x2454aa], crease = 0.6) {
+  const { position, color, normal } = g.attributes;
+  const groups = new Map<string, number[]>();
+  for (let i = 0; i < position.count; i++) {
+    const id = (Math.round(color.getX(i) * 255) << 16) |
+      (Math.round(color.getY(i) * 255) << 8) | Math.round(color.getZ(i) * 255);
+    if (!materials.includes(id)) continue;
+    const key = [position.getX(i), position.getY(i), position.getZ(i)].join();
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key)!.push(i);
+  }
+  for (const group of groups.values()) {
+    const faces = group.map(i => new T.Vector3().fromBufferAttribute(normal, i));
+    group.forEach((i, k) => {
+      const avg = new T.Vector3();
+      for (const n of faces) if (faces[k].dot(n) > crease) avg.add(n);
+      avg.normalize();
+      normal.setXYZ(i, avg.x, avg.y, avg.z);
+    });
+  }
+  return g;
+}
+let mouldedChair: Promise<T.BufferGeometry> | undefined;
 export function chairModel(design?: number) {
-  if (design === 8) {
-    return (tangierChair ??= geometry("venues/tangier-chair", 10000).catch(e => {
-      tangierChair = undefined;
+  if (design !== undefined && design >= 5) {
+    return (mouldedChair ??= geometry("venues/tangier-chair", 10000).then(smoothShell).catch(e => {
+      mouldedChair = undefined;
       throw e;
     }));
   }

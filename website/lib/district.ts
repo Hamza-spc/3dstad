@@ -187,3 +187,47 @@ export function districtLife(
       id = window.setTimeout(redraw, 1000 / (tier === 4 ? 24 : 15));
   };
 }
+
+// Bake light pools and building footprints once, from the district mesh.
+// 512² covers the 610 m site without shadow-map passes on mobile GPUs.
+export function districtLighting(district: T.BufferGeometry) {
+  const side = 512, scale = side / 610;
+  const pixels = new Uint8Array(side * side * 4);
+  function pool(x: number, y: number, w: number, h: number, radius: number, channel: number) {
+    const x0 = (x + 305) * scale, y0 = (y + 305) * scale;
+    const width = w * scale, height = h * scale, r = radius * scale;
+    for (let j = Math.max(0, Math.floor(y0 - height - r)); j < Math.min(side, y0 + height + r); j++) {
+      const dy = Math.max(0, Math.abs(j + .5 - y0) - height);
+      for (let i = Math.max(0, Math.floor(x0 - width - r)); i < Math.min(side, x0 + width + r); i++) {
+        const dx = Math.max(0, Math.abs(i + .5 - x0) - width);
+        const index = (j * side + i) * 4 + channel;
+        const a = Math.max(0, 1 - (dx * dx + dy * dy) / (r * r));
+        pixels[index] = Math.max(pixels[index], Math.round(a * a * 255));
+      }
+    }
+  }
+  const { color, position } = district.attributes;
+  // Mesh.box emits 12 triangles. The first two form its top quad.
+  for (let i = 0; i + 35 < position.count; i += 3) {
+    const key = (Math.round(color.getX(i) * 255) << 16) |
+      (Math.round(color.getY(i) * 255) << 8) | Math.round(color.getZ(i) * 255);
+    if (![0xffdd91, 0x999fa5, 0xa98669, 0xbbac91, 0x604832, 0x846045, 0x745038].includes(key)) continue;
+    const x = (position.getX(i) + position.getX(i + 2)) / 2;
+    const y = (position.getY(i) + position.getY(i + 2)) / 2;
+    const z = position.getZ(i);
+    if (key === 0xffdd91) {
+      pool(x, y, 0, 0, 12, 0);
+    } else {
+      const w = Math.abs(position.getX(i) - x), h = Math.abs(position.getY(i) - y);
+      pool(x, y, w, h, w > 1 ? 7 : 3.2, 1);
+      for (let step = 1; step <= 5; step++) {
+        pool(x + z * step * .14, y + z * step * .29, w, h, 2.4, 2);
+      }
+    }
+    i += 33;
+  }
+  const map = new T.DataTexture(pixels, side, side);
+  map.magFilter = map.minFilter = T.LinearFilter;
+  map.needsUpdate = true;
+  return map;
+}

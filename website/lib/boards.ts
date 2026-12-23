@@ -1,6 +1,6 @@
 import { mediaUrl } from "./media";
 import * as T from "three";
-import { venueBanks } from "./designs";
+import { venueBanks, venueFor } from "./designs";
 import type { software } from "./software";
 
 // The two original logos are baked into one strip by qa/prepare-boards.mjs.
@@ -22,7 +22,9 @@ export function loadBoards() {
   }));
 }
 
-function tangierRibbon(sponsors: HTMLCanvasElement) {
+function venueRibbon(sponsors: HTMLCanvasElement, design: number) {
+  const venue = venueFor(design);
+  if (!venue) return sponsors;
   const strip = document.createElement("canvas");
   strip.width = 4096;
   strip.height = 160;
@@ -40,12 +42,12 @@ function tangierRibbon(sponsors: HTMLCanvasElement) {
   g.fillStyle = "#ffffff";
   g.font = "bold 117px Arial, sans-serif";
   g.textAlign = "center";
-  g.fillText("GRAND STADE DE TANGER", 1024, 122);
+  g.fillText(design === 8 ? "GRAND STADE DE TANGER" : venue.name.toUpperCase(), 1024, 122, 1910);
   g.fillStyle = "#095137";
   g.fillRect(2048, 0, 512, 160);
   g.fillStyle = "#ffffff";
   g.font = "bold 83px Arial, sans-serif";
-  g.fillText("TANGER", 2304, 112);
+  g.fillText(design === 8 ? "TANGER" : venue.city.toUpperCase(), 2304, 112, 462);
   g.fillStyle = "#f5f6f7";
   g.fillRect(2560, 0, 1536, 160);
   g.drawImage(sponsors, 2560, 20, 1536, 120);
@@ -62,8 +64,8 @@ export function boardGeometry(design: number) {
   for (const level of new Set(banks.map((b) => b.level))) {
     const ring = banks.filter((b) => b.level === level);
     const pitch = level === 0;
-    const height = design === 8 ? (pitch ? 0.91 : 1.19) : (pitch ? 1.54 : 1.95);
-    const bottom = pitch ? 0.025 : ring[0].z - height - 0.035;
+    const height = pitch ? 0.94 : 1.14;
+    const bottom = pitch ? 0.055 : ring[0].z - height - 0.035;
     const points = ring.map(({ corners: [a, , c] }) => {
       const pt = new T.Vector2(...a);
       return pt.addScaledVector(
@@ -71,14 +73,14 @@ export function boardGeometry(design: number) {
           .clone()
           .sub(new T.Vector2(...c))
           .normalize(),
-        pitch ? 1.88 : 0.13,
+        pitch ? 1.055 : 0.13,
       );
     });
     const lengths = points.map((v, i) =>
       v.distanceTo(points[(i + 1) % points.length]),
     );
     const circumference = lengths.reduce((a, b) => a + b, 0);
-    const repeats = Math.max(1, Math.round(circumference / (height * (design === 8 ? 25.6 : 12.8))));
+    const repeats = Math.max(1, Math.round(circumference / (height * 25.6)));
     let travelled = 0;
     for (let i = 0; i <= points.length; i++) {
       const { x, y } = points[i % points.length],
@@ -110,7 +112,7 @@ export function displayBoards(
   if (!strip || design < 5)
     return (scene: T.Scene, camera: T.PerspectiveCamera) =>
       renderer.render(scene, camera);
-  if (design === 8) strip = tangierRibbon(strip);
+  strip = venueRibbon(strip, design);
   const geo = boardGeometry(design);
   const texture = new T.CanvasTexture(strip);
   texture.wrapS = T.RepeatWrapping;
@@ -132,8 +134,16 @@ export function displayBoards(
       void main(){
         vec2 p=vec2((gl_FrontFacing?panel.x:-panel.x)+phase,panel.y);
         vec3 c=texture2D(art,p).rgb;
-        float scan=1.-smoothstep(.008,.03,fwidth(p.y));
-        c*=1.-.085*scan*cos(201.062*p.y);
+        // Cabinet joints stay still as the artwork moves behind them.
+        vec2 dp=fwidth(panel);
+        float joint=abs(fract(panel.x*22.+.5)-.5);
+        float bezel=smoothstep(.004,.011,joint);
+        float edge=min(panel.y,1.-panel.y);
+        float trim=smoothstep(.014,.036,edge);
+        float visible=1.-smoothstep(.003,.018,dp.y);
+        float dots=.5+.25*cos(402.12*panel.y)+.25*cos(402.12*panel.x*25.6);
+        c=mix(vec3(.045,.061,.087),c*.88+.018,trim);
+        c*=mix(1.,(.67+.33*bezel)*(.73+.36*dots),visible);
         gl_FragColor=vec4(c,1.);
       }`,
   });
@@ -146,7 +156,7 @@ export function displayBoards(
   let camera: T.PerspectiveCamera;
   function paint(time: number) {
     last = time;
-    const period = design === 8 ? 13600 : 6800;
+    const period = 13600;
     phase.value = motion.matches ? 0 : (time % period) / period;
     if (renderer instanceof T.WebGLRenderer) {
       // Keep the existing depth buffer, so chairs and people-facing rails

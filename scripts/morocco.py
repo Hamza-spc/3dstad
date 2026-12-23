@@ -35,6 +35,11 @@ def perimeter(a,b,p,n):
         return mix(points[i-1],points[i],(d-arc[i-1])/(arc[i]-arc[i-1]))
     return [pick(arc[-1]*i/n) for i in range(n)]
 
+# The allocation uses the original curves to keep all ticket numbers, gates
+# and prices stable. Ease the front rows away from regulation pitch corners,
+# tapering back to the original upper envelope before the roof supports.
+FRONT_POWER = {5:4.6, 6:5.15, 8:3.58}
+
 def layout(spec):
     design,slug,name,city,capacity,prefix,colors,a,b,p,tiers,prices=spec
     d,z=0,1.65
@@ -43,6 +48,11 @@ def layout(spec):
         rise=[.405,.485,.565][level]
         start=perimeter(a+d,b+d,p,n)
         stop=perimeter(a+d+.84*rows,b+d+.84*rows,p,n)
+        front, rear = start, stop
+        if design in FRONT_POWER and level == 0:
+            front = perimeter(a+1, b+1, FRONT_POWER[design], n)
+            rear = [shift(v, tuple(.28*(x-y) for x,y in zip(w,u)))
+                    for u,v,w in zip(start,stop,front)]
         for j in range(n):
             k=(j+1)%n
             block=design*1000+100*level+j+1
@@ -51,7 +61,7 @@ def layout(spec):
             zone=3 if abs(x)<25 and level!=2 else 2 if abs(x)<51 else 1 if level!=2 else 0
             if level==1: zone=min(3,zone+1)
             item=dict(block=block,level=level,zone=zone,side=side,gate=prefix+str(level+1)+'-'+str(j+1).zfill(2),
-                      rise=rise,z=round(z,3),corners=[[round(v,5) for v in pt] for pt in [start[j],start[k],stop[j],stop[k]]],counts=[])
+                      rise=rise,z=round(z,3),corners=[[round(v,5) for v in pt] for pt in [front[j],front[k],rear[j],rear[k]]],counts=[])
             sections.append(item)
             for row in range(rows):
                 t=(row+.5)/rows
@@ -155,7 +165,7 @@ def tangier_seating(meta,sections):
         s['finishes']=[''.join(str(finish(s['block'],s['level'],k+1,(i+.5)/n,rng.random()))
                         for i in range(n)) for k,n in enumerate(s['counts'])]
 
-def tangier_chair():
+def moulded_chair():
     """Curved wraparound seat and rolled lip, with a steel support and two fasteners."""
     m=Mesh(scale=10000)
     col='2454aa'  # Slot replaced by the per-instance upholstery tone.
@@ -179,18 +189,20 @@ def tangier_chair():
     for i in [0,-1]:
         for j in range(-5,5):
             m.face(col,point(i,j,0),point(i,j+1,0),point(i,j+1,1),point(i,j,1))
-    m.box('454857',0,.041,.02,.23,.31,.04)
-    m.box('31394b',0,.043,.214,.105,.13,.368)
-    m.box('485266',0,0,.381,.342,.194,.044)
-    for side in [-1,1]:
-        m.box('556376',.114*side,.181,.722,.036,.019,.036)
-        m.box('bbc5cd',.114*side,.191,.722,.022,.007,.022)
-    # Flush identification plate in the moulded recess on the seat back.
-    m.box('272f3a',0,.248,.857,.093,.018,.045)
-    m.box('c7ced5',0,.258,.857,.075,.004,.029)
+    # Sloped folded-steel pedestal, flanges and a pair of cup supports.
+    m.box('495463',0,.041,.016,.184,.255,.032)
+    m.beam('384454',(0,.08,.031),(0,-.01,.372),.073,.094)
+    m.box('495565',0,-.01,.366,.335,.092,.044)
+    for side in (-1,1):
+        m.box('354255',.135*side,-.01,.393,.042,.26,.038)
+        m.box('93a0ad',.064*side,-.048,.036,.022,.022,.01)
+        m.box('394252',.114*side,.174,.722,.033,.018,.033)
+        m.box('adb6be',.114*side,.185,.722,.018,.008,.018)
+    # Small moulded drainage recess where the seat rolls into the backrest.
+    m.box('222735',0,.08,.443,.074,.015,.005)
     return m
 
-def tangier_touchline(m):
+def technical_areas(m):
     for sign in (-1,1):
         # Technical areas and two team benches with a swept blue hood.
         x=sign*13
@@ -312,53 +324,136 @@ def tangier_architecture(shell,roof,a,b,z,p):
     for i in range(n):
         shell.beam('dae1e5',point(i,4.3,-z),point(i,3.3,0),.48,.7)
 
-def pitch(mesh,design,a,b,p):
+def tube(m,color,start,end,radius,steps=12):
+    # Circular goal frames and vertical support stanchions.
+    x,y,z=start
+    vertical=start[2]!=end[2]
+    def section(pt):
+        return [shift(pt,(radius*cos(tau*i/steps),
+                         radius*sin(tau*i/steps) if vertical else 0,
+                         0 if vertical else radius*sin(tau*i/steps))) for i in range(steps)]
+    lo,hi=section(start),section(end)
+    m.band(color,lo,hi)
+    m.face(color,*hi)
+    m.face(color,*reversed(lo))
+
+def turf_strip(poly, x, side):
+    # Clip a flat polygon against a mowing stripe. No buried rectangular slab.
+    out=[]
+    for i,v in enumerate(poly):
+        u=poly[i-1]
+        if (u[0]-x)*(v[0]-x)<0: out.append(mix(u,v,(x-u[0])/(v[0]-u[0])))
+        if (v[0]-x)*side>=0: out.append(v)
+    return out
+
+def pitch(mesh,design,a,b,p,sections):
     box=mesh.box; beam=mesh.beam
     paint='f4f6f2'
-    # Coloured tracks with individual lane lines, aprons and perimeter advertising.
-    track={7:'a34e49',9:'b45442',10:'50add3'}.get(design,'2a614b')
-    border=ring(a,b,p,144,-.09)
-    for i,pt in enumerate(border): mesh.face('34725a' if design!=10 else '78b596',(0,0,-.09),border[i-1],pt)
-    inner=(a-9,b-8)
-    mesh.band(track,ring(*inner,p,144,-.065),ring(a-.8,b-.8,p,144,-.065))
-    if design in (7,9,10):
-        for i in range(7):
-            mesh.band('ebdcd4',ring(a-9+i*1.32,b-8+i*1.16,p,144,-.035),
-                      ring(a-8.94+i*1.32,b-7.94+i*1.16,p,144,-.035))
-    turf=('62802d','7a953d') if design==8 else ('389250','489e54')
-    for i in range(20):
-        box(turf[i%2],-54.15+5.7*i,0,-.06,5.7,75,.1)
-    for x in (-52.5,0,52.5): box(paint,x,0,0,.13,68,.02)
-    for y in (-34,34): box(paint,0,y,0,105,.13,.02)
-    def circle(x,y,r,start=0,end=tau):
-        for j in range(48):
-            u,v=[start+(end-start)*t/48 for t in (j,j+1)]
-            beam(paint,(x+cos(u)*r,y+sin(u)*r,.012),(x+cos(v)*r,y+sin(v)*r,.012),.13,.02)
-    circle(0,0,9.15)
+    track={7:'a34e49',9:'b45442',10:'50add3'}.get(design)
+    front=[item for item in sections if item['level']==0]
+    boundary=[up(item['corners'][0],-.06) for item in front]
+    for i,v in enumerate(boundary): mesh.face('313b40',(0,0,-.06),boundary[i-1],v)
+    # Base, inset edge and steel cap behind the moving LED modules.
+    edge=[]
+    for item in front:
+        u,_,v,_=item['corners']
+        edge.append(up(mix(u,v,-.92/dist(u,v)),0))
+    for i,c in enumerate(edge):
+        d=edge[i-1]
+        beam('202733',up(c,.51),up(d,.51),.16,1.02)
+        beam('7b8895',up(c,1.03),up(d,1.03),.17,.04)
+        for j in range(4):
+            foot=mix(c,d,j/4)
+            beam('303947',up(foot,.03),up(mix(foot,mix(boundary[i],boundary[i-1],j/4),.52),.89),.08)
+    grass=[up(mix(v,boundary[i],.15),-.01) for i,v in enumerate(edge)]
+    if track:
+        # Keep the lanes entirely between the board line and the corner arcs.
+        def lane(k,z):
+            return ring(a-7.55+k,b-7.55+k,p,192,z)
+        mesh.band(track,lane(0,-.025),lane(5.35,-.025))
+        for j in range(6):
+            off=1.04*j+.06
+            mesh.band('dbcfc0',lane(off,-.01),lane(off+.055,-.01))
+        grass=lane(0,-.01)
+    # Verify the playable rectangle against every edge, including the chords
+    # along the corners. At least 2 m of turf must extend beyond each flag.
+    for i,v in enumerate(grass):
+        u=grass[i-1]
+        for x in (-52.5,52.5):
+            for y in (-34,34):
+                clearance=((v[0]-u[0])*(y-u[1])-(v[1]-u[1])*(x-u[0]))/dist(v,u)
+                assert clearance>2, (design,clearance)
+    for j in range(-18,18):
+        patch=turf_strip(turf_strip(grass,j*5.25,1),(j+1)*5.25,-1)
+        if len(patch)>2: mesh.face(('356e3d','407b43')[j%2],*patch)
+    for x in (-52.5,0,52.5): box(paint,x,0,0,.12,68,.02)
+    for y in (-34,34): box(paint,0,y,0,105,.12,.02)
+    def arc(x,y,r,start=0,end=tau):
+        count=max(10,round(12*(end-start)))
+        for j in range(count):
+            u,v=[start+(end-start)*t/count for t in (j,j+1)]
+            beam(paint,(x+cos(u)*r,y+sin(u)*r,.01),(x+cos(v)*r,y+sin(v)*r,.01),.12,.02)
+    arc(0,0,9.15)
+    box(paint,0,0,.015,.23,.23,.02)
     for s in (-1,1):
         for length,w in [(16.5,40.32),(5.5,18.32)]:
-            box(paint,s*(52.5-length),0,0,.13,w,.023)
-            for j in (-1,1): box(paint,s*(52.5-length/2),j*w/2,0,length,.13,.02)
+            box(paint,s*(52.5-length),0,0,.12,w,.02)
+            for j in (-1,1): box(paint,s*(52.5-length/2),j*w/2,0,length,.12,.02)
         center=pi if s==1 else 0
-        circle(41.5*s,0,9.15,center-.925,center+.925)
-        box(paint,41.5*s,0,.015,.25,.25,.02)
-        box(paint,s*52.5,0,2.44,.12,7.44,.12)
+        angle=math.acos(5.5/9.15)
+        arc(41.5*s,0,9.15,center-angle,center+angle)
+        box(paint,41.5*s,0,.015,.23,.23,.02)
+        tube(mesh,'fcfcfd',(s*52.5,-3.78,2.5),(s*52.5,3.78,2.5),.06)
+        beam('d2d8d2',(s*54.5,-3.72,.04),(s*54.5,3.72,.04),.055)
         for j in (-1,1):
-            box(paint,s*52.5,3.66*j,1.22,.12,.12,2.44)
-            beam('dedfe1',(s*52.5,3.66*j,2.44),(s*54.5,3.66*j,1.85),.065)
-            box(paint,s*52.5,j*34,.78,.04,.04,1.56)
+            tube(mesh,'fcfcfd',(s*52.5,3.72*j,0),(s*52.5,3.72*j,2.5),.06)
+            tube(mesh,'525965',(s*55.07,j*4.04,0),(s*55.07,j*4.04,2.7),.035,8)
+            beam('bec7c8',(s*55.07,j*4.04,2.66),(s*54.5,j*3.72,2.12),.02)
+            beam('d2d8d2',(s*52.5,3.72*j,.04),(s*54.5,j*3.72,.04),.055)
+            start=atan2(-j,-s)-pi/4
+            arc(s*52.5,j*34,1,start,start+pi/2)
+            box('fefdfc',s*52.5,j*34,.78,.04,.04,1.56)
             mesh.face('ffc730',(s*52.5,j*34,1.56),(s*52.5,j*34,1.24),(s*52.92,j*34,1.41))
-        for j in range(34): box('d2d8d2',s*54.5,-3.66+j*.222,.92,.018,.018,1.84)
-        for j in range(9): box('d2d8d2',s*54.5,0,j*.23,.018,7.32,.018)
-    if design==8:
-        tangier_touchline(mesh)
-        return
-    curb=ring(a-1.5,b-1.5,p,96,.01)
-    for i,c in enumerate(curb): beam(['145187','118461','943242','ebede5'][i//3%4],up(c,.4),up(curb[i-1],.4),.15,.8)
+        # Fine rear mesh. WebGL adds roof and side cords at the same anchors.
+        for j in range(51): box('c1cbcc',s*54.5,-3.72+j*.1488,1.08,.012,.012,2.08)
+        for j in range(15): box('c1cbcc',s*54.5,0,.04+j*.1486,.012,7.44,.012)
+    if not track: technical_areas(mesh)
+
+def suite_front(m,bank):
+    # Each segment sits above the lower bank's gallery, behind the LED strip.
+    a,b,c,d=bank['corners']
+    h=bank['z']
+    def at(t,z,depth):
+        u,v=mix(a,b,t),mix(c,d,t)
+        return up(mix(u,v,depth/dist(u,v)),h+z)
+    def panel(col,l,r,z1,z2,depth):
+        m.face(col,at(l,z1,depth),at(r,z1,depth),at(r,z2,depth),at(l,z2,depth))
+    def ledge(col,z,d1,d2):
+        m.face(col,at(0,z,d1),at(1,z,d1),at(1,z,d2),at(0,z,d2))
+    panel('1a2130',0,1,-4.38,0,.07)
+    panel('909ba5',0,1,-1.37,-1.24,-.12)
+    ledge('353c49',-1.37,-.12,.07)
+    panel('4d5663',0,1,-4.35,-4.01,-.065)
+    ledge('8f979b',-4.01,-.065,.07)
+    bays=max(5,round(dist(a,b)/1.62))
+    for i in range(bays):
+        u,v=i/bays,(i+1)/bays
+        if i==0:
+            panel('101927',u,v,-4.35,-1.45,.025)
+            panel('45af9a',u+.027,v-.027,-1.88,-1.66,-.01)
+        else:
+            glass=['30485d','32495a','2d4155','44596b'][(5*i+bank['block'])%4]
+            panel(glass,u,v,-4,-1.41,.045)
+            panel('647382',u,v,-3.13,-3.06,.022)
+            panel('192b3b',u,v,-1.87,-1.43,.022)
+            if i%3!=0:
+                panel('fff2cc',u+.013,v-.013,-1.79,-1.73,.001)
+        m.beam('85919c',at(u,-4.33,0),at(u,-1.37,0),.068,.075)
+    m.beam('ced5d8',at(0,-1.21,-.07),at(1,-1.21,-.07),.14,.06)
 
 def stands(sections,design,a,b,p):
     m=Mesh()
-    pitch(m,design,a,b,p)
+    pitch(m,design,a,b,p,sections)
     tangier=design==8
     for item in sections:
         A,B,C,D=item['corners']
@@ -367,7 +462,8 @@ def stands(sections,design,a,b,p):
             z=item['z']+rise*r
             a1,b1,c1,d1=[up(mix(x,y,t/rows),z) for x,y,t in [(A,C,r),(B,D,r),(A,C,r+1),(B,D,r+1)]]
             m.face('d5d6d6' if tangier else '777a82',a1,b1,d1,c1)
-            m.face('929ca8' if tangier else '464955',a1,b1,up(b1,z-rise if r else 0),up(a1,z-rise if r else 0))
+            bottom=z-rise if r else (z-1.25 if item['level'] and not tangier else 0)
+            m.face('929ca8' if tangier else '464955',a1,b1,up(b1,bottom),up(a1,bottom))
             # Each section has a full flight of two half-height steps per seating row.
             for t in [0,.5]:
                 left,right=mix(a1,c1,t),mix(b1,d1,t)
@@ -394,9 +490,7 @@ def stands(sections,design,a,b,p):
         if tangier:
             tangier_gallery(m,item)
         elif item['level']>0:
-            h=item['z']
-            m.face('163557' if item['block']%3 else 'b62b3c',up(A,h),up(B,h),up(B,h-1),up(A,h-1))
-            m.beam('ebe8cb',up(A,h-.96),up(B,h-.96),.1)
+            suite_front(m,item)
     return m
 
 def architecture(spec,extent):
@@ -513,18 +607,34 @@ def architecture(spec,extent):
             if j%2==0: shell.beam(steel,up(pt,0),pt,.72)
     if style in (5,6):
         edge=ring(67 if style==5 else 62,49 if style==5 else 41,3.5 if style==5 else 4.6,n,h-6 if style==5 else h+1)
+        # Braced annular catwalk along the leading edge of the canopy.
+        chord=[shift(v,(0,0,-1.68)) for v in edge]
+        anchor=line(1,h-2)
         for j,pt in enumerate(edge):
-            roof.beam(ice,pt,edge[j-1],.4,.75)
+            roof.beam('576175',pt,edge[j-1],.36,.48)
+            roof.beam(steel,chord[j-1],chord[j],.22)
+            roof.beam(steel,pt,chord[j],.15)
+            roof.beam('75828e',chord[j-1],pt,.12)
+            if j%3==0: roof.beam('83909c',chord[j],anchor[j],.17)
+
             if j%2==0: roof.beam(warm,edge[j-1],pt,.62,.95)
-            if j%3==0: roof.beam(steel,pt,line(1,h-2)[j],.34)
+            if j%3==0: roof.beam(steel,pt,anchor[j],.34)
     gates=[24,16,12,20,16,12][style-5]
     extra={5:54,6:12,7:22,8:8,9:36,10:5}[style]
     for j,(cx,cy,_) in enumerate(ring(a+extra,b+extra,p,gates,0)):
         ang=atan2(cy,cx)
         shell.box(dark,cx,cy,2.4,7,11,5,ang)
         shell.box('eee0bb',cx,cy,5.1,9,13,.38,ang)
+        def entry(color,u,v,z,w,d,h):
+            shell.box(color,cx+u*cos(ang)-v*sin(ang),cy+u*sin(ang)+v*cos(ang),z,w,d,h,ang)
+        entry('394f60',3.56,0,2,.09,10.72,3.98)
+        entry(warm,3.72,0,4.49,.12,10.8,.12)
+        entry(steel,3.73,0,3.36,.12,10.8,.14)
         for i in range(-3,4):
-            shell.box(warm,cx+3.6*cos(ang)-i*1.5*sin(ang),cy+3.6*sin(ang)+i*1.5*cos(ang),2.3,.2,.15,4.6,ang)
+            entry(steel,3.7,i*1.5,2,.14,.13,4)
+            entry('576175',4.9,i*1.5,.56,1.7,.15,1.14)
+            entry(ice,4.9,i*1.5,1.14,1.74,.16,.06)
+
     return shell,roof
 
 def district(spec,extent):
@@ -561,7 +671,17 @@ def district(spec,extent):
             h=rnd.uniform(7,35 if style in (6,8,10) else 22)
             m.box('a98669' if style in (7,9) else '999fa5',x,y,h/2,23,18,h)
             m.box('dddaca',x,y,h,23,18,.42)
+            m.box('b7b5ac',x-4,y,h+.87,8,7,1.48)
+            for t in (-6,-2,2):
+                m.box('53616a',x+6,y+t,h+.6,3,2.65,.82)
             for r in range(1,int(h/3.5)):
+                zl=3.5*r-.86
+                for side in (-1,1):
+                    v=x+11.54*side
+                    m.face('405361',(v,y-7,zl),(v,y+7,zl),(v,y+7,zl+1.68),(v,y-7,zl+1.68))
+                for k in (-9,-2,5):
+                    u=y+9.04*row
+                    m.face('384a57',(x+k,u,zl),(x+k+4,u,zl),(x+k+4,u,zl+1.58),(x+k,u,zl+1.58))
                 for c in range(-3,4):
                     m.box('ffd999' if rnd.random()<.25 else '42546d',x+c*3,y-row*9.1,3.5*r,1.7,.2,1.45)
     # Access roads through the plaza and low-rise outskirts.
@@ -571,7 +691,7 @@ def district(spec,extent):
         if j%2==0:
             xx,yy=pt[0]*.985,pt[1]*.985
             if style in (7,9):
-                height=6+1.8*sin(i*8)
+                height=6+1.8*sin(j*8)
                 m.box('846045',xx,yy,height/2,.46,.46,height)
                 for j in range(9):
                     angle=tau*j/9+i
@@ -580,8 +700,13 @@ def district(spec,extent):
                     k=.65*sin(j*7)
                     m.face('477643',leaf(0,0,0),leaf(1.8,.5,k+.48),leaf(3.5,0,k-.8),leaf(1.8,-.5,k+.48))
             else:
-                m.box('29553b',xx,yy,1,2,2,2)
-                m.box('38764d',xx,yy,2,1.5,1.5,1.4)
+                height=4.6+1.25*sin(j*2)
+                m.box('604832',xx,yy,1.1,.31,.31,2.6)
+                for k in range(8):
+                    def leaf(t,z,w):
+                        return xx+cos(t*pi/4)*w,yy+sin(t*pi/4)*w,height*z
+                    m.face('234d33',leaf(k,.67,1.75),leaf(k+1,.67,1.75),(xx,yy,height*.26))
+                    m.face('497343' if k%2 else '366544',leaf(k,.67,1.75),leaf(k+1,.67,1.75),(xx+.4,yy,height))
     for side in (-1,1):
         for i in range(-8,9):
             xx=side*(a+edge+54+rnd.uniform(-4,5)); yy=i*29
@@ -590,9 +715,15 @@ def district(spec,extent):
             m.box('ebe3db',xx,yy,height,18.5,24.5,.64)
             for j in range(int(height/3)):
                 m.box('41515b',xx-side*9.1,yy,2+j*3,.28,21,1.1)
+                for sign in (-1,1):
+                    v=yy+sign*12.04
+                    z0=j*3+1.15
+                    m.face('41515b',(xx-7,v,z0),(xx+7,v,z0),(xx+7,v,z0+1.26),(xx-7,v,z0+1.26))
     return m
 
 def build():
+    # Keep the shared asset URL stable for existing deployments and caches.
+    moulded_chair().save('tangier-chair')
     info=[]; inventory={}
     for spec in DESIGNS:
         meta,sections,extent=layout(spec); slug=spec[1]
@@ -602,7 +733,6 @@ def build():
             inventory[section["block"]]={"zone":section["zone"],"counts":section["counts"]}
         (WEB/(slug+'-layout.json')).write_text(json.dumps(sections,separators=(',',':'))+'\n')
         if len(sys.argv)>1 and slug not in sys.argv: continue
-        if slug=='tangier': tangier_chair().save('tangier-chair')
         stands(sections,spec[0],*spec[7:10]).save(slug+'-bowl')
         shell,roof=architecture(spec,extent)
         shell.save(slug+'-shell');roof.save(slug+'-roof')

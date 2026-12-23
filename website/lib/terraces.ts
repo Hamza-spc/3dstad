@@ -51,7 +51,7 @@ export function chairDetails(scene: T.Scene, signal: AbortSignal) {
     }),
     2400,
   );
-  const labelGeo = new T.PlaneGeometry(0.118, 0.113);
+  const labelGeo = new T.PlaneGeometry(0.089, 0.08);
   const slot = new T.InstancedBufferAttribute(new Float32Array(1800), 1);
   labelGeo.setAttribute("numberSlot", slot);
   const labels = new T.InstancedMesh(
@@ -71,12 +71,12 @@ export function chairDetails(scene: T.Scene, signal: AbortSignal) {
   shadow.frustumCulled = labels.frustumCulled = false;
   scene.add(shadow, labels);
   const back = new T.Matrix4()
-    .makeRotationX(Math.PI / 2 - 0.21)
-    .setPosition(0, 0.253, 0.82);
+    .makeRotationX(Math.PI / 2 - 0.36)
+    .setPosition(0, 0.233, 0.82);
   back.multiply(new T.Matrix4().makeRotationY(Math.PI));
   const front = new T.Matrix4()
-    .makeRotationX(Math.PI / 2 - 0.21)
-    .setPosition(0, 0.178, 0.82);
+    .makeRotationX(Math.PI / 2 - 0.36)
+    .setPosition(0, 0.188, 0.82);
   const floor = new T.Matrix4().makeTranslation(0, -0.035, 0.012);
   const world = new T.Matrix4(),
     local = new T.Matrix4();
@@ -131,27 +131,32 @@ export function matchEquipment(
   const vertices: number[] = [];
   for (const sign of [-1, 1]) {
     for (let i = 0; i <= 48; i++) {
-      const y = -3.66 + (7.32 * i) / 48;
+      const y = -3.72 + (7.44 * i) / 48;
       for (let j = 0; j < 6; j++)
         for (const k of [j, j + 1]) {
           const t = k / 6;
           vertices.push(
             sign * (52.5 + 2 * t),
             y,
-            2.44 - 0.59 * t - 0.16 * Math.sin(Math.PI * t),
+            2.5 - 0.38 * t - 0.16 * Math.sin(Math.PI * t),
           );
         }
     }
     for (let j = 0; j < 13; j++) {
       const t = j / 13,
         x = sign * (52.5 + 2 * t),
-        z = 2.44 - 0.59 * t - 0.16 * Math.sin(Math.PI * t);
-      vertices.push(x, -3.66, z, x, 3.66, z);
-      for (const y of [-3.66, 3.66]) vertices.push(x, y, 0, x, y, z);
+        z = 2.5 - 0.38 * t - 0.16 * Math.sin(Math.PI * t);
+      vertices.push(x, -3.72, z, x, 3.72, z);
+      for (const y of [-3.72, 3.72]) vertices.push(x, y, 0, x, y, z);
     }
-    for (const y of [-3.66, 3.66])
-      for (let z = 0.15; z < 1.84; z += 0.15)
-        vertices.push(sign * 52.5, y, z, sign * 54.5, y, z);
+    for (const y of [-3.72, 3.72])
+      for (let i = 1; i < 14; i++)
+        for (let j = 0; j < 6; j++)
+          for (const k of [j, j + 1]) {
+            const t = k / 6;
+            vertices.push(sign * (52.5 + 2 * t), y,
+              (2.5 - 0.38 * t - 0.16 * Math.sin(Math.PI * t)) * i / 14);
+          }
   }
   const net = new T.LineSegments(
     new T.BufferGeometry().setAttribute(

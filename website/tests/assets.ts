@@ -50,7 +50,8 @@ async function checkAssets() {
     await assert.rejects(chairModel(8), /Geometry/);
     fail = false;
     const chair = await chairModel(8);
-    assert.equal(chair, await chairModel(8));
+    for (const design of [5, 6, 7, 8, 9, 10]) assert.equal(chair, await chairModel(design));
+    for (const value of chair.attributes.normal.array) assert(Number.isFinite(value));
     assert.deepEqual(requests, ["/venues/tangier-chair.bin", "/venues/tangier-chair.bin"]);
     chair.computeBoundingBox();
     assert(chair.boundingBox!.max.z > 0.9 && chair.boundingBox!.max.z < 1);

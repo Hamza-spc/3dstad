@@ -21,6 +21,7 @@ import {
   pick,
   cameraPath,
 } from "../lib/stadium";
+import { boardGeometry } from "../lib/boards";
 import { seatFinish, seatPalette } from "../lib/venues";
 import { createWalk, seatEye, waypointSize } from "../lib/walk";
 
@@ -50,6 +51,20 @@ for (const venue of profiles) {
     readFileSync(prefix + "layout.json", "utf8"),
   );
   const blocks = expandLayout(design, banks);
+  // Check the rendered LED faces, not only the nominal stadium axes.
+  const boards = boardGeometry(design);
+  const strip = boards.attributes.position;
+  for (let i = 0; i < banks.filter(b => b.level === 0).length * 2; i += 2) {
+    const x = strip.getX(i), y = strip.getY(i);
+    const dx = strip.getX(i + 2) - x, dy = strip.getY(i + 2) - y;
+    for (const cx of [-52.5, 52.5]) {
+      for (const cy of [-34, 34]) {
+        const margin = (dx * (cy - y) - dy * (cx - x)) / Math.hypot(dx, dy);
+        assert(margin > 4, id + " pitch corner too close to advertising boards");
+      }
+    }
+  }
+  boards.dispose();
   if (id === "tangier") {
     const finishes = new Set<number>();
     for (const bank of banks) {
