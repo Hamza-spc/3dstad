@@ -1,4 +1,6 @@
 import * as T from "three";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { suiteWalk, type Amenity, type SuiteControls } from "./suite-walk";
 import { hospitality } from "./hospitality";
 import { seatWaypoint } from "./seat-waypoint";
 import { seatEye } from "./walk";
@@ -15,6 +17,7 @@ import type { VipBox, VipChair } from "./vip";
 import type { software } from "./software";
 
 export type VipPhase =
+  | "exploring"
   | "entering"
   | "picking"
   | "seating"
@@ -29,11 +32,14 @@ export type SeatTarget = {
 };
 export type VipInput = {
   box: VipBox;
+  fixture?: string;
+  inspect?: (id: Amenity | number) => void;
   initial?: number;
   phase?: (phase: VipPhase) => void;
   targets?: (list: SeatTarget[]) => void;
 };
 export type VipControls = {
+  suite?: SuiteControls;
   switchBox: (next: VipBox) => void;
   choose: (slot: number) => void;
   overview: () => void;
@@ -73,10 +79,10 @@ export function loungeCamera(
   signal: AbortSignal,
   schedule: () => void,
   drawField: (cam: T.PerspectiveCamera) => void,
-  booked?: { atGate: () => void; arrived: () => void },
+  booked?: { atGate?: () => void; arrived: () => void },
 ) {
   let box = input.box;
-  const room = hospitality(box);
+  const room = hospitality(box, input.fixture);
   const camera = new T.PerspectiveCamera(55, 1, 0.034, 80);
   const field = new T.PerspectiveCamera(55, 1, 0.085, 460);
   const vertical = new T.Vector3(0, 0, 1);
@@ -87,7 +93,32 @@ export function loungeCamera(
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   let active: VipChair | undefined =
     input.initial !== undefined ? box.chairs[input.initial] : undefined;
-  let phase: VipPhase = active ? "seated" : "entering";
+  let phase: VipPhase = active
+    ? "seated"
+    : box.suite !== undefined
+      ? "exploring"
+      : "entering";
+  const tour =
+    box.suite !== undefined
+      ? suiteWalk(
+          box,
+          canvas,
+          camera,
+          signal,
+          schedule,
+          () => phase === "exploring",
+          (id) => input.inspect?.(id),
+        )
+      : undefined;
+  if (tour && gl) {
+    const env = new RoomEnvironment(),
+      generator = new T.PMREMGenerator(renderer);
+    const map = generator.fromScene(env, 0.075);
+    room.scene.environment = map.texture;
+    generator.dispose();
+    env.dispose();
+    signal.addEventListener("abort", () => map.dispose(), { once: true });
+  }
   let seconds = 0,
     previous = 0,
     pan = 0,
@@ -97,13 +128,15 @@ export function loungeCamera(
   let route: ReturnType<typeof vipRoute> | undefined;
   let marker: ReturnType<typeof seatWaypoint> | undefined;
   let report: ((walking: boolean) => void) | undefined;
-  let locked = !!booked,
+  let locked = !!booked?.atGate,
     waiting = false,
     reticle = 0,
     dragging = false,
     ox = 0,
     oy = 0;
   function show(next: VipPhase) {
+    tour?.release();
+    canvas.style.cursor = "";
     phase = next;
     seconds = previous = reticle = 0;
     dragging = false;
@@ -116,7 +149,7 @@ export function loungeCamera(
     marker?.dispose();
     marker = undefined;
     pan = tilt = 0;
-    show(active ? "seated" : "picking");
+    show(active ? "seated" : tour ? "exploring" : "picking");
     report?.(false);
     report = undefined;
     booked?.arrived();
@@ -141,6 +174,21 @@ export function loungeCamera(
     return shot;
   }
   const controls: VipControls = {
+    suite: tour
+      ? {
+          action(item) {
+            if (route) return;
+            active = undefined;
+            if (item === "Seats") {
+              show("picking");
+              return;
+            }
+            tour.reset(item);
+            show("exploring");
+          },
+          move: tour.move,
+        }
+      : undefined,
     switchBox(next) {
       if (phase !== "picking" || next.key === box.key || signal.aborted) return;
       box = next;
@@ -173,7 +221,7 @@ export function loungeCamera(
         seconds = route.checkTime;
         if (!waiting) {
           waiting = true;
-          booked?.atGate();
+          booked?.atGate?.();
         }
       }
       if (!locked && (seconds >= route.duration || reduced.matches)) {
@@ -183,6 +231,7 @@ export function loungeCamera(
         return route.at(seconds, aspect);
       }
     }
+    if (phase === "exploring" && tour) return tour.pose(aspect);
     if (phase === "entering") {
       const t = reduced.matches
         ? 1
@@ -203,7 +252,7 @@ export function loungeCamera(
         : Math.min(1, seconds / (reverse ? 1.07 : 1.58));
       if (t === 1) {
         if (reverse) active = undefined;
-        show(active ? "seated" : "picking");
+        show(active ? "seated" : tour ? "exploring" : "picking");
       } else {
         schedule();
         return settle(active, aspect, reverse ? 1 - t : t, from);
@@ -230,6 +279,14 @@ export function loungeCamera(
     if (phase === "picking" && reticle !== w / h) {
       reticle = w / h;
       input.targets?.(targets(camera, box));
+    }
+    if (tour) {
+      const pos = pose.position;
+      const near =
+        Math.abs(pos.x) > 4.12
+          ? 1 - T.MathUtils.smoothstep(Math.abs(pos.y + 1.12), 0.74, 1.67)
+          : 0;
+      room.slide(near);
     }
     room.outside.visible = pose.position.y > 2.7;
     const viewOutside = !room.outside.visible && Math.cos(pose.yaw) > -0.94;

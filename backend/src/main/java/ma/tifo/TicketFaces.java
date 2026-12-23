@@ -95,11 +95,43 @@ class TicketFaces {
             t.seat),
         409,
         "Resolve the pending transfer first.");
+    check(row.get("admitted") == null, 409, "Entry already recorded.");
+    check((boolean) row.get("upcoming"), 409, "Check-in rehearsal has ended.");
     return row;
   }
 
   private static boolean verified(User user, Map<String, Object> row) {
     return user.id().equals(row.get("verified_holder")) && row.get("face_verified_at") != null;
+  }
+
+  record QrPass(@NotNull @Valid Ticket ticket, @NotNull UUID code) {}
+
+  // Rehearsals never consume the pass or affect staff attendance counts.
+  private Map<String, Object> qrTicket(User u, QrPass qr) {
+    var row = ticket(u, qr.ticket);
+    check(qr.code.equals(row.get("pass")) && row.get("face_verified_at") == null,
+        409, "Ticket changed. Reopen it.");
+    return row;
+  }
+
+  @PostMapping("/choose-qr")
+  @Transactional
+  Object chooseQr(@AuthenticationPrincipal User u, @Valid @RequestBody QrPass qr) {
+    var row = qrTicket(u, qr);
+    if (row.get("qr_selected_at") == null) {
+      db.update("update tickets set qr_selected_at=now() where booking=? and seat=?",
+          qr.ticket.booking, qr.ticket.seat);
+      ticketPdf.queue(u.id(), qr.ticket.booking, qr.ticket.seat);
+    }
+    return Map.of("selected", true);
+  }
+
+  @PostMapping("/simulate-qr")
+  @Transactional
+  Object simulateQr(@AuthenticationPrincipal User u, @Valid @RequestBody QrPass qr) {
+    var row = qrTicket(u, qr);
+    check(row.get("qr_selected_at") != null, 409, "Select QR check-in first.");
+    return Map.of("approved", true);
   }
 
   @PostMapping("/status")
@@ -130,6 +162,7 @@ class TicketFaces {
     check(!session.isEmpty(), 401, "Sign in to continue.");
     check(scans.size() < 256, 503, "Face scanning is busy. Try again shortly.");
     var row = transactions.execute(tx -> ticket(u, begin.ticket));
+    check(row.get("qr_selected_at") == null, 409, "QR check-in already selected.");
     boolean returning = verified(u, row);
     UUID reference = vault.reference(u.id());
     // The server decides whether the returning holder can use the short notice.
@@ -238,7 +271,7 @@ class TicketFaces {
         var features = scan.challenge.verifiedFeatures();
         var row = ticket(u, scan.ticket);
         check(
-            scan.pass.equals(row.get("pass"))
+            scan.pass.equals(row.get("pass")) && row.get("qr_selected_at") == null
                 && (scan.returning ? verified(u, row) : row.get("face_verified_at") == null),
             409,
             "Ticket changed. Reopen it.");

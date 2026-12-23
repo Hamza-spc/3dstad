@@ -19,6 +19,7 @@ export type VipChair = {
   bay: boolean;
 };
 export type VipBox = {
+  suite?: number;
   key: string;
   block: number;
   gate: string;
@@ -77,8 +78,49 @@ export function vipBoxes(design: number, blocks: Blocks): VipBox[] {
       .map((b) => makeBox(b, blocks[b.block], true)),
   ];
 }
+export const suiteNames = ["Executive", "Royal", "Panoramic"];
+// Use five central places in the row immediately below the two VIP rows.
+// The booking API, seat map and suite all address the very same inventory.
+export function skyboxes(design: number, blocks: Blocks): VipBox[] {
+  const centre = (b: Bank) => Math.abs(b.corners[2][0] + b.corners[3][0]);
+  return venueBanks(design)
+    .filter((b) => b.zone === 3 && blocks[b.block])
+    .sort(
+      (a, b) =>
+        Math.abs(a.level - 1) - Math.abs(b.level - 1) ||
+        centre(a) - centre(b) ||
+        a.block - b.block,
+    )
+    .slice(0, 3)
+    .map(({ block, counts }, suite) => {
+      const row = counts.length - 2;
+      const first = Math.floor((counts[row - 1] - 5) / 2) + 1;
+      const chairs = Array.from({ length: 5 }, (_, slot) => {
+        const id = row * 1000 + first + slot;
+        const q = blocks[block].find((q) => code(q) === id);
+        if (!q) throw Error("Missing skybox seat");
+        return { q, id, slot, x: (slot - 2) * 1.83, y: 0.45, z: 0, bay: false };
+      });
+      return {
+        suite,
+        key: block + "-suite",
+        block,
+        chairs,
+        levelAccess: false,
+        gate: gateCode(block),
+      };
+    });
+}
+
 export function boxForSeat(block: number, id: number, blocks: Blocks) {
   const b = bankFor(block);
+  if (b?.zone === 3 && Math.floor(id / 1000) === b.counts.length - 2) {
+    const box = skyboxes(Math.floor(block / 1000), blocks).find(
+      (box) => box.block === block,
+    );
+    const chair = box?.chairs.find((c) => c.id === id);
+    return box && chair ? { box, chair } : undefined;
+  }
   if (
     !b ||
     b.zone !== 3 ||

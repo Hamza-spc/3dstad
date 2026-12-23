@@ -17,6 +17,7 @@ import {
   useCallback,
 } from "react";
 import {
+  Building2,
   Columns2,
   Crown,
   SlidersHorizontal,
@@ -338,10 +339,22 @@ function Pass({
                   {tr(rows([n]))}
                 </button>
               ))}
-            {!pass.pending && (
-              <TicketAccess key={order.booking + "-" + seat} booking={order.booking} seat={seat}
-                block={order.block} design={m.design} verified={!!pass.faceVerified} refresh={refresh} />
-            )}
+            <TicketAccess
+              key={order.booking + "-" + seat + "-" + pass.pending + "-" + pass.admitted}
+              booking={order.booking}
+              seat={seat}
+              block={order.block}
+              design={m.design}
+              match={m.home + "  /  " + m.away}
+              passCode={
+                !pass.pending && !pass.admitted && Date.parse(m.kickoff) > Date.now()
+                  ? pass.code
+                  : null
+              }
+              qr={!!pass.qrSelected}
+              verified={!!pass.faceVerified}
+              refresh={refresh}
+            />
             {!pass.bound && !pass.admitted && Date.parse(m.kickoff) > Date.now() && (
               <button
                 className="transferButton"
@@ -506,10 +519,10 @@ function Home() {
     latest = useRef(0);
   const seats = blocks[block] || [],
     chosen = seats.find((q) => code(q) === selected[preview]);
-  const [experience, setExperience] = useState<"seat" | "ticket" | "club">(
+  const [experience, setExperience] = useState<"seat" | "ticket" | "club" | "sky">(
     "seat",
   );
-  const club = experience === "club";
+  const club = experience === "club" || experience === "sky";
   const [roomReady, setRoomReady] = useState(false);
   const revealRoom = useCallback(() => setRoomReady(true), []);
   function showRoom() {
@@ -898,6 +911,8 @@ function Home() {
       >
         {club && (
           <VipLounge
+            sky={experience === "sky"}
+            fixture={active}
             key={active.id}
             design={design}
             base={active.base}
@@ -1293,6 +1308,18 @@ function Home() {
                     >
                       <Crown size={17} />
                       {tr("VIP lounge")}
+                    </button>
+                  )}
+                  {profile && (
+                    <button
+                      className="glass vipLaunch skyLaunch"
+                      disabled={stockId !== active.id || layout?.design !== design}
+                      onClick={() => {
+                        setRoomReady(false);
+                        setExperience("sky");
+                      }}
+                    >
+                      <Building2 size={17} /> {tr("Skyboxes")}
                     </button>
                   )}
                 </div>

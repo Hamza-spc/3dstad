@@ -169,3 +169,40 @@ console.log(
   accessible,
   "wheelchair spaces",
 );
+
+// Three additional room experiences share live premium inventory, never VIP IDs.
+import { skyboxes } from "../lib/vip";
+import { insideSuite } from "../lib/suite-walk";
+const suites = new Set<string>();
+for (const venue of profiles) {
+  const blocks = expandLayout(
+    venue.design,
+    JSON.parse(
+      readFileSync("public/venues/" + venue.id + "-layout.json", "utf8"),
+    ),
+  );
+  const rooms = skyboxes(venue.design, blocks);
+  assert.equal(rooms.length, 3);
+  for (const box of rooms) {
+    assert.equal(box.chairs.length, 5);
+    for (const c of box.chairs) {
+      const key = box.block + "-" + c.id;
+      assert(!seen.has(key) && !suites.has(key));
+      suites.add(key);
+      assert.equal(code(c.q), c.id);
+      assert.equal(boxForSeat(box.block, c.id, blocks)?.box.key, box.key);
+      assert.equal(openVipSeat(box, c, new Set([key])), false);
+      assert.equal(box.gate, gateCode(box.block));
+      const route = vipRoute(c);
+      same(route.at(route.duration, 1.6), vipView(c, 1.6));
+    }
+  }
+}
+assert.equal(suites.size, 90);
+for (let y = -1.8; y < 2; y += 0.05) assert(insideSuite(-5.18, y));
+assert(!insideSuite(0, -1.1));
+assert(!insideSuite(-2.2, -3.2));
+assert(!insideSuite(1.9, -6.4));
+console.log(
+  "18 skyboxes, 90 distinct balcony seats, room collisions and route endpoints passed",
+);

@@ -188,3 +188,51 @@ test("result correction opens the final for 3D booking, then publishing closes i
   await page.getByRole("button",{name:"Zoom in"}).click();
   await expect(page.locator(".operatorGrid tbody tr").first()).toBeVisible();
 });
+
+test("skybox services, balcony purchase and QR rehearsal on a phone",async({page})=>{
+  await verifiedFan(page);
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await page.setViewportSize({width:390,height:844});
+  await page.goto("/?fixture=8");
+  await page.locator(".skyLaunch").click();
+  const button=name=>page.getByRole("button",{name,exact:true});
+  const lounge=page.locator(".vipLounge");
+  for(const title of ["Executive","Royal","Panoramic"]){
+    await expect(page.locator(".skyTitle")).toContainText(title);
+    await button("Menu").click();
+    await expect(page.locator(".suiteItem")).toHaveCount(9);
+    await expect(page.locator(".suiteSheet")).toContainText("€22");
+    await button("Close").click();
+    await button("Match TV").click();
+    await expect(page.locator(".suiteSheet")).toContainText("Ibn Batouta");
+    await page.keyboard.press("Escape");
+    await button("Sofa").click();
+    await button("Stand up").click();
+    await button("Balcony").click();
+    if(title!=="Panoramic")await button("Next skybox").click();
+  }
+  await page.locator(".suiteBar .clubGold").click();
+  await expect(lounge.locator(".vipChair")).toHaveCount(5);
+  const block=Number((await lounge.getAttribute("data-box")).split("-")[0]);
+  const chair=lounge.locator(".vipChair:enabled").first();
+  const seat=Number(await chair.getAttribute("data-seat"));
+  await chair.click();
+  await lounge.locator(".vipNavigate").click();
+  await expect(lounge).toHaveAttribute("data-phase","seated");
+  await lounge.locator(".vipBook").click();
+  await page.locator(".paySubmit").click();
+  await page.locator(".chooseQr").click();
+  await page.locator(".confirmQr").click();
+  await page.locator(".simulateEntry").click();
+  const dialog=page.locator(".seatJourney");
+  await expect(dialog).toHaveAttribute("data-phase","reader");
+  await expect(dialog.locator(".walkSkip")).toHaveCount(0);
+  await expect(dialog).toHaveAttribute("data-phase","seat");
+  await dialog.locator(".seatReturn").click();
+  const wallet=await (await page.request.get("/api/tifo/wallet")).json();
+  expect(wallet[0].block).toBe(block);
+  expect(JSON.parse(wallet[0].passes)[seat]).toMatchObject({qrSelected:true,faceVerified:false,admitted:null});
+  const {csrf}=await (await page.request.get("/api/tifo/session")).json();
+  const res=await page.request.post("/api/tifo/ticket-face/start",{headers:{"X-XSRF-TOKEN":csrf},data:{ticket:{booking:wallet[0].booking,seat},consent:true}});
+  expect(res.status()).toBe(409);
+});

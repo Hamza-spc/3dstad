@@ -51,6 +51,7 @@ type Progress = {
 type Begin = { id: string; progress: Progress };
 type Stage = "notice" | "starting" | "scan" | "saving" | "done";
 type Props = {
+  tapReader?: () => void;
   booking: string;
   seat: number;
   label: string;
@@ -102,6 +103,7 @@ function cameraError(e: unknown) {
 }
 
 export function FaceScan({
+  tapReader,
   booking,
   seat,
   label,
@@ -253,136 +255,158 @@ export function FaceScan({
   const scanning = stage === "scan" && progress;
   const Cue = progress ? icons[progress.action] : Camera;
   return (
-    <section
-      className="gatePrompt"
-      data-scan={stage}
-      aria-label={tr("Verify face")}
-    >
-      <small>{label}</small>
-      {stage === "notice" ? (
-        <>
-          {quick ? (
-            <>
-              <h2>{tr("Quick face check")}</h2>
-              <p>
-                {tr(
-                  "Look straight at the camera once to continue to your seat. No turns or tilts.",
-                )}
-              </p>
-              <div className="faceMatchNote">
-                <LockKeyhole size={15} />
-                {tr("Live images are matched and discarded.")}
-              </div>
-            </>
-          ) : (
-            <>
-              <h2>
-                {tr(
-                  returning
-                    ? "Set up face matching again"
-                    : atGate
-                      ? "Verify your face to enter"
-                      : "Verify your face",
-                )}
-              </h2>
-              <p>
-                {tr(
-                  returning
-                    ? "Your saved face was deleted or expired. Complete the full scan again to continue."
-                    : enrolled
-                      ? "Look straight at the camera once. No turns or tilts."
-                      : "Look straight at the camera once to set up face matching. No turns or tilts.",
-                )}
-              </p>
-              <div className="facePrivacy">
-                <LockKeyhole size={17} />
-                <span>
-                  {tr(
-                    "The server checks live images and discards them. An encrypted face reference is saved for 30 days. You can delete it in Profile.",
-                  )}
-                </span>
-              </div>
-              {!returning && (
-                <p className="faceLock">
-                  {tr(
-                    "Verification permanently locks transfers for this seat.",
-                  )}
-                </p>
-              )}
-            </>
-          )}
-          {error && <p role="alert">{tr(error)}</p>}
-          <button className="primary startScan" onClick={start}>
-            <Camera size={19} />
-            {tr(quick ? "Start camera" : "I agree · Start camera")}
-          </button>
-        </>
-      ) : stage === "done" || stage === "saving" ? (
-        <div className="faceSuccess" role="status">
-          <ShieldCheck size={36} />
-          <h2>{tr(stage === "done" ? "Face verified" : "Checking match…")}</h2>
-        </div>
-      ) : (
-        <h2 aria-live="polite">
-          {tr(scanning ? cues[progress.action] : "Starting camera…")}
-        </h2>
-      )}
-      <div
-        className="cameraFeed"
-        hidden={stage !== "scan" && stage !== "starting"}
-      >
-        <video
-          muted
-          playsInline
-          autoPlay
-          ref={preview}
-          aria-label={tr("Camera preview")}
-        />
-        <div
-          className="faceGuide"
-          data-hold={!!scanning && progress.hint === "HOLD"}
-        />
-        <span className="faceCue" aria-hidden="true">
-          <Cue size={25} />
-        </span>
-      </div>
-      {scanning && (
-        <>
-          <p className="cameraHint" aria-live="polite">
-            {tr(
-              progress.hint
-                ? hints[progress.hint]
-                : progress.action.startsWith("TILT")
-                  ? "Bring your ear toward your shoulder."
-                  : "Keep your face inside the oval.",
-            )}
-          </p>
-          {!quick && (
-            <div
-              className="scanProgress"
-              role="progressbar"
-              aria-label={tr("Face scan")}
-              aria-valuemin={0}
-              aria-valuenow={progress.step}
-              aria-valuemax={progress.total}
-            >
-              {Array.from({ length: progress.total }, (_, i) => (
-                <i
-                  key={i}
-                  data-filled={i < progress.step}
-                  data-current={i === progress.step}
-                />
-              ))}
-            </div>
-          )}
-        </>
-      )}
-      {stage !== "saving" && stage !== "done" && (
-        <button className="gateReturn" onClick={close}>
-          {tr(stage === "notice" ? "Back to ticket" : "Cancel scan")}
+    <>
+      {tapReader && (
+        <button
+          className="tapReader"
+          onClick={() => {
+            tapReader();
+            void start();
+          }}
+        >
+          <ScanFace size={38} />
+          {tr("Click to scan your face")}
         </button>
       )}
-    </section>
+      <section
+        hidden={!!tapReader}
+        className="gatePrompt"
+        data-scan={stage}
+        aria-label={tr("Verify face")}
+      >
+        <small>{label}</small>
+        {stage === "notice" ? (
+          <>
+            {quick ? (
+              <>
+                <h2>{tr("Quick face check")}</h2>
+                <p>
+                  {tr(
+                    "Look straight at the camera once to continue to your seat. No turns or tilts.",
+                  )}
+                </p>
+                <div className="faceMatchNote">
+                  <LockKeyhole size={15} />
+                  {tr("Live images are matched and discarded.")}
+                </div>
+              </>
+            ) : (
+              <>
+                <h2>
+                  {tr(
+                    returning
+                      ? "Set up face matching again"
+                      : atGate
+                        ? "Verify your face to enter"
+                        : "Verify your face",
+                  )}
+                </h2>
+                <p>
+                  {tr(
+                    returning
+                      ? "Your saved face was deleted or expired. Complete the full scan again to continue."
+                      : enrolled
+                        ? "Look straight at the camera once. No turns or tilts."
+                        : "Look straight at the camera once to set up face matching. No turns or tilts.",
+                  )}
+                </p>
+                <div className="facePrivacy">
+                  <LockKeyhole size={17} />
+                  <span>
+                    {tr(
+                      "The server checks live images and discards them. An encrypted face reference is saved for 30 days. You can delete it in Profile.",
+                    )}
+                  </span>
+                </div>
+                {!returning && (
+                  <p className="faceLock">
+                    {tr(
+                      "Verification permanently locks transfers for this seat.",
+                    )}
+                  </p>
+                )}
+              </>
+            )}
+            {error && (
+              <p role="alert">
+                {atGate && <strong>{tr("Access denied")} · </strong>}
+                {tr(error)}
+              </p>
+            )}
+            <button className="primary startScan" onClick={start}>
+              <Camera size={19} />
+              {tr(quick ? "Start camera" : "I agree · Start camera")}
+            </button>
+          </>
+        ) : stage === "done" || stage === "saving" ? (
+          <div className="faceSuccess" role="status">
+            <ShieldCheck size={36} />
+            <h2>
+              {tr(stage === "done" ? "Face verified" : "Checking match…")}
+            </h2>
+          </div>
+        ) : (
+          <h2 aria-live="polite">
+            {tr(scanning ? cues[progress.action] : "Starting camera…")}
+          </h2>
+        )}
+        <div
+          className="cameraFeed"
+          hidden={stage !== "scan" && stage !== "starting"}
+        >
+          <video
+            muted
+            playsInline
+            autoPlay
+            ref={preview}
+            aria-label={tr("Camera preview")}
+          />
+          <div
+            className="faceGuide"
+            data-hold={!!scanning && progress.hint === "HOLD"}
+          />
+          <span className="faceCue" aria-hidden="true">
+            <Cue size={25} />
+          </span>
+        </div>
+        {scanning && (
+          <>
+            <p className="cameraHint" aria-live="polite">
+              {tr(
+                progress.hint
+                  ? hints[progress.hint]
+                  : progress.action.startsWith("TILT")
+                    ? "Bring your ear toward your shoulder."
+                    : "Keep your face inside the oval.",
+              )}
+            </p>
+            {!quick && (
+              <div
+                className="scanProgress"
+                role="progressbar"
+                aria-label={tr("Face scan")}
+                aria-valuemin={0}
+                aria-valuenow={progress.step}
+                aria-valuemax={progress.total}
+              >
+                {Array.from({ length: progress.total }, (_, i) => (
+                  <i
+                    key={i}
+                    data-filled={i < progress.step}
+                    data-current={i === progress.step}
+                  />
+                ))}
+              </div>
+            )}
+          </>
+        )}
+        {stage !== "saving" && stage !== "done" && (
+          <button className="gateReturn" onClick={close}>
+            {tr(stage === "notice" ? "Back to ticket" : "Cancel scan")}
+          </button>
+        )}
+      </section>
+    </>
   );
 }
 

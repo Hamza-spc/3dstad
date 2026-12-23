@@ -1,6 +1,8 @@
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { furnish } from "./suite-interior";
+import { lightMode } from "./day";
 import { vipStep, type VipBox } from "./vip";
 import { passageX, doorY, gateY } from "./vip-route";
 
@@ -47,7 +49,9 @@ function grain(wood = false) {
   });
 }
 
-export function hospitality(box: VipBox) {
+export function hospitality(box: VipBox, fixture?: string) {
+  const suite = box.suite;
+  const night = lightMode(Math.floor(box.block / 1000)) === "night";
   const scene = new T.Scene();
   const materials = new Set<Finish>(),
     geometries = new Set<T.BufferGeometry>();
@@ -258,9 +262,11 @@ export function hospitality(box: VipBox) {
       slab(led, x, y + 0.171, h - 0.066, 1.583, 0.015, 0.014);
     }
   }
-  slab(carpet, 0, -5.44, vipStep + 0.005, 8.35, 3.95, 0.01);
-  for (const s of [-1, 1])
-    slab(brass, s * 4.12, -5.44, vipStep + 0.012, 0.025, 3.95, 0.006);
+  if (suite === undefined) {
+    slab(carpet, 0, -5.44, vipStep + 0.005, 8.35, 3.95, 0.01);
+    for (const s of [-1, 1])
+      slab(brass, s * 4.12, -5.44, vipStep + 0.012, 0.025, 3.95, 0.006);
+  }
   slab(black, 0, -7.83, 2.47, 8.67, 0.23, 4.09);
   slab(walnut, 0, -7.68, 2.5, 8.64, 0.12, 4.15);
   for (const s of [-1, 1]) {
@@ -321,77 +327,116 @@ export function hospitality(box: VipBox) {
       slab(bronze, side * 5.36, y, 4.237, 0.054, 1.98, 0.019);
   }
 
-  // Backlit drinks wall and individual bottles, polished counter and fluting.
-  slab(bronze, 0, -7.47, 2.48, 6.69, 0.28, 2.89);
-  const shelfBack = finish(0xe68b44, 0.35);
-  shelfBack.emissive.setHex(0xff9d4a);
-  shelfBack.emissiveIntensity = 0.42;
-  slab(shelfBack, 0, -7.275, 2.48, 6.48, 0.14, 2.72);
-  for (let i = -4; i <= 4; i++)
-    slab(brass, i * 0.799, -7.086, 2.48, 0.024, 0.26, 2.63);
-  for (const z of [1.39, 2.02, 2.65, 3.28, 3.76]) {
-    slab(brass, 0, -7.076, z, 6.54, 0.317, 0.048);
-    slab(led, 0, -6.911, z - 0.025, 6.42, 0.019, 0.018);
-    if (z > 3.3) continue;
-    for (let i = -14; i <= 14; i++) {
-      if ((i * i + Math.round(z * 10)) % 5 === 0) continue;
-      const x = i * 0.216 + 0.023 * Math.sin(i * 13);
-      const h = 0.184 + 0.106 * Math.abs(Math.cos(i * 3.8 + z));
-      const color = [emerald, wine, copper, frost, black][
-        Math.abs(i + Math.floor(z * 9)) % 5
-      ];
-      rod(color, x, -7.05, z + 0.03 + h * 0.5, 0.061, h, 0.058, 8);
-      rod(color, x, -7.05, z + 0.065 + h, 0.058, 0.069, 0.023, 8);
-      rod(color, x, -7.05, z + 0.161 + h, 0.021, 0.129, 0.021, 8);
-      rod(brass, x, -7.05, z + 0.226 + h, 0.024, 0.031, 0.024, 8);
-      rod(i % 3 ? frost : brass, x, -7.05, z + 0.127, 0.062, 0.083, 0.062, 8);
-    }
-  }
-  // Raise the bar and the entire entrance with the upper gallery.
   const baseRise = 0.44;
-  slab(walnut, 0, -5.802, vipStep + 0.118, 8.935, 3.765, 0.232);
-  slab(carpet, 0, -5.802, vipStep + 0.236, 8.929, 3.76, 0.017);
-  slab(amber, 0, -3.916, vipStep + 0.189, 8.88, 0.022, 0.018);
-  heightOffset = vipStep - baseRise + 0.244;
-  slab(walnut, 0, -5.62, 1.012, 8.34, 0.87, 1.12, 0.02);
-  for (let i = 0; i < 101; i++)
-    slab(
-      i % 7 === 0 ? oak : flute,
-      (i - 50) * 0.082,
-      -5.16,
-      1.015,
-      0.059,
-      0.099,
-      1.018,
-    );
-  slab(led, 0, -5.061, 1.511, 8.39, 0.039, 0.034);
-  slab(amber, 0, -5.068, 0.56, 8.32, 0.029, 0.023);
-  slab(obsidian, 0, -5.58, 1.631, 8.64, 1.099, 0.149, 0.051);
-  slab(brass, 0, -5.026, 1.622, 8.56, 0.029, 0.028);
-  slab(brass, 0, -4.938, 0.702, 8.26, 0.049, 0.048, 0.018);
-  put(
-    new T.PlaneGeometry(8.41, 1.831).rotateX(Math.PI / 2),
-    pool,
-    0,
-    -5.045,
-    1.444,
-  );
-  for (let i = -3; i <= 3; i++) {
-    const x = i * 1.142;
-    rod(brass, x, -4.42, baseRise + 0.064, 0.24, 0.081);
-    rod(bronze, x, -4.42, baseRise + 0.403, 0.044, 0.64);
-    rod(brass, x, -4.42, baseRise + 0.31, 0.156, 0.026);
-    rod(copper, x, -4.42, baseRise + 0.795, 0.242, 0.17);
-    slab(walnut, x, -4.219, baseRise + 0.959, 0.451, 0.091, 0.256, 0.043);
-    ao(x, -4.42, baseRise + 0.013, 1.12, 0.86);
-  }
-  for (const s of [-1, 1])
-    for (const i of [1, 2, 3, 4]) {
-      const x = s * (2.74 + i * 0.205);
-      rod(brass, x, -5.34, 1.744, 0.071, 0.062);
-      rod(frost, x, -5.34, 1.844, 0.071, 0.145, 0.043, 10);
+  const doors: T.Group[] = [];
+  if (suite !== undefined) {
+    walnut.color.setHex([0x4c281c, 0x582c16, 0x332921][suite]);
+    ivory.color.setHex([0xe4d7bf, 0xf5d9b3, 0xf2f2f2][suite]);
+    travertine.color.setHex([0x907664, 0xc69467, 0x877e77][suite]);
+    furnish(suite, box.block, fixture, {
+      slab,
+      rod,
+      put,
+      finish,
+      lit,
+      artwork,
+      glass,
+      led,
+      walnut,
+      ivory,
+      brass,
+      black,
+      bronze,
+      wood,
+      stone,
+      ao,
+      materials,
+      textures,
+    });
+    bake(scene, batches);
+    for (const side of [-1, 1]) {
+      const door = new T.Group();
+      slab(glass, side * 5.43, -1.17, 2.455, 1.735, 0.034, 3.022);
+      slab(brass, side * 6.26, -1.17, 2.455, 0.049, 0.055, 3.022);
+      slab(black, side * 6.08, -1.17, 2.138, 0.035, 0.102, 0.494);
+      for (const z of [1.71, 1.745])
+        slab(frost, side * 5.43, -1.17, z, 1.712, 0.037, 0.011);
+      bake(door, batches);
+      scene.add(door);
+      doors.push(door);
     }
+  } else {
+    // Backlit drinks wall and individual bottles, polished counter and fluting.
+    slab(bronze, 0, -7.47, 2.48, 6.69, 0.28, 2.89);
+    const shelfBack = finish(0xe68b44, 0.35);
+    shelfBack.emissive.setHex(0xff9d4a);
+    shelfBack.emissiveIntensity = 0.42;
+    slab(shelfBack, 0, -7.275, 2.48, 6.48, 0.14, 2.72);
+    for (let i = -4; i <= 4; i++)
+      slab(brass, i * 0.799, -7.086, 2.48, 0.024, 0.26, 2.63);
+    for (const z of [1.39, 2.02, 2.65, 3.28, 3.76]) {
+      slab(brass, 0, -7.076, z, 6.54, 0.317, 0.048);
+      slab(led, 0, -6.911, z - 0.025, 6.42, 0.019, 0.018);
+      if (z > 3.3) continue;
+      for (let i = -14; i <= 14; i++) {
+        if ((i * i + Math.round(z * 10)) % 5 === 0) continue;
+        const x = i * 0.216 + 0.023 * Math.sin(i * 13);
+        const h = 0.184 + 0.106 * Math.abs(Math.cos(i * 3.8 + z));
+        const color = [emerald, wine, copper, frost, black][
+          Math.abs(i + Math.floor(z * 9)) % 5
+        ];
+        rod(color, x, -7.05, z + 0.03 + h * 0.5, 0.061, h, 0.058, 8);
+        rod(color, x, -7.05, z + 0.065 + h, 0.058, 0.069, 0.023, 8);
+        rod(color, x, -7.05, z + 0.161 + h, 0.021, 0.129, 0.021, 8);
+        rod(brass, x, -7.05, z + 0.226 + h, 0.024, 0.031, 0.024, 8);
+        rod(i % 3 ? frost : brass, x, -7.05, z + 0.127, 0.062, 0.083, 0.062, 8);
+      }
+    }
+    // Raise the bar and the entire entrance with the upper gallery.
 
+    slab(walnut, 0, -5.802, vipStep + 0.118, 8.935, 3.765, 0.232);
+    slab(carpet, 0, -5.802, vipStep + 0.236, 8.929, 3.76, 0.017);
+    slab(amber, 0, -3.916, vipStep + 0.189, 8.88, 0.022, 0.018);
+    heightOffset = vipStep - baseRise + 0.244;
+    slab(walnut, 0, -5.62, 1.012, 8.34, 0.87, 1.12, 0.02);
+    for (let i = 0; i < 101; i++)
+      slab(
+        i % 7 === 0 ? oak : flute,
+        (i - 50) * 0.082,
+        -5.16,
+        1.015,
+        0.059,
+        0.099,
+        1.018,
+      );
+    slab(led, 0, -5.061, 1.511, 8.39, 0.039, 0.034);
+    slab(amber, 0, -5.068, 0.56, 8.32, 0.029, 0.023);
+    slab(obsidian, 0, -5.58, 1.631, 8.64, 1.099, 0.149, 0.051);
+    slab(brass, 0, -5.026, 1.622, 8.56, 0.029, 0.028);
+    slab(brass, 0, -4.938, 0.702, 8.26, 0.049, 0.048, 0.018);
+    put(
+      new T.PlaneGeometry(8.41, 1.831).rotateX(Math.PI / 2),
+      pool,
+      0,
+      -5.045,
+      1.444,
+    );
+    for (let i = -3; i <= 3; i++) {
+      const x = i * 1.142;
+      rod(brass, x, -4.42, baseRise + 0.064, 0.24, 0.081);
+      rod(bronze, x, -4.42, baseRise + 0.403, 0.044, 0.64);
+      rod(brass, x, -4.42, baseRise + 0.31, 0.156, 0.026);
+      rod(copper, x, -4.42, baseRise + 0.795, 0.242, 0.17);
+      slab(walnut, x, -4.219, baseRise + 0.959, 0.451, 0.091, 0.256, 0.043);
+      ao(x, -4.42, baseRise + 0.013, 1.12, 0.86);
+    }
+    for (const s of [-1, 1])
+      for (const i of [1, 2, 3, 4]) {
+        const x = s * (2.74 + i * 0.205);
+        rod(brass, x, -5.34, 1.744, 0.071, 0.062);
+        rod(frost, x, -5.34, 1.844, 0.071, 0.145, 0.043, 10);
+      }
+  }
   // Private gate, paired readers and passage through the rear wall.
   heightOffset = vipStep - baseRise;
   const hall = passageX;
@@ -618,7 +663,10 @@ export function hospitality(box: VipBox) {
   function switchBox(next: VipBox) {
     box = next;
     gateSign("GATE " + box.gate, "V I P    /    " + box.block);
-    roomSign("VIP LOUNGE", "S E C T I O N    " + box.block);
+    roomSign(
+      suite === undefined ? "VIP LOUNGE" : "SKYBOX  0" + (suite + 1),
+      "S E C T I O N    " + box.block,
+    );
     bay.visible = false;
     for (const c of box.chairs) {
       const { chair, skin } = upholstery[c.slot];
@@ -651,7 +699,15 @@ export function hospitality(box: VipBox) {
         (c.slot + (box.block % 2) * 2) % 11,
       );
       m.color.setHex(
-        dim ? 0x45444b : c.bay ? 0x266797 : slate ? 0x8693ae : 0xd56823,
+        dim
+          ? 0x45444b
+          : c.bay
+            ? 0x266797
+            : suite !== undefined
+              ? [0x9d5935, 0x175645, 0xb5a48e][suite]
+              : slate
+                ? 0x8693ae
+                : 0xd56823,
       );
       m.emissive.setHex(
         dim ? 0x000000 : focused || picked ? 0xffaf38 : 0x000000,
@@ -668,6 +724,12 @@ export function hospitality(box: VipBox) {
   key.position.set(4, 6, 5.4);
   const rim = new T.DirectionalLight(0xffc581, 1.14);
   rim.position.set(-3, -6, 4);
+  if (suite !== undefined) {
+    sky.intensity = night ? 0.46 : 0.74;
+    key.intensity = night ? 0.47 : 1.23;
+    rim.intensity = 0.4;
+    scene.environmentIntensity = 0.46;
+  }
   scene.add(sky, key, rim);
   for (const [x, y, z, power, reach] of [
     [0, -5.76, 3.24, 21, 7.5],
@@ -677,7 +739,12 @@ export function hospitality(box: VipBox) {
     [passageX, -10, 3.39, 9, 6],
     [passageX, -17, 3.43, 9, 6],
   ]) {
-    const light = new T.PointLight(0xffb671, power, reach, 2);
+    const light = new T.PointLight(
+      suite === 2 ? 0xfff3de : 0xffb671,
+      suite === undefined ? power : power * 0.66,
+      reach,
+      2,
+    );
     light.position.set(x, y, z);
     scene.add(light);
   }
@@ -687,5 +754,8 @@ export function hospitality(box: VipBox) {
     textures.forEach((t) => t.dispose());
     scene.clear();
   }
-  return { scene, outside, style, switchBox, dispose };
+  function slide(fraction: number) {
+    doors.forEach((d, i) => (d.position.x = (i ? -1 : 1) * fraction * 1.72));
+  }
+  return { scene, outside, style, switchBox, dispose, slide };
 }

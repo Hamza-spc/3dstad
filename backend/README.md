@@ -69,6 +69,8 @@ The Spring edition runs the entire payment simulation on this machine. It needs 
 
 ## Match day
 
+After simulated payment, choose a method on each active ticket. V17 stores `tickets.qr_selected_at` and prevents simultaneous QR and face selection. The holder can call `POST /api/tifo/ticket-face/choose-qr` with `{"ticket":{"booking":"<uuid>","seat":1001},"code":"<pass uuid>"}`. Retrying does not queue another PDF. Send the same body to `/api/tifo/ticket-face/simulate-qr` to rehearse. The row lock serializes selection with transfers and face verification. Accepting a transfer clears the QR choice and rotates the pass. Face mode uses the existing camera challenge and transfer lock. Only the staff scanner records an admission. See [the local walkthrough](../README.md#choose-check-in-after-a-simulated-payment).
+
 Use the Spring edition for these checks. The private guest demo uses its own booking ledger. The website keeps the selected language on the device. Choose EN, FR or عربي in the header. Arabic switches the document to right-to-left. Names, support messages, raw audit details and transactional email content retain their original language.
 
 - **Live seats.** Open the same section in two browser profiles. Hold a seat in one. The other shows the occupied chair and updated section count. Releasing it restores availability. The Spring WebSocket at `/api/tifo/live` sends refresh signals after database commits. The browser reloads authorized data over HTTP. A disconnected Spring client polls stock every five seconds and reconnects automatically. The original demo polls every fifteen seconds. This WebSocket implementation serves one Spring process. Multiple replicas would need a shared event channel.

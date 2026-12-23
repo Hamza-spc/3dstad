@@ -26,12 +26,19 @@ import {
   maxVipSeats,
   openVipSeat,
   vipBoxes,
+  skyboxes,
+  suiteNames,
   type VipBox,
   type VipChair,
 } from "../lib/vip";
 import "./vip-lounge.css";
 
+import { SuiteServices } from "./suite-services";
+import type { Fixture } from "../lib/office";
+import type { Amenity, SuiteAction } from "../lib/suite-walk";
 type Props = {
+  sky: boolean;
+  fixture: Fixture;
   design: number;
   blocks: Blocks;
   base: number;
@@ -49,7 +56,10 @@ type Props = {
 export function VipLounge(props: Props) {
   const { tr } = useLanguage();
   const { design, blocks, sold, original } = props;
-  const boxes = useMemo(() => vipBoxes(design, blocks), [design, blocks]);
+  const boxes = useMemo(
+    () => (props.sky ? skyboxes(design, blocks) : vipBoxes(design, blocks)),
+    [props.sky, design, blocks],
+  );
   const stock = useMemo(() => new Set(sold), [sold]);
   const [index, move] = useState(() =>
     firstBox(boxes, stock, original.block, original.seats),
@@ -67,6 +77,7 @@ export function VipLounge(props: Props) {
     );
   return (
     <Room
+      key={props.sky ? box.key : "vip"}
       {...props}
       box={box}
       stock={stock}
@@ -76,6 +87,8 @@ export function VipLounge(props: Props) {
   );
 }
 function Room({
+  sky,
+  fixture,
   design,
   blocks,
   base,
@@ -99,6 +112,9 @@ function Room({
 }) {
   const { tr } = useLanguage();
   const ref = useRef<HTMLCanvasElement>(null);
+  const [inspect, showInfo] = useState<Amenity>();
+  const [sitting, sit] = useState(false);
+  const interact = useRef<(id: Amenity | number) => void>(() => {});
   const control = useRef<ViewControls | null>(null);
   const [phase, show] = useState<VipPhase | "loading" | "error">("loading");
   const [targets, setTargets] = useState<SeatTarget[]>([]);
@@ -156,6 +172,8 @@ function Room({
           undefined,
           {
             box,
+            fixture: fixture.home + "   v   " + fixture.away,
+            inspect: (id) => interact.current(id),
             phase: show,
             targets: setTargets,
           },
@@ -181,11 +199,14 @@ function Room({
       setSlot(-1);
       focus(-1);
     }
-    if (seated) ref.current?.focus({ preventScroll: true });
-  }, [picking, seated]);
+    if (seated || phase === "exploring")
+      ref.current?.focus({ preventScroll: true });
+  }, [picking, seated, phase]);
   function back() {
     if (busy) return;
-    if (walking) control.current?.finish();
+    if (inspect) showInfo(undefined);
+    else if (sky && phase === "picking") action("Explore");
+    else if (walking) control.current?.finish();
     else if (seated) control.current?.vip?.overview();
     else close();
   }
@@ -213,6 +234,29 @@ function Room({
     focus(-1);
     control.current?.vip?.choose(c.slot);
   }
+  function action(id: SuiteAction | number) {
+    const tour = control.current?.vip?.suite;
+    if (!tour) return;
+    if (typeof id === "number") {
+      const c = box.chairs[id];
+      if (!c || omitted.has(c.id) || busy || (!selectedSet.has(c.id) && full))
+        return;
+      if (!selectedSet.has(c.id)) select([...selected, c.id]);
+      setSlot(id);
+      tour.action("Seats");
+      control.current?.vip?.choose(id);
+    } else if (
+      ["Menu", "Drinks", "Buffet", "Match TV", "Washroom"].includes(id)
+    ) {
+      tour.move(0, 0);
+      showInfo(id as Amenity);
+    } else {
+      sit(id === "Sofa");
+      tour.action(id);
+      ref.current?.focus({ preventScroll: true });
+    }
+  }
+  interact.current = action;
   function remove(id: number) {
     select(selected.filter((s) => s !== id));
     if (active?.id === id && seated) control.current?.vip?.overview();
@@ -231,7 +275,7 @@ function Room({
         ? tr(rows(selected))
         : selected.length
           ? selected.length + tr(" seats")
-          : tr("Pick a VIP seat");
+          : tr(sky ? "Pick a balcony seat" : "Pick a VIP seat");
   const roomNo = String(index + 1).padStart(2, "0");
   const saleLabel = offline
     ? tr("Booking offline")
@@ -253,13 +297,14 @@ function Room({
     <section
       className="vipLounge"
       data-phase={phase}
-      aria-label={tr("VIP lounge")}
+      data-sky={sky}
+      aria-label={tr(sky ? "Skybox" : "VIP lounge")}
       data-box={box.key}
     >
       <canvas
         ref={ref}
         className="vipCanvas"
-        tabIndex={seated ? 0 : -1}
+        tabIndex={seated || phase === "exploring" ? 0 : -1}
         aria-label={tr(
           seated
             ? "View from seat. Drag or use arrow keys to look around."
@@ -279,6 +324,20 @@ function Room({
           {tr("Unable to load this view. Go back and try again.")}
         </div>
       )}
+      {phase === "exploring" && sky && (
+        <SuiteServices
+          box={box}
+          fixture={fixture}
+          available={box.chairs.length - omitted.size}
+          action={action}
+          move={(x, y) => control.current?.vip?.suite?.move(x, y)}
+          inspect={inspect}
+          dismiss={() => showInfo(undefined)}
+          switchRoom={switchBox}
+          changeable={!selected.length}
+          sitting={sitting}
+        />
+      )}
       {walking ? (
         <button autoFocus className="walkSkip glass" onClick={back}>
           {tr("Skip")} <SkipForward size={16} />
@@ -290,22 +349,41 @@ function Room({
             className="vipExit glass"
             onClick={back}
             disabled={busy}
-            aria-label={tr(seated ? "Back to lounge" : "Back to seats")}
+            aria-label={tr(
+              sky && picking
+                ? "Explore"
+                : seated
+                  ? "Back to lounge"
+                  : "Back to seats",
+            )}
           >
             <ChevronLeft size={18} />
-            <span>{tr(seated ? "VIP lounge" : "Stadium")}</span>
+            <span>
+              {tr(
+                sky && picking
+                  ? "Explore"
+                  : seated
+                    ? sky
+                      ? "Skybox"
+                      : "VIP lounge"
+                    : "Stadium",
+              )}
+            </span>
           </button>
           {(picking || phase === "entering") && (
             <>
               <div className="vipHeading" key={box.key}>
                 <p>
                   <span>
-                    {tr("VIP Box")} {roomNo}
+                    {tr(sky ? "Skybox" : "VIP Box")} {roomNo}{" "}
+                    {sky && tr(suiteNames[index])}
                   </span>{" "}
                   · {tr(regions[section(box.block)])}{" "}
                   {box.levelAccess && <Accessibility size={13} />}
                 </p>
-                <h1>{tr("Pick your VIP seat")}</h1>
+                <h1>
+                  {tr(sky ? "Pick a balcony seat" : "Pick your VIP seat")}
+                </h1>
                 <i aria-hidden="true" />
               </div>
               <div className="vipPrice">
@@ -316,7 +394,8 @@ function Room({
           )}
           {picking && (
             <>
-              {!selected.length &&
+              {!sky &&
+                !selected.length &&
                 [-1, 1].map((n) => (
                   <button
                     key={n}
@@ -394,7 +473,9 @@ function Room({
                       onClick={() => remove(id)}
                     >
                       <span>{tr(rows([id]))}</span>
-                      <bdi dir="ltr">{Math.floor(id / 1000)} / {id % 1000}</bdi>
+                      <bdi dir="ltr">
+                        {Math.floor(id / 1000)} / {id % 1000}
+                      </bdi>
                       <X size={13} />
                     </button>
                   ))}

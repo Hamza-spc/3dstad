@@ -2833,5 +2833,217 @@
   "Walk from the gate to the VIP lounge": ["Aller de la porte au salon VIP", "السير من البوابة إلى قاعة VIP"],
   "No matching VIP seats": ["Aucune place VIP adaptée", "لا توجد مقاعد VIP مناسبة"],
   "Stadium sound": ["Son du stade", "صوت الملعب"],
-  "Matchday atmosphere": ["Ambiance du match", "أجواء المباراة"]
+  "Matchday atmosphere": ["Ambiance du match", "أجواء المباراة"],
+  "Skyboxes": [
+    "Loges",
+    "المقصورات"
+  ],
+  "Skybox": [
+    "Loge",
+    "مقصورة"
+  ],
+  "Executive": [
+    "Affaires",
+    "الأعمال"
+  ],
+  "Royal": [
+    "Royale",
+    "الملكية"
+  ],
+  "Panoramic": [
+    "Panoramique",
+    "البانورامية"
+  ],
+  "Previous skybox": [
+    "Loge précédente",
+    "المقصورة السابقة"
+  ],
+  "Next skybox": [
+    "Loge suivante",
+    "المقصورة التالية"
+  ],
+  "Explore": [
+    "Explorer",
+    "استكشف"
+  ],
+  "Pick a balcony seat": [
+    "Choisissez votre siège en terrasse",
+    "اختر مقعدًا في الشرفة"
+  ],
+  "Drag to look · WASD or pad to walk · Tap objects": [
+    "Glissez pour regarder · WASD ou joystick pour marcher · Touchez les objets",
+    "اسحب للنظر · تحرك بلوحة الاتجاهات أو WASD · المس الأشياء"
+  ],
+  "Walk": [
+    "Marcher",
+    "المشي"
+  ],
+  "Menu": [
+    "Carte",
+    "القائمة"
+  ],
+  "In-suite dining": [
+    "À la carte",
+    "الطعام في المقصورة"
+  ],
+  "Kitchen": [
+    "Cuisine",
+    "المطبخ"
+  ],
+  "Drinks": [
+    "Boissons",
+    "المشروبات"
+  ],
+  "Match TV": [
+    "Écran du match",
+    "شاشة المباراة"
+  ],
+  "Sofa": [
+    "Canapé",
+    "الأريكة"
+  ],
+  "Stand up": [
+    "Se lever",
+    "الوقوف"
+  ],
+  "Balcony": [
+    "Terrasse",
+    "الشرفة"
+  ],
+  "Washroom": [
+    "Toilettes",
+    "دورة المياه"
+  ],
+  "Private washroom": [
+    "Toilettes privées",
+    "دورة مياه خاصة"
+  ],
+  "Inside your suite · Guest towels and toiletries included.": [
+    "Dans votre loge · Serviettes et produits de toilette fournis.",
+    "داخل المقصورة · تتوفر المناشف ومستلزمات النظافة."
+  ],
+  "Sample menu · Prices per serving. Ask about allergens before ordering.": [
+    "Carte de démonstration · Prix par portion. Renseignez-vous sur les allergènes avant de commander.",
+    "قائمة تجريبية · السعر لكل حصة. استفسر عن مسببات الحساسية قبل الطلب."
+  ],
+  "Chicken pastilla": [
+    "Pastilla au poulet",
+    "بسطيلة بالدجاج"
+  ],
+  "Almonds · cinnamon · pastry": [
+    "Amandes · cannelle · feuilles de brick",
+    "لوز · قرفة · ورقة البسطيلة"
+  ],
+  "Lemon chicken tagine": [
+    "Tajine de poulet au citron",
+    "طاجين الدجاج بالليمون"
+  ],
+  "Preserved lemon · green olives": [
+    "Citron confit · olives vertes",
+    "حامض مصير · زيتون أخضر"
+  ],
+  "Vegetable couscous": [
+    "Couscous aux légumes",
+    "كسكس بالخضار"
+  ],
+  "Chickpeas · seven vegetables": [
+    "Pois chiches · sept légumes",
+    "حمص · سبعة خضار"
+  ],
+  "Beef sliders": [
+    "Mini-burgers au bœuf",
+    "برغر لحم بقري صغير"
+  ],
+  "Caramelised onion · brioche": [
+    "Oignons caramélisés · brioche",
+    "بصل مكرمل · بريوش"
+  ],
+  "Moroccan pastries": [
+    "Pâtisseries marocaines",
+    "حلويات مغربية"
+  ],
+  "Honey · sesame · almonds": [
+    "Miel · sésame · amandes",
+    "عسل · سمسم · لوز"
+  ],
+  "Moroccan mint tea": [
+    "Thé marocain à la menthe",
+    "شاي مغربي بالنعناع"
+  ],
+  "Pot · 350 ml": [
+    "Théière · 350 ml",
+    "إبريق · 350 مل"
+  ],
+  "Fresh orange juice": [
+    "Jus d’orange frais",
+    "عصير برتقال طازج"
+  ],
+  "Sparkling water": [
+    "Eau gazeuse",
+    "ماء غازي"
+  ],
+  "QR check-in": [
+    "Entrée par QR code",
+    "الدخول برمز QR"
+  ],
+  "Simulate check-in": [
+    "Simuler l’entrée",
+    "محاكاة الدخول"
+  ],
+  "Choose check-in": [
+    "Choisir le mode d’entrée",
+    "اختر طريقة الدخول"
+  ],
+  "QR code": [
+    "QR code",
+    "رمز QR"
+  ],
+  "Verify Face ID": [
+    "Vérifier mon visage",
+    "تحقق من الوجه"
+  ],
+  "Use this ticket’s QR code at the gate. We’ll email the PDF to your account. You can still transfer this ticket.": [
+    "Présentez ce QR code à l’entrée. Le billet PDF sera envoyé par e-mail. Vous pourrez toujours transférer ce billet.",
+    "قدّم الرمز عند البوابة. سنرسل التذكرة بصيغة PDF إلى بريدك. يظل نقل التذكرة متاحًا."
+  ],
+  "Confirm QR check-in": [
+    "Confirmer le QR code",
+    "تأكيد الدخول بالرمز"
+  ],
+  "Click to scan your face": [
+    "Appuyez pour scanner votre visage",
+    "اضغط لمسح وجهك"
+  ],
+  "Access granted": [
+    "Accès autorisé",
+    "تم السماح بالدخول"
+  ],
+  "Access denied": [
+    "Accès refusé",
+    "تم رفض الدخول"
+  ],
+  "Access unavailable": [
+    "Accès indisponible",
+    "الدخول غير متاح"
+  ],
+  "Scanning ticket…": [
+    "Lecture du billet…",
+    "جارٍ مسح التذكرة…"
+  ],
+  "Select QR check-in first.": [
+    "Sélectionnez d’abord le QR code.",
+    "اختر الدخول بالرمز أولاً."
+  ],
+  "QR check-in already selected.": [
+    "Entrée par QR code déjà sélectionnée.",
+    "تم اختيار الدخول بالرمز مسبقاً."
+  ],
+  "Entry already recorded.": [
+    "Entrée déjà enregistrée.",
+    "تم تسجيل الدخول مسبقاً."
+  ],
+  "Check-in rehearsal has ended.": [
+    "La simulation d’entrée est terminée.",
+    "انتهت محاكاة الدخول."
+  ]
 }

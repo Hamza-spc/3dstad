@@ -27,7 +27,7 @@ import org.apache.pdfbox.pdmodel.graphics.image.LosslessFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
-/** Builds the landscape, branded PDF pass attached after a ticket is face verified. */
+/** Builds the landscape, branded PDF pass for the confirmed check-in method. */
 @Component
 class TicketPdf {
   private static final int WIDTH = 2000;
@@ -56,8 +56,9 @@ class TicketPdf {
             join current_fixtures f on f.id=t.fixture
             join venues v on v.id=f.venue
             where b.id=? and t.seat=? and t.active
-              and coalesce(t.holder,b.owner)=u.id and t.verified_holder=u.id
-              and t.face_verified_at is not null and b.status='CONFIRMED'
+              and coalesce(t.holder,b.owner)=u.id and b.status='CONFIRMED'
+              and (t.qr_selected_at is not null or
+                   (t.verified_holder=u.id and t.face_verified_at is not null))
             """,
             owner,
             booking,
@@ -68,7 +69,7 @@ class TicketPdf {
     db.update(
         "insert into mail(recipient,subject,body,attachment,attachment_name) values(?,?,?,?,?)",
         ticket.get("email"),
-        "Your verified WC 2030 Morocco ticket",
+        "Your WC 2030 Morocco ticket",
         "Your ticket is attached as a PDF. Keep it available on your phone for match day.",
         pdf,
         filename);

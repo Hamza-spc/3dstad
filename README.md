@@ -8,26 +8,34 @@ From the project folder, run `./run.sh` to start the local database and app. The
 
 See the [match-day guide](backend/README.md#match-day) to try live seat updates, QR scanning, ticket transfers, in-app alerts, English, French and Arabic, and admin reports.
 
-## Verify a purchased seat
+## Explore the skyboxes
 
-Run `./run.sh` and open [the local app](http://localhost:8080). Sign in and choose **My tickets**. Select one seat on a confirmed booking. Pre-purchase seat views, comparisons and navigation are unrestricted.
+Run `./run.sh` and open [the Tangier seat map](http://localhost:8080/?fixture=8) or choose **Get tickets** on a match. Select **Skyboxes** beside **VIP lounge**. The arrows switch between Executive, Royal and Panoramic. Each of the six venues has three suites with five bookable balcony seats each. These 90 places share their inventory and pricing with the stadium map.
 
-1. **My seat** is disabled until you verify the selected seat. Hover over it or focus it with Tab to see “Please verify with face id”. Choose **Verify face** on the ticket to begin. Resolve any pending transfer first.
-2. Read the consent notice, select **I agree · Start camera** and grant camera access. Use a [camera-capable browser on localhost or HTTPS](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia). Face the camera in even light with only one person in the oval. Slowly turn or tilt as prompted, returning to center each time. The scan expires in 60 seconds. Cancelling or failing a scan leaves the existing transfer status unchanged.
-3. A successful scan enables **My seat** and **locks transfers for that seat**. Each seat in a booking is independent. If someone else will use a seat, transfer it before scanning. The staff QR scanner remains a separate process.
-4. Each time you choose **My seat** on a verified ticket, the gate asks for **one straight-on look**. Choose **Start camera** and look straight ahead for a moment. The walk continues after a successful face match. A cancelled check or a mismatch keeps the gate closed and the transfer lock in place.
+Drag to look around, then use WASD, arrow keys or the touch pad to walk. Try the TV, drinks fridge, buffet, menu and sofa. The TV shows fixture information. Menu prices are illustrative and there is no catering checkout. Walk through a side door or tap **Balcony**, then select a chair or use **Seats** to try its view and book it.
 
-[Unverified ticket](renders/ticket-access/ticket.png) · [Camera](renders/ticket-access/camera.png) · [Phone](renders/ticket-access/mobile.png) · [Locked seat](renders/ticket-access/bound.png) · [Gate check](renders/ticket-access/return-gate.png) · [Seat view](renders/ticket-access/pov.png)
+[Royal interior](renders/skyboxes/royal.jpg) · [Menu](renders/skyboxes/menu.jpg) · [Chairs](renders/skyboxes/chairs.jpg) · [Balcony](renders/skyboxes/balcony.jpg) · [Seat view on a phone](renders/skyboxes/sit.jpg)
+
+## Choose check-in after a simulated payment
+
+Choose a seat on the confirmation screen or in **My tickets**. **My seat** takes you to the seat without requesting the camera, even before choosing a method. Resolve any pending transfer before choosing check-in. Each seat has its own choice.
+
+- **QR code** → **Confirm QR check-in** queues the ticket PDF and leaves the seat transferable. Accepting a transfer replaces the code and lets the new owner choose a method.
+- **Verify Face ID** uses the website’s camera check. Read the consent notice, grant access on localhost or HTTPS and look straight ahead in even light. A successful scan locks transfers for that seat and queues its PDF. There is no passkey prompt.
+
+Use **Simulate check-in** to walk up to the gate. QR mode presents a phone to the automated scanner. In face mode tap **Click to scan your face** on the terminal and look straight ahead for a new comparison. A failed check leaves the gate closed. After approval the route continues with a close-up of the turquoise marker and a walk to the seat. Rehearsals are repeatable and leave staff admissions and attendance counts unchanged.
+
+[QR reader](renders/skyboxes/scan.jpg) · [Face terminal](renders/skyboxes/face-desktop.jpg) · [Seat focus](renders/skyboxes/way.jpg)
 
 ### How the camera check works
 
-Spring Boot processes square JPEG samples in memory using [three bundled OpenCV models](backend/src/main/resources/face/README.md). Initial ticket verification uses randomized head movements. On return visits the server checks distinct live frames during one frontal pose, runs the spoof classifier and compares against the saved reference. It leaves the original seat binding and reference expiry unchanged. No microphone, file upload, device passkey, fingerprint or paid provider is used. The server checks the session, current holder, ticket pass and transfer state before locking a seat. The client cannot submit a verification result.
+Spring Boot processes square JPEG samples in memory using [three bundled OpenCV models](backend/src/main/resources/face/README.md). Both enrollment and gate checks use distinct frames from one frontal pose. The server runs the spoof classifier and compares against the saved reference when one exists. It leaves the original seat binding and reference expiry unchanged. No microphone, file upload, device passkey, fingerprint or paid provider is used. The server checks the session, current holder, ticket pass and transfer state before locking a seat. The client cannot submit a verification result.
 
-The first successful scan enrolls the current user. Future seat scans match that reference. The app discards camera frames and saves one encrypted biometric template per account for 30 days from enrollment. **Profile → Delete face reference** removes it from the live database. Expired references stop matching immediately and are purged hourly while the app runs. Past backups can still contain encrypted data. Removing the template leaves existing seat locks in place. After expiry or deletion, the gate requires full enrollment again because there is no longer a saved face for the quick check.
+The first successful scan enrolls the current user. Future seat scans match that reference. The app discards camera frames and saves one encrypted biometric template per account for 30 days from enrollment. **Profile → Delete face reference** removes it from the live database. Expired references stop matching immediately and are purged hourly while the app runs. Past backups can still contain encrypted data. Removing the template leaves existing seat locks in place. After expiry or deletion, complete setup again before starting another face rehearsal.
 
-Keep the local key at `backend/.data/ticket-face.key` private, separate from database backups. Spring generates it on first use. For containers, persist `/app/.data` or configure `TIFO_FACE_KEY_FILE` for a protected local path. A missing key with unexpired references prevents verification. Restore the matching key with a database restore. V14 remains in the migration history. V15 preserves previous locks, retires credential verification and requires an actual camera check for the tour.
+Keep the local key at `backend/.data/ticket-face.key` private, separate from database backups. Spring generates it on first use. For containers, persist `/app/.data` or configure `TIFO_FACE_KEY_FILE` for a protected local path. A missing key with unexpired references prevents verification. Restore the matching key with a database restore. V14 remains in the migration history. V15 preserves previous locks and retires credential verification. V17 adds the per-seat QR choice alongside the existing face binding.
 
-This is a local simulation. Enrollment establishes a face reference for the signed-in account without checking an identity document. Challenged motion and the RGB classifier can reject a genuine person or accept sophisticated replay, virtual-camera or synthetic input. These checks have no certified assurance for physical admission. Assess consent, retention, accessibility, identity proofing and presentation-attack performance before considering public use.
+This is a local simulation. Enrollment establishes a face reference for the signed-in account without checking an identity document. The camera checks and RGB classifier can reject a genuine person or accept sophisticated replay, virtual-camera or synthetic input. These checks have no certified assurance for physical admission. Assess consent, retention, accessibility, identity proofing and presentation-attack performance before considering public use.
 
 The Java tests use [licensed synthetic inputs](backend/src/test/resources/faces/README.md). The isolated browser suite in `qa/face.spec.mjs` substitutes a camera stream and runs the real Spring endpoints and models. Run `TIFO_EXTENDED_QA=1 bash backend/verify.sh` against an up-to-date package with the local PostgreSQL and browser test dependencies installed.
 

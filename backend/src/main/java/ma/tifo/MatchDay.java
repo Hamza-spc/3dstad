@@ -70,7 +70,7 @@ where x.sender=? or x.recipient=? order by (x.status='PENDING') desc,x.created d
 
   static final String LOCK_TICKET =
       """
-select t.fixture,t.block,t.seat,t.pass,t.verified_holder,t.face_verified_at,coalesce(t.holder,b.owner) as holder,t.admitted,f.kickoff>clock_timestamp() as upcoming
+select t.fixture,t.block,t.seat,t.pass,t.qr_selected_at,t.verified_holder,t.face_verified_at,coalesce(t.holder,b.owner) as holder,t.admitted,f.kickoff>clock_timestamp() as upcoming
 from tickets t join bookings b on b.id=t.booking join fixtures f on f.id=t.fixture
 where t.booking=? and t.seat=? and t.active and b.status='CONFIRMED' for update of t
 """;
@@ -143,7 +143,7 @@ where t.booking=? and t.seat=? and t.active and b.status='CONFIRMED' for update 
         "This transfer is closed.");
     if (r.status.equals("ACCEPTED")) {
       db.update(
-          "update tickets set holder=?,pass=gen_random_uuid() where booking=? and seat=?",
+          "update tickets set holder=?,pass=gen_random_uuid(),qr_selected_at=null where booking=? and seat=?",
           recipient,
           booking,
           seat);

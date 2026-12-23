@@ -41,7 +41,7 @@ export async function viewer(
   blocks: Blocks,
   abort: AbortSignal,
   fixture = 0,
-  booked?: {block:number; atGate:()=>void; arrived:()=>void},
+  booked?: {block:number; match?:string; atGate?:()=>void; arrived:()=>void},
   vip?: VipInput,
 ): Promise<ViewControls | undefined> {
   // A VIP chair selected on the ordinary map, in comparison or from a
@@ -55,12 +55,12 @@ export async function viewer(
           const bank = bankFor(b);
           return (
             bank?.zone === 3 &&
-            seat[0] >= bank.counts.length - 1 &&
+            seat[0] >= bank.counts.length - 2 &&
             blocks[b].includes(seat)
           );
         });
     const match = block && boxForSeat(block, code(seat), blocks);
-    if (match) vip = { box: match.box, initial: match.chair.slot };
+    if (match) vip = { box: match.box, initial: match.chair.slot, fixture: booked?.match };
   }
   const [[base, chair], roof, strip, lounge] = await Promise.all([
     fixture >= 5 ? Promise.all([venueBowl(fixture), chairModel(fixture)]) : preload(),
@@ -234,7 +234,7 @@ export async function viewer(
     seconds = 0,
     last = 0;
   let path: Walk | undefined;
-  let locked = !!booked;
+  let locked = !!booked?.atGate;
   let waiting = false;
   function admit() {
     if (!waiting || abort.aborted) return;
@@ -312,6 +312,8 @@ export async function viewer(
     } else if (path && extras) {
       const frame = path.at(seconds);
       camera.position.copy(frame.position);
+      // Lead in across the forecourt before reaching the reader.
+      if (seconds < 0) camera.position.addScaledVector(path.out, 5 * T.MathUtils.smootherstep(-seconds,0,2.15));
       const entry =
         fixture >= 5 ? 1 - T.MathUtils.smoothstep(seconds, 0.3, 2.6) : 0;
       camera.zoom = frame.zoom;
@@ -428,7 +430,7 @@ export async function viewer(
         seconds = Math.max(0, seconds - 0.01);
       waiting = true;
       draw();
-      booked?.atGate();
+      booked?.atGate?.();
       return;
     }
     if (seconds >= path.duration) {
@@ -466,7 +468,7 @@ export async function viewer(
     path = route;
     sound?.announce(route.gateName);
     onWalking = notify;
-    seconds = 0;
+    seconds = locked && !reducedMotion ? -2.15 : 0;
     notify(true);
     size();
     last = performance.now();

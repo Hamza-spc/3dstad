@@ -1,0 +1,252 @@
+.skyLaunch {
+  background: linear-gradient(125deg, #101d23ed, #1c3b3edb);
+  color: #c2f5ee;
+  border: 1px solid #90d5c5aa;
+}
+.skyTitle,
+.suiteHint,
+.suiteBar {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: max-content;
+  max-width: 96vw;
+}
+.skyTitle {
+  top: max(20px, 3.5dvh);
+  gap: 12px;
+  text-align: center;
+  text-shadow: 0 3px 12px #060807;
+}
+.skyTitle small,
+.suiteSheet header,
+.suiteSheet > small,
+.suiteSheet h3 {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.17em;
+  color: #f6d899;
+}
+.skyTitle b {
+  display: block;
+  font-family: Georgia, serif;
+  font-weight: 400;
+  font-size: 29px;
+  min-width: 155px;
+}
+.skyTitle .round,
+.suiteSheet .round {
+  height: 38px;
+  width: 38px;
+  background: #121818ac;
+}
+.suiteHint {
+  bottom: 100px;
+  font-size: 13px;
+  background: #0b1216ab;
+  color: #fff8eb;
+  border-radius: 24px;
+  padding: 8px 15px;
+  pointer-events: none;
+  text-align: center;
+}
+.suiteBar {
+  bottom: max(24px, env(safe-area-inset-bottom));
+  gap: 6px;
+  padding: 7px;
+  border-radius: 36px;
+  background: #091417dc;
+  backdrop-filter: blur(18px);
+  border: 1px solid #efddbf4d;
+}
+.suiteBar button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 17px;
+  height: 48px;
+  border-radius: 32px;
+  font-size: 14px;
+  color: #ffefda;
+}
+.suiteBar button:hover {
+  background-color: #fff2;
+}
+button.suitePad {
+  position: absolute;
+  bottom: max(26px, env(safe-area-inset-bottom));
+  inset-inline-start: 4vw;
+  width: 88px;
+  height: 88px;
+  background: radial-gradient(
+    #cec4aa55 22%,
+    #030a11b0 24%,
+    #172529ad 65%,
+    #fbc5759a 68%,
+    #101516cd 69%
+  );
+  border-radius: 50%;
+  border: 1px solid #ffffff4f;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  user-select: none;
+}
+.suitePad svg {
+  pointer-events: none;
+}
+.suiteSheet {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(460px, 93vw);
+  max-height: 86dvh;
+  padding: 25px 28px;
+  background: linear-gradient(142deg, #183832, #091716 80%);
+  border: 1px solid #efdaa865;
+  color: #fffaee;
+  border-radius: 22px;
+  box-shadow: 0 18px 70px #0009;
+}
+.suiteSheet::backdrop {
+  background: #0509088f;
+  backdrop-filter: blur(7px);
+}
+.suiteSheet header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.suiteSheet header button {
+  margin-inline-start: auto;
+}
+.suiteSheet h2 {
+  font:
+    normal 32px/1.15 Georgia,
+    serif;
+  letter-spacing: -0.022em;
+  margin: 10px 0 18px;
+}
+.suiteSheet h3 {
+  margin: 20px 0 6px;
+}
+.suiteItem {
+  display: flex;
+  justify-content: space-between;
+  border-bottom: 1px solid #dac99a26;
+  padding: 10px 0;
+  gap: 10px;
+  font-size: 15px;
+}
+.suiteItem small,
+.suiteSheet p {
+  display: block;
+  color: #c0ccc6;
+  font-size: 12px;
+  line-height: 1.5;
+  margin-top: 3px;
+}
+.suiteSheet p {
+  margin: 15px 0;
+}
+.suiteItem b {
+  color: #eed39f;
+}
+@media (max-width: 900px) {
+  button.suitePad {
+    bottom: 120px;
+  }
+  .suiteHint {
+    bottom: 221px;
+  }
+}
+@media (max-width: 600px) {
+  .seatTools button {
+    padding: 0 9px;
+    font-size: 12px;
+    gap: 4px;
+  }
+  .seatTools button svg {
+    display: none;
+  }
+  .skyTitle {
+    top: max(14px, env(safe-area-inset-top));
+    gap: 5px;
+  }
+  .skyTitle b {
+    font-size: 23px;
+    min-width: 112px;
+  }
+  .suiteBar {
+    gap: 1px;
+    padding: 5px;
+    bottom: max(18px, env(safe-area-inset-bottom));
+  }
+  .suiteBar button {
+    font-size: 11px;
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+    line-height: 1.1;
+    gap: 5px;
+    padding: 0 8px;
+    height: 52px;
+  }
+  .suiteBar button.clubGold {
+    padding: 0 11px;
+  }
+}
+@media (max-width: 370px) {
+  .seatTools button,
+  .suiteBar button {
+    padding: 0 6px;
+    font-size: 10px;
+  }
+}
+@media (max-height: 490px) {
+  .suiteHint {
+    display: none;
+  }
+  .suiteBar {
+    bottom: 8px;
+  }
+  .skyTitle {
+    top: 8px;
+  }
+  button.suitePad {
+    width: 72px;
+    height: 72px;
+    bottom: 75px;
+  }
+}
+.suiteSheet header {
+  position: static;
+  justify-content: flex-start;
+  pointer-events: auto;
+}
+@media (max-width: 600px) {
+  .vipLounge[data-phase="exploring"] .vipExit span {
+    display: none;
+  }
+  .vipLounge[data-phase="exploring"] .vipExit {
+    width: 38px;
+    justify-content: center;
+    padding: 0;
+  }
+  .skyTitle {
+    gap: 4px;
+  }
+  .skyTitle b {
+    min-width: 104px;
+  }
+}
+@media (max-width: 350px) {
+  .skyTitle {
+    top: 62px;
+  }
+}

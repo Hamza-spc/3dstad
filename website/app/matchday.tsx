@@ -244,7 +244,7 @@ export function passes(
   o: Order,
 ): Record<
   number,
-  { code: string | null; admitted: string | null; pending: boolean; bound?: boolean; faceVerified?: boolean }
+  { code: string | null; admitted: string | null; pending: boolean; bound?: boolean; faceVerified?: boolean; qrSelected?: boolean }
 > {
   return o.passes ? JSON.parse(o.passes) : {};
 }

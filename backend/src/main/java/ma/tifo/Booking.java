@@ -46,7 +46,8 @@ from current_fixtures f join venues v on f.venue=v.id left join cup_matches c on
 select b.id as booking,b.fixture,b.block,(extract(epoch from b.created)*1000)::bigint as created,
  json_agg(t.seat order by t.seat)::text as codes, sum(b.price) as amount,
  json_object_agg(t.seat,json_build_object('code',case when t.admitted is null then t.pass end,
- 'admitted',t.admitted,'bound',t.verified_holder is not null,'faceVerified',t.face_verified_at is not null,'pending',exists(select from transfers x where x.booking=t.booking and x.seat=t.seat and x.status='PENDING')))::text as passes
+ 'admitted',t.admitted,'bound',t.verified_holder is not null,'faceVerified',t.face_verified_at is not null,
+ 'qrSelected',t.qr_selected_at is not null,'pending',exists(select from transfers x where x.booking=t.booking and x.seat=t.seat and x.status='PENDING')))::text as passes
 from bookings b join tickets t on b.id=t.booking
 where coalesce(t.holder,b.owner)=? and b.status='CONFIRMED' and t.active group by b.id order by b.created desc
 """,

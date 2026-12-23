@@ -81,13 +81,35 @@ export function entrance(route: Walk, theme: Venue) {
     color = parseInt(theme.primary.slice(1), 16),
     trim = parseInt(theme.trim.slice(1), 16),
     contrast = parseInt(theme.secondary.slice(1), 16);
-  box(0x41495b, 0, -11.65, -0.07, 18, 7.5, 0.16);
+  box(0x41495b, 0, -14.65, -0.07, 22, 13.5, 0.16);
   const underDeck = "prefix" in theme && level < 2;
   if (underDeck) {
     // Finish the underside of the upper terrace over the concourse.
     box(black, 0, -11.65, 4.04, 18, 7.5, 0.17);
     for (const x of [-3.5, -1.2, 1.2, 3.5])
       box(trim, x, -11.65, 3.94, 0.07, 7.5, 0.04);
+  }
+  // Slatted canopy, exterior lane dividers and recessed strip lights.
+  for(const side of [-1,1]){
+    for(const y of [-15.14,-12.86,-10.58]){
+      const x=side*1.47;
+      box(steel,x,y,.51,.072,.072,.98);
+      box(black,x,y,.036,.271,.271,.037);
+      box(white,x,y,.989,.082,.082,.043);
+      if(y< -11){
+        box(black,x,y+1.14,.863,.036,2.28,.109);
+        box(trim,x,y+1.14,.888,.039,2.28,.014);
+      }
+    }
+    if(underDeck){
+      box(steel,side*5.561,-15.1,1.976,.291,.337,3.94);
+      box(white,side*5.398,-15.1,2.019,.021,.182,3.402);
+      for(let j=0;j<7;j++){
+        const y=-9.087-j*.957;
+        box(0x283242,side*2.922,y,3.921,5.83,.036,.074);
+        box(j%2?trim:white,side*2.27,y,3.871,1.575,.059,.028);
+      }
+    }
   }
   box(0x535e70, 0, -4, 0.005, 3.62, 8.35, 0.04);
   box(black, 0, -4.05, 2.79, 3.7, 8.25, 0.16);
@@ -229,7 +251,7 @@ export function openGate(bowl: T.BufferGeometry, walk: Walk) {
         d = q.dot(walk.out);
       outside &=
         (x < -2.4 ? 1 : x > 2.4 ? 2 : 0) |
-        (d < -0.08 ? 4 : d > 15 ? 8 : 0) |
+        (d < -0.08 ? 4 : d > 20 ? 8 : 0) |
         (q.z < 0.01 ? 16 : q.z > 3.45 ? 32 : 0);
     }
     if (walk.accessible && outside) {

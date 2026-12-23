@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 
 const origin = process.env.APP_ORIGIN;
 test.use({ baseURL: origin });
-test("My seat requires per-seat verification followed by a single frontal gate check", async ({
+test("Free seat walks, QR rehearsal and a single frontal face check at the terminal", async ({
   page,
   playwright,
 }) => {
@@ -31,8 +31,8 @@ test("My seat requires per-seat verification followed by a single frontal gate c
   const { sold, match } = await stock();
   const seats = Array.from({ length: 16 }, (_, i) => 1001 + i)
     .filter((s) => !sold.includes("5005-" + s))
-    .slice(-2);
-  const amount = (match.base + 105) * 2;
+    .slice(-3);
+  const amount = (match.base + 105) * 3;
   const { booking } = await (
     await api("holds", { fixture: 5, block: 5005, seats, amount })
   ).json();
@@ -113,7 +113,7 @@ test("My seat requires per-seat verification followed by a single frontal gate c
     (t) => t.contact === email && t.status === "PENDING",
   );
   await api("transfers/decision", { id: invitation.id, status: "REVOKED" });
-  await other.dispose();
+
   const fixtures = {};
   for (const who of ["id0015", "id0002"]) {
     for (const pose of ["base", "v00", "v01"]) {
@@ -229,54 +229,26 @@ test("My seat requires per-seat verification followed by a single frontal gate c
       .toBe(true);
   const visit = page.locator(".seatVisit");
   const verify = page.locator(".verifySeat");
-  const hint = page.locator(".seatVisitHint");
-  const explanation = "Please verify with face id";
-  const checkLocked = async (message = explanation) => {
-    await expect(verify).toBeEnabled();
-    await expect(visit).toBeDisabled();
-    await expect(visit).toHaveAccessibleDescription(message);
-    await visit.hover();
-    await expect(hint).toBeVisible();
-    await expect(hint).toHaveText(message);
-    await expect(hint).toBeInViewport({ ratio: 1 });
-    const details = await page.locator(".ticket .details").boundingBox();
-    const tip = await hint.boundingBox();
-    const actions = await page.locator(".ticketSeats").boundingBox();
-    expect(tip.y).toBeGreaterThanOrEqual(details.y + details.height);
-    expect(tip.y + tip.height).toBeLessThanOrEqual(actions.y);
+  const simulate = page.locator(".simulateEntry");
+  const visitFreely = async () => {
+    const before = await page.evaluate(() => window.opened);
+    await visit.click();
+    await expect(dialog).toHaveAttribute("data-phase", "walking");
+    await dialog.locator(".walkSkip").click();
+    await expect(dialog).toHaveAttribute("data-phase", "seat");
+    expect(await page.evaluate(() => window.opened)).toBe(before);
+    await dialog.locator(".seatReturn").click();
   };
-  await expect
-    .poll(() =>
-      page
-        .locator(".ticket")
-        .evaluate((node) =>
-          Number(getComputedStyle(node.closest(".success")).opacity),
-        ),
-    )
-    .toBe(1);
-  await checkLocked();
+  await visitFreely();
   await shot("ticket");
-  const box = await visit.boundingBox();
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-  await expect(dialog).not.toBeVisible();
-  await page.mouse.move(0, 0);
-  await expect(hint).toBeHidden();
-  await verify.focus();
-  await page.keyboard.press("Shift+Tab");
-  await expect(hint).toBeVisible();
-  await page.keyboard.press("Enter");
-  await expect(dialog).not.toBeVisible();
-  await page.keyboard.press("Tab");
-  await expect(verify).toBeFocused();
-  await expect(hint).toBeHidden();
-  for (const [language, title, message] of [
-    ["fr", "Vérifiez votre visage", "Veuillez vérifier votre visage"],
-    ["ar", "تحقّق من وجهك", "يرجى التحقق من وجهك"],
+  for (const [language, title] of [
+    ["fr", "Vérifiez votre visage"],
+    ["ar", "تحقّق من وجهك"],
   ]) {
     await page.locator("select.language").selectOption(language);
     await page.setViewportSize({ width: 360, height: 740 });
-    await checkLocked(message);
-    await shot("locked-" + language);
+    await expect(visit).toBeEnabled();
+    await shot("choose-" + language);
     await verify.click();
     await expect(dialog.getByRole("heading")).toHaveText(title);
     await expect(start).toBeInViewport();
@@ -288,7 +260,7 @@ test("My seat requires per-seat verification followed by a single frontal gate c
     await page.setViewportSize({ width: 1280, height: 720 });
   }
   await page.locator("select.language").selectOption("en");
-  await expect(visit).toBeDisabled();
+  await expect(visit).toBeEnabled();
   await verify.click();
   await expect(dialog).toHaveAttribute("data-phase", "verify");
   await expect(dialog.locator(".walkSkip")).toHaveCount(0);
@@ -306,7 +278,7 @@ test("My seat requires per-seat verification followed by a single frontal gate c
   await page.keyboard.press("Escape");
   await stopped();
   await expect(page.locator(".transferButton")).toBeVisible();
-  await expect(visit).toBeDisabled();
+  await expect(visit).toBeEnabled();
   await verify.click();
   await switchCamera("frozen");
   await start.click();
@@ -325,8 +297,7 @@ test("My seat requires per-seat verification followed by a single frontal gate c
   await expect(dialog).not.toBeVisible();
   await stopped();
   await expect(visit).toBeEnabled();
-  await expect(hint).toHaveCount(0);
-  await expect(visit).toHaveAccessibleDescription("");
+
   await expect(page.locator(".seatBound")).toBeVisible();
   await expect(page.locator(".transferButton")).toHaveCount(0);
   await shot("bound");
@@ -338,7 +309,13 @@ test("My seat requires per-seat verification followed by a single frontal gate c
   expect(passes[seats[0]].bound).toBe(true);
   expect(passes[seats[0]].faceVerified).toBe(true);
   expect(passes[seats[1]].bound).toBe(false);
-  // A verified ticket still requires a fresh, single frontal check on every visit.
+  await visitFreely();
+  await api(
+    "ticket-face/choose-qr",
+    { ticket, code: passes[seats[0]].code },
+    409,
+  );
+  // The rehearsal stops at the reader until a fresh comparison succeeds.
   // The browser cannot opt an unverified sibling into the short challenge.
   await api(
     "ticket-face/start",
@@ -346,11 +323,11 @@ test("My seat requires per-seat verification followed by a single frontal gate c
     409,
   );
   const openReturnGate = async () => {
-    await visit.click();
-    await expect(dialog).toHaveAttribute("data-phase", "gate");
-    await expect(dialog.getByRole("heading")).toHaveText("Quick face check");
+    await simulate.click();
+    await expect(dialog).toHaveAttribute("data-phase", "reader");
     await expect(dialog.locator(".walkSkip")).toHaveCount(0);
-    await expect(start).toHaveText("Start camera");
+    await expect(dialog.locator(".tapReader")).toBeVisible();
+    await expect(dialog.locator(".walkSkip")).toHaveCount(0);
   };
   await openReturnGate();
   await shot("return-gate");
@@ -358,7 +335,7 @@ test("My seat requires per-seat verification followed by a single frontal gate c
   await expect(page.locator(".seatBound")).toBeVisible();
   await openReturnGate();
   await switchCamera("other");
-  await start.click();
+  await dialog.locator(".tapReader").click();
   await expect(dialog.getByRole("alert")).toContainText("does not match");
   await stopped();
   await expect(dialog).toHaveAttribute("data-phase", "gate");
@@ -395,11 +372,11 @@ test("My seat requires per-seat verification followed by a single frontal gate c
   await dialog.locator(".seatReturn").click();
   await openReturnGate();
   await page.keyboard.press("Escape");
-  await page.locator(".ticketSeats button[aria-pressed=false]").click();
+  await page.locator(".ticketSeats button[aria-pressed=false]").first().click();
   await expect(page.locator(".transferButton")).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
-  await checkLocked();
-  await shot("locked-mobile");
+  await expect(visit).toBeEnabled();
+  await shot("choose-mobile");
   await verify.click();
   await expect(dialog).toHaveAttribute("data-phase", "verify");
   await shot("mobile");
@@ -418,7 +395,64 @@ test("My seat requires per-seat verification followed by a single frontal gate c
   await stopped();
   await expect(page.locator(".seatBound")).toBeVisible();
   await expect(visit).toBeEnabled();
-  await expect(hint).toHaveCount(0);
+
+  await page.locator(".ticketSeats button[aria-pressed=false]").last().click();
+  const qr = {
+    ticket: { booking, seat: seats[2] },
+    code: passes[seats[2]].code,
+  };
+  await api("ticket-face/simulate-qr", qr, 409);
+  await api("ticket-face/choose-qr", { ...qr, code: randomUUID() }, 409);
+  await page.locator(".chooseQr").click();
+  await page.locator(".confirmQr").click();
+  await expect(simulate).toBeVisible();
+  await api("ticket-face/choose-qr", qr);
+  await api("ticket-face/simulate-qr", { ...qr, code: randomUUID() }, 409);
+  const cameras = await page.evaluate(() => window.opened);
+  await simulate.click();
+  await expect(dialog).toHaveAttribute("data-phase", "reader");
+  await expect(dialog.locator(".walkSkip")).toHaveCount(0);
+  await expect(dialog).toHaveAttribute("data-phase", "approved");
+  await dialog.locator(".walkSkip").click();
+  await dialog.locator(".seatReturn").click();
+  expect(await page.evaluate(() => window.opened)).toBe(cameras);
+  const latest = JSON.parse(
+    (await stock()).tickets.find((t) => t.booking === booking).passes,
+  );
+  expect(latest[seats[2]]).toMatchObject({
+    bound: false,
+    qrSelected: true,
+    admitted: null,
+  });
+  // A retry must not queue another attachment. Use the isolated local outbox.
+  for (const id of seats) {
+    const name = "WC2030-ticket-" + booking.slice(0, 8) + "-" + id + ".pdf";
+    await expect
+      .poll(
+        () =>
+          readdirSync(process.env.TIFO_QA_MAIL).filter(
+            (f) =>
+              f.endsWith(".eml") &&
+              readFileSync(join(process.env.TIFO_QA_MAIL, f), "utf8").includes(
+                name,
+              ),
+          ).length,
+      )
+      .toBe(1);
+  }
+  await postOther("ticket-face/simulate-qr", qr, 404);
+  const offer = await (await api("transfers", { ...qr.ticket, email })).json();
+  await api("ticket-face/simulate-qr", qr, 409);
+  await postOther("transfers/decision", { id: offer.id, status: "ACCEPTED" });
+  const received = JSON.parse(
+    (await (await other.get("/api/tifo/wallet")).json())[0].passes,
+  )[seats[2]];
+  expect(received.qrSelected).toBe(false);
+  expect(received.code).not.toBe(qr.code);
+  await postOther("ticket-face/choose-qr", qr, 409);
+  await api("ticket-face/simulate-qr", qr, 404);
+  await other.dispose();
+  await page.locator(".ticketSeats button[aria-pressed=false]").first().click();
   await page.locator(".accountBtn").click();
   const remove = page.getByRole("button", { name: "Delete face reference" });
   await remove.click();
@@ -431,7 +465,7 @@ test("My seat requires per-seat verification followed by a single frontal gate c
   await api("transfers", { ...ticket, email: "other@example.test" }, 409);
   await api("ticket-face/start", { ticket, consent: true, quick: true }, 409);
   await page.keyboard.press("Escape");
-  await visit.click();
+  await simulate.click();
   await expect(dialog.getByRole("heading")).toHaveText(
     "Set up face matching again",
   );
