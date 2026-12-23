@@ -11,7 +11,7 @@ import {
   Scan,
   LoaderCircle,
 } from "lucide-react";
-import { accessType, bankFor, zones } from "../lib/designs";
+import { accessType, bankFor, zones, zoneLights } from "../lib/designs";
 import { code, cost, type Blocks } from "../lib/model";
 import type { Pose, Spot, Selection } from "../lib/stadium";
 
@@ -148,6 +148,27 @@ export default function Stadium({
       />
       <canvas ref={overlay} aria-hidden="true" className="sectionOutline" />
       <div className="aim" ref={ring} />
+      {status === "ready" &&
+        !outside &&
+        !info?.focused &&
+        !view.current?.focus && (
+          <div className="zoneKey glass">
+            {zones.map((zone, i) => {
+              const b = Object.keys(blocks).find(
+                (b) => bankFor(+b)?.zone === i,
+              );
+              return (
+                b && (
+                  <span key={zone} title={tr(zone)}>
+                    <i style={{ backgroundColor: zoneLights[i] }} />
+                    <span>{i === 3 ? "VIP" : tr(zone)}</span> €
+                    {cost(fixture, +b, base)}
+                  </span>
+                )
+              );
+            })}
+          </div>
+        )}
       {status !== "ready" && (
         <div className="waiting">
           {status === "loading" ? (
@@ -246,7 +267,7 @@ export default function Stadium({
         </button>
       )}
       <div className="cameraTools glass">
-        <Light design={fixture}/>
+        <Light design={fixture} />
         {fixture >= 5 && <Visuals design={fixture} />}
         <button
           aria-label={tr("Zoom out")}

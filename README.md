@@ -130,16 +130,29 @@ Blender and the browser read the same per-seat colour indices in `tangier-layout
 
 The browser loads only the selected district, shell, roof, bowl and row data. WebGL uses instancing, lower detail in the distance and section outlines for aerial picking. The walkthrough starts at the section access gate, goes down the aisle and across the selected row, and finishes at the same camera position as the seat view. For example, section 5250 uses gate H3-50. Exterior entry structures are architectural illustrations. The animation does not simulate a route from a particular street entrance.
 
+### VIP lounge
+
+With `./run.sh` running, open [Hassan II](http://127.0.0.1:8080/?fixture=5) or choose **Get tickets** for a match. Click the gold **VIP lounge** button beside **Find seats** on the map or in a seat view. You can explore the room without signing in.
+
+1. Use the side arrows to browse boxes. Point at a chair to see its row and number. Select it to see the pitch from that seat. Drag or use the arrow keys to look around.
+2. Choose **Add seat** to keep the current choice and return to the room. Select up to six places in the same box. Remove a place using its row and seat chip. Clear the selection to switch boxes. A lock marks an unavailable place.
+3. Choose **Navigate** in the room to walk in from its gate. Choose it from a chair to follow the route to that seat. **Skip** ends the preview. The usual verification check still applies to **My seat** on purchased tickets.
+4. Check the total and choose **Book** for simulated checkout. The room layout is illustrative. The price, gate, section and seat IDs come from the same inventory as the stadium map. Booking on either screen reserves the same places.
+
+[Watch the 37-second walkthrough](renders/cinematic-local/vip-lounge.mp4) · [Room preview](renders/cinematic-local/07-lounge.jpg) · [Two selected seats](renders/cinematic-local/12-selected-seats.jpg) · [Gate](renders/cinematic-local/13-entry.jpg) · [Phone layout](renders/cinematic-local/14-phone-selection.jpg)
+
+There are 140 boxes across the six venues. Each represents 11 existing premium places in two rows. The 1,540 places include 48 wheelchair spaces. No extra capacity or separate lounge credential is created. The box and corridor are procedural Three.js geometry. The pitch view uses the selected seat’s stadium coordinates. The room loads on demand and reuses the renderer when you switch boxes. Reduced motion shortens camera moves.
+
 ### Stadium settings and the interactive walkthrough
 
-Start with `./run.sh` from the repository root and open [Tangier](http://localhost:8080/?fixture=8). Use the sliders icon on the home page, stadium map or seat view. Select **Sunset** and **High**, turn on **Matchday atmosphere**, then choose a seat and start the walkthrough. The film below shows gate T1-25 to section 8025, row 26, seat 1.
+Open [Tangier](http://localhost:8080/?fixture=8). Use the sliders icon on the home page, stadium map or seat view. Select **Sunset** and **High**, turn on **Matchday atmosphere**, then choose a seat and start the walkthrough.
 
-[Watch the 16-second walkthrough](renders/phase-6/tangier.mp4) · [Previous chairs](renders/phase-6/previous.jpg) · [Updated chairs](renders/phase-6/day.jpg) · [Tangier at sunset](renders/phase-6/sunset.jpg) · [Fès at night](renders/phase-6/fes-night.jpg)
+- **Auto** chooses a rendering budget from browser hardware hints. Low keeps a small generated texture. Medium and above add surface relief, reflections, extra netting, light glows and street activity. High and Ultra add depth of field during the gate pause. Ultra increases the near-seat detail radius.
+- **Matchday atmosphere** animates flags and stadium displays. The plaza, seats, lounge and pitch remain free of human figures at every quality setting. Reduced motion stops ambient animation and bypasses the gate zoom.
+- **Stadium sound** starts off and stays local to the tab. The browser synthesizes crowd ambience and a chant rhythm, with a gate announcement when a suitable local voice is available. Lighting, quality and atmosphere preferences persist in browser storage.
+- The home page uses existing venue stills with color adjustments. The software renderer retains simplified lighting and geometry. No external media generation service or new backend is required.
 
-- **Auto** chooses a rendering budget from browser hardware hints. Low keeps a small generated texture. Medium and above add surface relief, reflections, extra netting, light glows and street activity. High and Ultra add depth of field during the gate pause. Ultra increases crowd density and the near-seat detail radius.
-- **Matchday atmosphere** adds animated supporters, Moroccan flags, stadium displays and warm-up players to a single seat view and its walk. The synthetic crowd has no connection to bookings, ticket availability or the heatmap. The map and comparison views stay clear. Reduced motion stops ambient animation and bypasses the gate zoom.
-- **Stadium sound** starts off and stays local to the tab. The browser synthesizes crowd ambience and a chant rhythm, with a gate announcement when a suitable local voice is available. Lighting, quality and crowd preferences persist in browser storage. The example video is silent.
-- These changes run in the interactive Three.js scenes. The home page uses the existing venue stills with color adjustments. The software renderer retains a simpler view with lighting color changes. No external media generation service or new backend is required.
+Archived graphics samples from before the VIP revision may show figures. [Earlier Tangier walkthrough](renders/phase-6/tangier.mp4) · [Previous chairs](renders/phase-6/previous.jpg) · [Updated chairs](renders/phase-6/day.jpg) · [Tangier at sunset](renders/phase-6/sunset.jpg) · [Fès at night](renders/phase-6/fes-night.jpg)
 
 Run `node scripts/surface.mjs` inside `website/` to regenerate the ETC2 texture. The build fingerprints it for caching. Use `node_modules/.bin/jiti tests/assets.ts` in that directory to check the mip chain, lighting probes and rendering budgets. With the QA server running on port 18080, run `npm test -- graphics.spec.mjs` from `qa/` for the mobile controls and walkthrough test.
 

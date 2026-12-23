@@ -96,8 +96,7 @@ export function districtLife(
   signal: AbortSignal,
   redraw: () => void,
 ) {
-  const car = model(),
-    person = model();
+  const car = model();
   car.box(0, 0, 0.54, 4.36, 1.89, 0.72, 0xf8f8f8);
   car.box(-0.24, 0, 1.1, 2.56, 1.72, 0.62, 0x283843);
   car.box(-0.24, 0, 1.44, 2.32, 1.64, 0.08, 0xffffff);
@@ -106,15 +105,11 @@ export function districtLife(
     car.box(-2.19, side * 0.63, 0.67, 0.07, 0.46, 0.21, 0xef0921);
     for (const x of [-1.4, 1.4])
       car.box(x, side * 0.86, 0.29, 0.58, 0.26, 0.58, 0x121519);
-    person.box(side * 0.11, side * 0.095, 0.41, 0.16, 0.22, 0.82, 0x232f4c);
   }
-  person.box(0, 0, 1.13, 0.33, 0.51, 0.75, 0xfcfcfc);
-  person.box(0, 0, 1.63, 0.25, 0.25, 0.3, 0x976853);
   const traffic = car.instances(40),
-    fans = person.instances(140),
     trees = palms();
-  const meshes = [trees, traffic, fans];
-  const lanes = [ring(design, 25.6), ring(design, 30.5), ring(design, -5.9)];
+  const meshes = [trees, traffic];
+  const lanes = [ring(design, 25.6), ring(design, 30.5)];
   const grove = ring(design, -2.6);
   const mat = new T.Matrix4(),
     vec = new T.Vector3(),
@@ -128,14 +123,9 @@ export function districtLife(
         .setPosition(grove.getPointAt((i + 0.5) / trees.count)),
     );
   }
-  for (const mesh of [traffic, fans]) {
-    const palette =
-      mesh === traffic
-        ? [0xffffff, 0x919ca8, 0x9fa6ab, 0xf49686, 0xc7e3fb]
-        : [0xd53341, 0x16845d, 0xf9eee4, 0x4770b8];
-    for (let i = 0; i < mesh.count; i++)
-      mesh.setColorAt(i, new T.Color(palette[i % palette.length]));
-  }
+  const palette = [0xffffff, 0x919ca8, 0x9fa6ab, 0xf49686, 0xc7e3fb];
+  for (let i = 0; i < traffic.count; i++)
+    traffic.setColorAt(i, new T.Color(palette[i % palette.length]));
   const group = new T.Group();
   group.add(...meshes);
   scene.add(group);
@@ -144,33 +134,25 @@ export function districtLife(
     id = 0;
   function update(now: number) {
     const t = motion.matches ? 0 : now * 0.001;
-    for (const mesh of [traffic, fans]) {
-      const walk = mesh === fans;
-      for (let i = 0; i < mesh.count; i++) {
-        const road = lanes[walk ? 2 : i % 2];
-        const heading = i % 2 ? 1 : -1;
-        const distance = heading * (walk ? 1.24 : 9) * t;
-        const u = T.MathUtils.euclideanModulo(
-          (i + 0.35 * Math.sin(i * 14)) / mesh.count +
-            distance / road.getLength(),
-          1,
-        );
-        road.getPointAt(u, vec);
-        road.getTangentAt(u, dir);
-        if (walk) {
-          vec.x += dir.y * heading;
-          vec.y -= dir.x * heading;
-          vec.z += 0.05 * Math.abs(Math.sin(5 * t + i));
-        }
-        mesh.setMatrixAt(
-          i,
-          mat
-            .makeRotationZ(Math.atan2(dir.y * heading, dir.x * heading))
-            .setPosition(vec),
-        );
-      }
-      mesh.instanceMatrix.needsUpdate = true;
+    for (let i = 0; i < traffic.count; i++) {
+      const road = lanes[i % 2];
+      const heading = i % 2 ? 1 : -1;
+      const distance = heading * 9 * t;
+      const u = T.MathUtils.euclideanModulo(
+        (i + 0.35 * Math.sin(i * 14)) / traffic.count +
+          distance / road.getLength(),
+        1,
+      );
+      road.getPointAt(u, vec);
+      road.getTangentAt(u, dir);
+      traffic.setMatrixAt(
+        i,
+        mat
+          .makeRotationZ(Math.atan2(dir.y * heading, dir.x * heading))
+          .setPosition(vec),
+      );
     }
+    traffic.instanceMatrix.needsUpdate = true;
   }
   signal.addEventListener(
     "abort",

@@ -1,0 +1,469 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  Accessibility,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Crown,
+  Footprints,
+  LoaderCircle,
+  LockKeyhole,
+  Plus,
+  SkipForward,
+  Ticket,
+  X,
+} from "lucide-react";
+import { useLanguage } from "./language";
+import { accessType } from "../lib/designs";
+import { cost, regions, rows, section, type Blocks } from "../lib/model";
+import type { Choice } from "../lib/finder";
+import type { ViewControls } from "../lib/view";
+import type { SeatTarget, VipPhase } from "../lib/lounge-camera";
+import {
+  firstBox,
+  maxVipSeats,
+  openVipSeat,
+  vipBoxes,
+  type VipBox,
+  type VipChair,
+} from "../lib/vip";
+import "./vip-lounge.css";
+
+type Props = {
+  design: number;
+  blocks: Blocks;
+  base: number;
+  sold: string[];
+  original: Choice;
+  offline: boolean;
+  open: boolean;
+  busy: boolean;
+  hold: boolean;
+  ready: () => void;
+  close: () => void;
+  reserve: (choice: Choice) => void;
+};
+
+export function VipLounge(props: Props) {
+  const { tr } = useLanguage();
+  const { design, blocks, sold, original } = props;
+  const boxes = useMemo(() => vipBoxes(design, blocks), [design, blocks]);
+  const stock = useMemo(() => new Set(sold), [sold]);
+  const [index, move] = useState(() =>
+    firstBox(boxes, stock, original.block, original.seats),
+  );
+  const box = boxes[index];
+  if (!box)
+    return (
+      <div className="vipLounge">
+        <button className="vipExit glass" onClick={props.close}>
+          <ChevronLeft />
+          {tr("Back to seats")}
+        </button>
+        <p className="vipLoading">{tr("No matching VIP seats")}</p>
+      </div>
+    );
+  return (
+    <Room
+      {...props}
+      box={box}
+      stock={stock}
+      index={index}
+      switchBox={(n) => move((index + n + boxes.length) % boxes.length)}
+    />
+  );
+}
+function Room({
+  design,
+  blocks,
+  base,
+  original,
+  stock,
+  box,
+  index,
+  switchBox,
+  busy,
+  offline,
+  open,
+  hold,
+  close,
+  ready,
+  reserve,
+}: Props & {
+  stock: ReadonlySet<string>;
+  box: VipBox;
+  index: number;
+  switchBox: (n: number) => void;
+}) {
+  const { tr } = useLanguage();
+  const ref = useRef<HTMLCanvasElement>(null);
+  const control = useRef<ViewControls | null>(null);
+  const [phase, show] = useState<VipPhase | "loading" | "error">("loading");
+  const [targets, setTargets] = useState<SeatTarget[]>([]);
+  const [hover, focus] = useState(-1);
+  const [slot, setSlot] = useState(-1);
+  const [selected, select] = useState<number[]>(() =>
+    original.block === box.block
+      ? original.seats.filter((id) =>
+          box.chairs.some((c) => c.id === id && openVipSeat(box, c, stock)),
+        )
+      : [],
+  );
+  const omitted = useMemo(
+    () =>
+      new Set(
+        box.chairs.filter((c) => !openVipSeat(box, c, stock)).map((c) => c.id),
+      ),
+    [box, stock],
+  );
+  const selectedSet = useMemo(() => new Set(selected), [selected]);
+  const active = box.chairs[slot],
+    point = box.chairs[hover] ?? active;
+  const price = cost(0, box.block, base);
+  const picking = phase === "picking",
+    seated = phase === "seated",
+    walking = phase === "walking";
+  const unavailable = selected.some((id) => omitted.has(id));
+  const full = selected.length >= maxVipSeats;
+
+  // Stock updates affect the same chairs without resetting the orbit or route.
+  const initial = useRef({ box, blocks });
+  const loading = phase === "loading";
+  useEffect(() => {
+    if (loading) return;
+    const id = window.setTimeout(
+      ready,
+      matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 500,
+    );
+    return () => clearTimeout(id);
+  }, [loading, ready]);
+  useEffect(() => {
+    const canvas = ref.current;
+    if (!canvas) return;
+    const stop = new AbortController();
+    const { box, blocks } = initial.current;
+    import("../lib/view")
+      .then(async ({ viewer }) => {
+        if (stop.signal.aborted) return;
+        const controls = await viewer(
+          canvas,
+          box.chairs[0].q,
+          blocks,
+          stop.signal,
+          design,
+          undefined,
+          {
+            box,
+            phase: show,
+            targets: setTargets,
+          },
+        );
+        if (stop.signal.aborted) return;
+        if (!controls?.vip) throw Error("VIP room unavailable");
+        control.current = controls;
+      })
+      .catch(() => {
+        if (!stop.signal.aborted) show("error");
+      });
+    return () => {
+      stop.abort();
+      control.current = null;
+    };
+  }, [design]);
+  useEffect(() => {
+    control.current?.vip?.switchBox(box);
+    control.current?.vip?.style(omitted, selectedSet, hover);
+  }, [box, omitted, selectedSet, hover, phase]);
+  useEffect(() => {
+    if (picking) {
+      setSlot(-1);
+      focus(-1);
+    }
+    if (seated) ref.current?.focus({ preventScroll: true });
+  }, [picking, seated]);
+  function back() {
+    if (busy) return;
+    if (walking) control.current?.finish();
+    else if (seated) control.current?.vip?.overview();
+    else close();
+  }
+  useEffect(() => {
+    function key(e: KeyboardEvent) {
+      if (
+        e.key !== "Escape" ||
+        e.defaultPrevented ||
+        document.querySelector("dialog[open],.roomScreen")
+      )
+        return;
+      e.preventDefault();
+      back();
+    }
+    window.addEventListener("keydown", key, true);
+    return () => window.removeEventListener("keydown", key, true);
+  });
+  function pick(c: VipChair) {
+    if (!picking || omitted.has(c.id) || busy || !control.current?.vip) return;
+    if (!selectedSet.has(c.id)) {
+      if (full) return;
+      select([...selected, c.id]);
+    }
+    setSlot(c.slot);
+    focus(-1);
+    control.current?.vip?.choose(c.slot);
+  }
+  function remove(id: number) {
+    select(selected.filter((s) => s !== id));
+    if (active?.id === id && seated) control.current?.vip?.overview();
+  }
+  const label = (c: VipChair) =>
+    tr(rows([c.id])) +
+    (accessType(box.block, c.id)
+      ? " · " + tr(accessType(box.block, c.id)!)
+      : "");
+  const nav = () => control.current?.vip?.navigate(seated ? slot : undefined);
+  const hint = point
+    ? label(point)
+    : full
+      ? tr("Up to six seats")
+      : selected.length === 1
+        ? tr(rows(selected))
+        : selected.length
+          ? selected.length + tr(" seats")
+          : tr("Pick a VIP seat");
+  const roomNo = String(index + 1).padStart(2, "0");
+  const saleLabel = offline
+    ? tr("Booking offline")
+    : busy
+      ? tr("Booking…")
+      : hold
+        ? tr("Resume checkout")
+        : !open
+          ? tr("Sales closed")
+          : unavailable
+            ? tr("Seat taken")
+            : tr("Book ") +
+              (selected.length === 1
+                ? tr("seat")
+                : selected.length + tr(" seats")) +
+              " · €" +
+              price * selected.length;
+  return (
+    <section
+      className="vipLounge"
+      data-phase={phase}
+      aria-label={tr("VIP lounge")}
+      data-box={box.key}
+    >
+      <canvas
+        ref={ref}
+        className="vipCanvas"
+        tabIndex={seated ? 0 : -1}
+        aria-label={tr(
+          seated
+            ? "View from seat. Drag or use arrow keys to look around."
+            : walking
+              ? "Animated route from the gate to your seat"
+              : "VIP lounge",
+        )}
+      />
+      {phase === "loading" && (
+        <div className="vipLoading" role="status">
+          <LoaderCircle className="spin" />
+          {tr("VIP lounge")}
+        </div>
+      )}
+      {phase === "error" && (
+        <div className="vipLoading" role="alert">
+          {tr("Unable to load this view. Go back and try again.")}
+        </div>
+      )}
+      {walking ? (
+        <button autoFocus className="walkSkip glass" onClick={back}>
+          {tr("Skip")} <SkipForward size={16} />
+        </button>
+      ) : (
+        <>
+          <button
+            type="button"
+            className="vipExit glass"
+            onClick={back}
+            disabled={busy}
+            aria-label={tr(seated ? "Back to lounge" : "Back to seats")}
+          >
+            <ChevronLeft size={18} />
+            <span>{tr(seated ? "VIP lounge" : "Stadium")}</span>
+          </button>
+          {(picking || phase === "entering") && (
+            <>
+              <div className="vipHeading" key={box.key}>
+                <p>
+                  <span>
+                    {tr("VIP Box")} {roomNo}
+                  </span>{" "}
+                  · {tr(regions[section(box.block)])}{" "}
+                  {box.levelAccess && <Accessibility size={13} />}
+                </p>
+                <h1>{tr("Pick your VIP seat")}</h1>
+                <i aria-hidden="true" />
+              </div>
+              <div className="vipPrice">
+                <Crown size={17} />
+                <strong>€{price}</strong> {tr("per seat")}
+              </div>
+            </>
+          )}
+          {picking && (
+            <>
+              {!selected.length &&
+                [-1, 1].map((n) => (
+                  <button
+                    key={n}
+                    className={
+                      "glass round vipSwitch " + (n < 0 ? "prev" : "next")
+                    }
+                    aria-label={tr(n < 0 ? "Previous VIP box" : "Next VIP box")}
+                    onClick={() => switchBox(n)}
+                  >
+                    {n < 0 ? <ChevronLeft /> : <ChevronRight />}
+                  </button>
+                ))}
+              {targets.map((t) => {
+                const c = box.chairs[t.slot],
+                  taken = omitted.has(c.id),
+                  picked = selectedSet.has(c.id);
+                return (
+                  <button
+                    type="button"
+                    key={c.id}
+                    className="vipChair"
+                    data-seat={c.id}
+                    data-taken={taken}
+                    data-row={c.z ? "rear" : "front"}
+                    aria-pressed={picked}
+                    disabled={taken || busy || (!picked && full)}
+                    aria-label={
+                      label(c) +
+                      " · " +
+                      (taken ? tr("Seat taken") : "€" + price)
+                    }
+                    style={{
+                      left: t.left + "%",
+                      top: t.top + "%",
+                      width: t.width + "%",
+                      height: t.height + "%",
+                    }}
+                    onPointerEnter={() => focus(c.slot)}
+                    onPointerLeave={() => focus(-1)}
+                    onFocus={() => focus(c.slot)}
+                    onBlur={() => focus(-1)}
+                    onClick={() => pick(c)}
+                  >
+                    <span>
+                      {taken ? (
+                        <LockKeyhole />
+                      ) : picked ? (
+                        <Check />
+                      ) : c.bay ? (
+                        <Accessibility />
+                      ) : (
+                        c.q[1]
+                      )}
+                    </span>
+                  </button>
+                );
+              })}
+            </>
+          )}
+          {(picking || seated) && (
+            <div className="vipDock">
+              {!!selected.length && (
+                <div className="vipChips" aria-label={tr("Seats")}>
+                  {selected.map((id) => (
+                    <button
+                      key={id}
+                      type="button"
+                      className="glass"
+                      aria-label={
+                        tr("Remove this seat") + " · " + tr(rows([id]))
+                      }
+                      title={tr(rows([id]))}
+                      data-sold={omitted.has(id)}
+                      disabled={busy}
+                      onClick={() => remove(id)}
+                    >
+                      <span>{tr(rows([id]))}</span>
+                      <bdi dir="ltr">{Math.floor(id / 1000)} / {id % 1000}</bdi>
+                      <X size={13} />
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div className="vipTray glass">
+                <div className="vipSummary" aria-live="polite">
+                  <span className="vipSeal">
+                    <Crown size={19} />
+                  </span>
+                  <div>
+                    <strong>{hint}</strong>
+                    <small>
+                      {tr("Section")} {box.block} · {tr("Gate")}{" "}
+                      <bdi>{box.gate}</bdi> ·{" "}
+                      {seated
+                        ? "€" + price
+                        : box.chairs.length -
+                          omitted.size +
+                          " " +
+                          tr("available")}
+                    </small>
+                  </div>
+                </div>
+                <div className="vipActions">
+                  <button
+                    type="button"
+                    className="vipNavigate"
+                    disabled={busy}
+                    onClick={nav}
+                    title={tr(
+                      seated
+                        ? "Walk from the gate to this seat"
+                        : "Walk from the gate to the VIP lounge",
+                    )}
+                  >
+                    <Footprints size={17} />
+                    {tr("Navigate")}
+                  </button>
+                  {seated && !full && (
+                    <button className="vipAdd" disabled={busy} onClick={back}>
+                      <Plus size={15} />
+                      {tr("Add seat")}
+                    </button>
+                  )}
+                  {(!!selected.length || hold) && (
+                    <button
+                      className="vipBook clubGold glass"
+                      disabled={
+                        busy || offline || (!hold && (unavailable || !open))
+                      }
+                      onClick={() =>
+                        reserve({
+                          block: box.block,
+                          seats: selected,
+                          preview: Math.max(0, selected.indexOf(active?.id)),
+                        })
+                      }
+                    >
+                      <Ticket size={16} />
+                      {saleLabel}
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+        </>
+      )}
+    </section>
+  );
+}

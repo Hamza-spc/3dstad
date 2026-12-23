@@ -4,7 +4,7 @@ import {
   Sunset,
   SlidersHorizontal,
   X,
-  Users,
+  Flag,
   Volume2,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -62,7 +62,7 @@ export function Visuals({ design }: { design: number }) {
   const [ready, mount] = useState(false);
   const [mode, light] = useState<LightMode>("day");
   const [level, quality] = useState<Quality>("auto");
-  const [people, crowd] = useState(false);
+  const [decorations, decorate] = useState(false);
   const [audio, sound] = useState(false);
   useEffect(() => mount(true), []);
   const title = t("Stadium settings", "Réglages du stade", "إعدادات الملعب");
@@ -87,7 +87,7 @@ export function Visuals({ design }: { design: number }) {
         onClick={() => {
           light(lightMode(design));
           quality(qualitySetting());
-          crowd(atmosphere());
+          decorate(atmosphere());
           sound(soundOn());
           modal.current?.showModal();
         }}
@@ -157,7 +157,7 @@ export function Visuals({ design }: { design: number }) {
                 )}
               </h3>
               <label className="liveOption">
-                <Users size={19} />
+                <Flag size={19} />
                 {t(
                   "Matchday atmosphere",
                   "Ambiance de match",
@@ -166,18 +166,18 @@ export function Visuals({ design }: { design: number }) {
                 <input
                   type="checkbox"
                   role="switch"
-                  checked={people}
+                  checked={decorations}
                   onChange={(e) => {
-                    crowd(e.target.checked);
+                    decorate(e.target.checked);
                     setGraphics("atmosphere", String(e.target.checked));
                   }}
                 />
               </label>
               <p>
                 {t(
-                  "Simulated fans and warm-ups require WebGL. Seat availability stays unchanged.",
-                  "Public et échauffement simulés avec WebGL. Les disponibilités ne changent pas.",
-                  "تتطلب الجماهير والإحماء محاكاة WebGL. لا يتغير توفر المقاعد.",
+                  "Animated flags and stadium screens in WebGL.",
+                  "Drapeaux animés et écrans du stade en WebGL.",
+                  "أعلام متحركة وشاشات الملعب باستخدام WebGL.",
                 )}
               </p>
               <label className="liveOption">

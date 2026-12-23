@@ -48,7 +48,17 @@ export function stadiumSound(signal: AbortSignal) {
           ? Math.sin(2 * Math.PI * note * t) +
             0.36 * Math.sin(4 * Math.PI * note * t)
           : 0;
+        const offset = t % 0.5;
+        const drum =
+          beat % 4 === 0 || beat % 4 === 2
+            ? 0.34 *
+              Math.sin(
+                2 * Math.PI * (69 + 52 * Math.exp(-offset * 24)) * offset,
+              ) *
+              Math.exp(-offset * 14)
+            : 0.17 * (Math.random() * 2 - 1) * Math.exp(-offset * 22);
         data[i] =
+          drum +
           low * (1.1 + 0.36 * Math.sin(Math.PI * 0.5 * t)) +
           envelope *
             (0.039 * vowel + 0.065 * low) *

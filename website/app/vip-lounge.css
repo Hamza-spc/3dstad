@@ -1,0 +1,558 @@
+.seatTools {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: max(22px, env(safe-area-inset-bottom));
+  display: flex;
+  gap: 10px;
+}
+.seatTools .finderToggle {
+  position: static;
+  transform: none;
+}
+button.glass.clubGold {
+  color: #321b03;
+  border: 1px solid #ffeaab;
+  background: linear-gradient(
+    126deg,
+    #ffdf89 1%,
+    #ffedba 18%,
+    #ecc066 59%,
+    #dd9e3a 95%
+  );
+  font-weight: 700;
+  box-shadow:
+    0 5px 25px #f592192f,
+    inset 0 1px 2px #fffacfaa,
+    inset 0 -2px 3px #8e4d0e32;
+}
+.clubGold:hover:enabled {
+  filter: brightness(1.07) saturate(1.2);
+}
+.clubGold:disabled {
+  filter: saturate(0.34);
+  opacity: 0.68;
+}
+.vipLaunch {
+  padding: 0 20px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.vipLounge {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  background: #090a0d;
+  isolation: isolate;
+  overflow: hidden;
+  --gold: #ffe4ac;
+  --margin: max(18px, 3vw);
+  color: #fff;
+}
+.vipCanvas,
+.vipLounge::before {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.vipCanvas {
+  z-index: -2;
+  touch-action: none;
+  outline: none;
+  display: block;
+}
+.vipLounge::before {
+  content: "";
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      to bottom,
+      #07080edb,
+      transparent 28%,
+      transparent 68%,
+      #030609cf
+    ),
+    radial-gradient(ellipse at 50% 49%, transparent 48%, #03030759 100%);
+}
+.vipLounge:is(
+    [data-phase="seating"],
+    [data-phase="seated"],
+    [data-phase="walking"]
+  )::before {
+  background: linear-gradient(
+    to bottom,
+    #06091066,
+    transparent 19%,
+    transparent 70%,
+    #03040a9c
+  );
+}
+.vipLounge[data-phase="seated"] .vipCanvas {
+  cursor: grab;
+}
+.vipLounge[data-phase="seated"] .vipCanvas:active {
+  cursor: grabbing;
+}
+.vipExit,
+.vipPrice {
+  position: absolute;
+  top: max(26px, 4dvh, env(safe-area-inset-top));
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  height: 44px;
+  font-weight: 600;
+}
+.vipExit {
+  inset-inline-start: var(--margin);
+  padding: 0 18px 0 13px;
+  z-index: 3;
+  background-color: #0d1018bc;
+}
+.vipPrice {
+  inset-inline-end: var(--margin);
+  color: #ede0c8;
+  font-weight: 400;
+  text-shadow: 0 1px 5px #000;
+}
+.vipPrice strong,
+.vipPrice svg {
+  color: var(--gold);
+  font-size: 18px;
+}
+.vipLoading,
+.vipHeading,
+.vipDock {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 28px);
+}
+.vipLoading {
+  top: 48%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--gold);
+}
+.vipHeading {
+  text-align: center;
+  top: clamp(28px, 7dvh, 12dvh);
+  pointer-events: none;
+  text-shadow:
+    0 2px 10px #0008,
+    0 0 24px #010101b8;
+}
+.vipHeading p {
+  text-transform: uppercase;
+  letter-spacing: 0.22em;
+  font-size: clamp(10px, 0.85vw, 14px);
+  color: var(--gold);
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+}
+.vipHeading h1 {
+  font-size: clamp(28px, 3.15vw, 52px);
+  font-weight: 600;
+  margin: 7px 0 14px;
+  letter-spacing: -0.047em;
+  line-height: 1.08;
+}
+.vipHeading i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  background: var(--gold);
+  vertical-align: top;
+  transform: rotate(45deg);
+  box-shadow: 0 0 14px #ffc470c4;
+}
+.vipHeading::after,
+.vipHeading::before {
+  content: "";
+  position: absolute;
+  width: 60px;
+  height: 1px;
+  bottom: 13px;
+  background: linear-gradient(90deg, transparent, #ffe7b5);
+  right: calc(50% + 13px);
+}
+.vipHeading::after {
+  left: calc(50% + 13px);
+  transform: scaleX(-1);
+}
+.vipSwitch {
+  position: absolute;
+  top: 48%;
+  z-index: 2;
+  width: 46px;
+  height: 46px;
+  background-color: #0a0f17a1;
+}
+.vipSwitch.prev {
+  left: var(--margin);
+}
+.vipSwitch.next {
+  right: var(--margin);
+}
+.vipChair {
+  position: absolute;
+  border-radius: 25%;
+  touch-action: manipulation;
+  font-size: 12px;
+  z-index: 1;
+}
+.vipChair[data-row="front"] {
+  z-index: 2;
+}
+.vipChair span {
+  position: absolute;
+  top: 12%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 23px;
+  height: 23px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #221811c7;
+  border: 1px solid #ffe8ad9e;
+  box-shadow: 0 1px 6px #0004;
+  color: #ffefcf;
+  font-weight: 600;
+  line-height: 1;
+  pointer-events: none;
+}
+.vipChair[data-row="front"] span {
+  top: 45%;
+}
+.vipChair span svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2;
+}
+.vipChair:is([aria-pressed="true"], :hover:enabled, :focus-visible) span {
+  background: #ffe3a0;
+  color: #3e2400;
+  border-color: #fff6d8;
+  box-shadow: 0 0 14px #ffe7ad99;
+}
+.vipChair[data-taken="true"] span {
+  background: #181923df;
+  color: #e1e3ee;
+  border-color: #eceef644;
+}
+.vipChair:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -3px;
+}
+.vipDock {
+  bottom: max(24px, 4.3dvh, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.vipTray,
+.vipSummary,
+.vipActions,
+.vipChips {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.vipTray.glass {
+  background-color: #0c1019d9;
+  border: 1px solid #efc67c66;
+  padding: 11px 12px 11px 17px;
+  gap: 26px;
+  max-width: 100%;
+  border-radius: 25px;
+}
+.vipSummary {
+  gap: 12px;
+}
+.vipSummary strong {
+  font-size: 16px;
+  display: block;
+  letter-spacing: -0.02em;
+}
+.vipSummary small {
+  font-size: 13px;
+  color: #d4d3d4;
+  display: block;
+  margin-top: 5px;
+}
+.vipSeal {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid #d7ad64a6;
+  display: grid;
+  place-items: center;
+  color: #ffe4ab;
+  background: linear-gradient(135deg, #ffca7229, #ffce6d04);
+}
+.vipActions {
+  gap: 10px;
+}
+.vipActions button {
+  height: 44px;
+  border-radius: 27px;
+  padding: 0 17px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  gap: 7px;
+}
+.vipNavigate {
+  color: #ffe1a3;
+  background: #d29d4217;
+  border: 1px solid #deb36f78;
+}
+.vipNavigate:hover {
+  background: #e2a2362b;
+}
+.vipChips {
+  max-width: 100%;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.vipChips button {
+  font-size: 12px;
+  padding: 0 10px 0 12px;
+  min-height: 32px;
+  gap: 6px;
+  font-weight: 600;
+  color: #fff;
+  border-color: #f6d29266;
+  background-color: #181418dc;
+}
+.vipChips button[data-sold="true"] {
+  color: #ffd5d5;
+  background: #591225ed;
+}
+.vipChips bdi {
+  display: none;
+}
+@media (max-width: 790px) {
+  .vipTray.glass {
+    flex-direction: column;
+    gap: 12px;
+    padding: 14px;
+  }
+  .vipSummary {
+    text-align: center;
+  }
+  .vipSummary .vipSeal {
+    display: none;
+  }
+  .vipActions button {
+    padding: 0 12px;
+  }
+  .vipHeading {
+    top: 13dvh;
+  }
+}
+@media (max-width: 540px) {
+  .seatTools {
+    bottom: max(82px, calc(env(safe-area-inset-bottom) + 62px));
+    gap: 7px;
+  }
+  .seatTools button {
+    padding: 0 13px;
+    font-size: 13px;
+    gap: 6px;
+  }
+  .vipExit,
+  .vipPrice {
+    top: max(16px, env(safe-area-inset-top));
+    font-size: 13px;
+    height: 38px;
+  }
+  .vipHeading {
+    top: calc(16dvh + 18px);
+  }
+  .vipHeading p {
+    letter-spacing: 0.16em;
+  }
+  .vipHeading h1 {
+    font-size: clamp(22px, 7.1vw, 29px);
+  }
+  .vipSwitch {
+    top: 67%;
+    width: 39px;
+    height: 39px;
+  }
+  .vipDock {
+    bottom: max(16px, env(safe-area-inset-bottom));
+    width: calc(100% - 22px);
+    gap: 6px;
+    max-width: 100%;
+  }
+  .vipTray.glass {
+    gap: 8px;
+    padding: 11px 7px 8px;
+    width: 100%;
+  }
+  .vipSummary small {
+    font-size: 12px;
+  }
+  .vipActions {
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .vipActions button {
+    font-size: 13px;
+    padding: 0 11px;
+    gap: 4px;
+    height: 40px;
+  }
+  .vipActions .vipAdd {
+    padding: 0 5px;
+  }
+  .vipChair span {
+    width: 18px;
+    height: 18px;
+    top: 0;
+    font-size: 10px;
+  }
+  .vipChips {
+    gap: 4px;
+  }
+  .vipChips button {
+    font-size: 11px;
+    min-height: 30px;
+    padding: 0 8px;
+    gap: 4px;
+  }
+}
+@media (max-height: 600px) {
+  main:has(.vipLounge) {
+    min-height: 0;
+  }
+}
+@media (max-height: 600px) and (orientation: landscape) {
+  .vipHeading {
+    top: 4dvh;
+  }
+  .vipHeading h1 {
+    font-size: clamp(16px, 3.3vw, 25px);
+    margin: 3px 0;
+  }
+  .vipExit,
+  .vipPrice {
+    top: 10px;
+  }
+  .vipDock {
+    bottom: max(7px, env(safe-area-inset-bottom));
+    gap: 4px;
+  }
+  .vipTray.glass {
+    flex-direction: row;
+    padding: 6px 9px;
+    gap: 12px;
+  }
+  .vipSummary strong {
+    font-size: 13px;
+  }
+  .vipSummary small {
+    font-size: 11px;
+  }
+  .vipSeal {
+    display: none;
+  }
+  .vipActions button {
+    height: 37px;
+    font-size: 12px;
+    padding: 0 10px;
+  }
+  .vipChips button {
+    font-size: 11px;
+    min-height: 26px;
+  }
+}
+@media (max-height: 440px), (max-width: 380px) and (max-height: 685px) {
+  .vipChips {
+    gap: 4px;
+  }
+  .vipChips button {
+    gap: 4px;
+    padding: 0 7px;
+  }
+  .vipChips button span {
+    display: none;
+  }
+  .vipChips bdi {
+    display: inline;
+    white-space: nowrap;
+  }
+  .vipDock {
+    bottom: max(6px, env(safe-area-inset-bottom));
+    gap: 4px;
+  }
+  .vipActions button {
+    font-size: 12px;
+    padding: 0 9px;
+    height: 36px;
+  }
+  .vipSummary small {
+    font-size: 11px;
+  }
+}
+@media (orientation: landscape) and (max-height: 365px) {
+  .vipPrice, .vipPrice strong {
+    font-size: 12px;
+  }
+  .vipTray.glass {
+    gap: 8px;
+    padding: 4px 8px;
+  }
+  .vipChair span {
+    width: 18px;
+    height: 18px;
+    font-size: 10px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .vipLounge[data-phase="loading"] {
+    background: #0a0a1099;
+    backdrop-filter: blur(6px);
+    animation: vipFade 0.25s ease-out;
+  }
+  .vipLounge:not([data-phase="loading"]),
+  .vipHeading,
+  .vipDock {
+    animation: vipFade 0.45s ease-out both;
+  }
+  .vipLounge[data-phase="loading"] .vipCanvas {
+    opacity: 0;
+  }
+  .vipDock {
+    animation-duration: 0.25s;
+  }
+  @keyframes vipFade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+[dir="rtl"] .vipExit svg {
+  transform: rotate(180deg);
+}
+[dir="rtl"] .vipHeading p,
+[dir="rtl"] .vipHeading h1 {
+  letter-spacing: normal;
+}

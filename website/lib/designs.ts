@@ -7,6 +7,7 @@ type Design = (typeof originals)[number] | (typeof morocco)[number];
 const designs: Design[] = [...originals, ...morocco];
 export default designs;
 export const profiles = morocco;
+export const zoneLights = ["#916aff","#20d6ed","#ff4254","#ffbe44"];
 export const zones = [
   "Upper ends",
   "Ends & corners",

@@ -1,3 +1,4 @@
+import { bankFor, zoneLights } from "./designs";
 import * as T from "three";
 import type { Spot } from "./stadium";
 
@@ -141,7 +142,18 @@ export function sectionOverlay(
         const band = heat.bands[b] ?? 0;
         ctx.beginPath();
         trace(b);
-        ctx.fillStyle = heat.palette[band] + (band === 0 ? "40" : focus ? "44" : "c0");
+        ctx.fillStyle =
+          heat.palette[band] + (band === 0 ? "40" : focus ? "44" : "c0");
+        ctx.fill();
+      }
+    }
+    if (!heat && !focus) {
+      for (const b of paths.keys()) {
+        const bank = bankFor(b);
+        if (!bank) continue;
+        ctx.beginPath();
+        trace(b);
+        ctx.fillStyle = zoneLights[bank.zone] + (hover === b ? "b0" : "55");
         ctx.fill();
       }
     }
@@ -154,7 +166,7 @@ export function sectionOverlay(
     } else {
       ctx.beginPath();
       for (const b of paths.keys()) trace(b);
-      ctx.strokeStyle = "rgba(190,221,255,.34)";
+      ctx.strokeStyle = "rgba(230,246,255,.69)";
       ctx.lineWidth = 0.8;
       ctx.stroke();
     }
@@ -174,7 +186,7 @@ export function sectionOverlay(
     ctx.beginPath();
     trace(active);
     if (!focus && !heat) {
-      ctx.fillStyle = "rgba(26,173,255,.54)";
+      ctx.fillStyle = "rgba(255,255,255,.16)";
       ctx.fill();
     }
     ctx.shadowColor = "#219fff";
@@ -207,6 +219,21 @@ export function sectionOverlay(
       }
       paint(focus);
       if (!focus || heat) return;
+      ctx.beginPath();
+      for (const { s, x, y, scale } of chairs) {
+        if (!s.open || s.bay) continue;
+        const r = T.MathUtils.clamp(scale * 0.102, 1.38, 5.2);
+        ctx.moveTo(x + r, y);
+        ctx.arc(x, y, r, 0, 2 * Math.PI);
+      }
+      ctx.fillStyle = "#ffe293d9";
+      ctx.shadowColor = "#ffac12";
+      ctx.shadowBlur = 5;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = "#ffd04e";
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
       for (const { s, x, y, scale } of chairs) {
         if (!s.bay || !s.open) continue;
         ctx.font =
@@ -219,6 +246,21 @@ export function sectionOverlay(
       // A shape as well as a color distinguishes unavailable chairs, including
       // the dark seats in the yellow and black stands.
       ctx.beginPath();
+      ctx.beginPath();
+      for (const { s, x, y, scale } of chairs) {
+        if (!s.open || s.bay) continue;
+        const r = T.MathUtils.clamp(scale * 0.102, 1.38, 5.2);
+        ctx.moveTo(x + r, y);
+        ctx.arc(x, y, r, 0, 2 * Math.PI);
+      }
+      ctx.fillStyle = "#ffe293d9";
+      ctx.shadowColor = "#ffac12";
+      ctx.shadowBlur = 5;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = "#ffd04e";
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
       for (const { s, x, y, scale } of chairs) {
         if (s.open) continue;
         const r = T.MathUtils.clamp(scale * 0.091, 1.5, 4.2);

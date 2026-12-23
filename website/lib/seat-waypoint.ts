@@ -38,7 +38,7 @@ function arrowArt() {
 }
 
 export function seatWaypoint(
-  route: Walk,
+  route: Pick<Walk, "target" | "gateTime" | "chairTime" | "accessible" | "resumeTime">,
   canvas: HTMLCanvasElement,
   webgl: boolean,
 ) {

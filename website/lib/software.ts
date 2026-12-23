@@ -32,6 +32,7 @@ export function software(canvas: HTMLCanvasElement) {
     camera: T.PerspectiveCamera,
     boards?: T.BufferGeometry,
     strip?: HTMLCanvasElement,
+    room?: { overlay: boolean },
   ) {
     samples.length = 0;
     let panel = false,
@@ -42,9 +43,12 @@ export function software(canvas: HTMLCanvasElement) {
       sample = new T.Vector3();
     const rgb = new Uint32Array(pixels.data.buffer);
     const day = scene.userData.day;
-    const sunset=scene.userData.sunset;
-    const skyRed=sunset?246:day?196:9, skyGreen=sunset?172:day?221:13, skyBlue=sunset?118:day?247:26;
-    rgb.fill(sunset ? 0xff76acf6 : day ? 0xfff7c589 : 0xff1b0d08);
+    const sunset = scene.userData.sunset;
+    const skyRed = sunset ? 246 : day ? 196 : 9,
+      skyGreen = sunset ? 172 : day ? 221 : 13,
+      skyBlue = sunset ? 118 : day ? 247 : 26;
+    if (!room?.overlay)
+      rgb.fill(sunset ? 0xff76acf6 : day ? 0xfff7c589 : 0xff1b0d08);
     z.fill(0);
     camera.updateMatrixWorld();
     const mat = new T.Matrix4(),
@@ -57,7 +61,7 @@ export function software(canvas: HTMLCanvasElement) {
       c = new T.Vector3(),
       ab = new T.Vector3(),
       ac = new T.Vector3();
-    const near = -0.08;
+    const near = -camera.near;
     function tri(a: T.Vector3, b: T.Vector3, c: T.Vector3, col: number) {
       const A = -1 / a.z,
         B = -1 / b.z,
@@ -114,13 +118,30 @@ export function software(canvas: HTMLCanvasElement) {
         tri(ab, c, ac, col);
       }
     }
-    for (const mesh of scene.children as T.Mesh[]) {
+    const parts: T.Mesh[] = [];
+    if (room) {
+      scene.updateMatrixWorld();
+      scene.traverseVisible((obj) => {
+        if (obj instanceof T.Mesh && !obj.material.transparent) parts.push(obj);
+      });
+    }
+    for (const mesh of room ? parts : (scene.children as T.Mesh[])) {
       if (!mesh.visible) continue;
       const geo = mesh.geometry,
         pos = geo.attributes.position.array,
         norm = geo.attributes.normal.array,
-        color = geo.attributes.color.array,
+        color = geo.attributes.color?.array,
         ix = geo.index?.array;
+      const m = mesh.material as T.MeshStandardMaterial;
+      const flat = room
+        ? m.color
+            .clone()
+            .add(
+              m.emissive?.clone().multiplyScalar(m.emissiveIntensity) ??
+                new T.Color(0),
+            )
+            .convertLinearToSRGB()
+        : undefined;
       const group = mesh instanceof T.InstancedMesh;
       const total = group ? mesh.count : 1;
       for (let k = 0; k < total; k++) {
@@ -136,7 +157,9 @@ export function software(canvas: HTMLCanvasElement) {
             if (x < -pad || x > width + pad || y < -pad || y > height + pad)
               continue;
           }
-        } else mat.copy(camera.matrixWorldInverse);
+        } else if (room)
+          mat.multiplyMatrices(camera.matrixWorldInverse, mesh.matrixWorld);
+        else mat.copy(camera.matrixWorldInverse);
         const limit = ix ? ix.length : pos.length / 3;
         for (let t = 0; t < limit; t += 3) {
           const offset = 3 * (ix ? ix[t] : t);
@@ -144,9 +167,9 @@ export function software(canvas: HTMLCanvasElement) {
           b.fromArray(pos, 3 * (ix ? ix[t + 1] : t + 1)).applyMatrix4(mat);
           c.fromArray(pos, 3 * (ix ? ix[t + 2] : t + 2)).applyMatrix4(mat);
           if (a.z > near && b.z > near && c.z > near) continue;
-          const r = color[offset],
-            g = color[offset + 1],
-            blue = color[offset + 2];
+          const r = flat?.r ?? color[offset],
+            g = flat?.g ?? color[offset + 1],
+            blue = flat?.b ?? color[offset + 2];
           const light =
             !group && r > 0.88 && g > 0.7
               ? 1
@@ -231,6 +254,9 @@ export function software(canvas: HTMLCanvasElement) {
   return {
     setSize,
     render,
+    renderRoom(scene: T.Scene, camera: T.PerspectiveCamera, overlay: boolean) {
+      render(scene, camera, undefined, undefined, { overlay });
+    },
     scroll,
     dispose() {},
     setPixelRatio(_d: number) {},

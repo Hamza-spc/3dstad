@@ -16,6 +16,7 @@ node_modules/
 
 # Keep the supplied reference material local to the production workspace.
 /vd.mp4
+/Screen Recording*.mov
 /renders/reference/
 /backend/target/
 /backend/.data/

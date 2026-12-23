@@ -12,3 +12,5 @@ The State 4 website has tree ID `ef57b4f6f33a81864909cc88b23a672e3e8c3a4c`.
 - Restore the tracked project tree from the tag, verify the tree ID against the tag, and record the rollback as a new commit on the working branch. Preserve subsequent history and avoid force pushes.
 - On the original Mac, `website/` also has a separate Git checkout used for private deployments. Keep its Git metadata intact. GitHub tracks the actual website files. When saving future checkpoints, compare the root commit's `website` tree with the website checkout's tree so new files are included.
 - Verify the section and seat tests and production build. For a rollback of the running site, publish the restored source to the same private site with the existing access policy. Check compatibility with the current database and preserve existing bookings.
+
+“Go back to state 6” means restore the fixed local annotated tag `refs/tags/state-6` before the cinematic matchday changes. Its website tree is `36a40f606547e428e3faf130bcca394de80b345e`. Preserve the reference recording locally.

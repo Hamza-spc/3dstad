@@ -1,3 +1,5 @@
+import type { loungeCamera, VipControls, VipInput } from "./lounge-camera";
+import { boxForSeat } from "./vip";
 import { matchday } from "./atmosphere";
 import { stadiumSound } from "./sound";
 import { focusPass } from "./focus";
@@ -16,7 +18,7 @@ import { limitedGraphics, renderBudget } from "./render-budget";
 import * as T from "three";
 import { code, type Blocks, type Seat } from "./model";
 
-import themes, { accessType } from "./designs";
+import themes, { accessType, bankFor } from "./designs";
 import { bayModel, chairModel, venueBowl } from "./venues";
 import { geometry, seatFinish, seatPalette, recolor, interior, venueRoof } from "./venues";
 let pending: Promise<[T.BufferGeometry, T.BufferGeometry]> | undefined;
@@ -31,6 +33,7 @@ export type ViewControls = {
   start: (block: number, onWalking: (walking: boolean) => void) => void;
   finish: () => void;
   admit: () => void;
+  vip?: VipControls;
 };
 export async function viewer(
   canvas: HTMLCanvasElement,
@@ -39,11 +42,31 @@ export async function viewer(
   abort: AbortSignal,
   fixture = 0,
   booked?: {block:number; atGate:()=>void; arrived:()=>void},
+  vip?: VipInput,
 ): Promise<ViewControls | undefined> {
-  const [[base, chair], roof, strip] = await Promise.all([
+  // A VIP chair selected on the ordinary map, in comparison or from a
+  // purchased ticket must resolve to the same room as the lounge picker.
+  if (!vip && fixture >= 5) {
+    const block =
+      booked?.block ??
+      Object.keys(blocks)
+        .map(Number)
+        .find((b) => {
+          const bank = bankFor(b);
+          return (
+            bank?.zone === 3 &&
+            seat[0] >= bank.counts.length - 1 &&
+            blocks[b].includes(seat)
+          );
+        });
+    const match = block && boxForSeat(block, code(seat), blocks);
+    if (match) vip = { box: match.box, initial: match.chair.slot };
+  }
+  const [[base, chair], roof, strip, lounge] = await Promise.all([
     fixture >= 5 ? Promise.all([venueBowl(fixture), chairModel(fixture)]) : preload(),
     venueRoof(fixture),
     fixture >= 5 ? loadBoards() : undefined,
+    vip ? import("./lounge-camera") : undefined,
   ]);
   if (abort.aborted) return;
   const theme = themes[fixture],
@@ -107,12 +130,17 @@ export async function viewer(
   const stands = new T.Mesh(bowl, shade);
   const canopy = new T.Mesh(roof, shade);
   scene.add(stands, canopy);
+  let room: ReturnType<typeof loungeCamera> | undefined;
+  let bay = false;
   const seats: Seat[] = [];
   const accents: number[] = [];
   const bays: Seat[] = [];
   for (const [block, list] of Object.entries(blocks)) {
     for (const q of list) {
-      if (Math.hypot(q[2] - seat[2], q[3] - seat[3]) < 0.1) continue;
+      if (Math.hypot(q[2] - seat[2], q[3] - seat[3]) < 0.1) {
+        bay = accessType(+block, code(q)) === "Wheelchair space";
+        continue;
+      }
       if (accessType(Number(block), code(q)) === "Wheelchair space") {
         bays.push(q);
         continue;
@@ -156,7 +184,9 @@ export async function viewer(
     ),
   );
   const details = context ? chairDetails(scene, abort) : null;
-  const equipment = context ? matchEquipment(scene, roof, abort) : null;
+  const equipment = context
+    ? matchEquipment(scene, roof, abort, fixture)
+    : null;
   const detailCenter = new T.Vector3(Infinity, Infinity, Infinity);
   let previousRadius = 0;
   function updateDetail(at: T.Vector3, radius: number) {
@@ -221,12 +251,64 @@ export async function viewer(
         waypoint: ReturnType<typeof seatWaypoint>;
       }
     | undefined;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const cinematic = !!context && single && !booked && !vip && fixture >= 5;
+  const gpu = context?.getExtension("WEBGL_debug_renderer_info");
+  const emulated =
+    !!gpu &&
+    /swiftshader|llvmpipe|software/i.test(
+      context?.getParameter(gpu.UNMASKED_RENDERER_WEBGL),
+    );
+  let approach = cinematic && !reduced.matches && !emulated;
+  const arrival = performance.now();
+  const highlight = approach
+    ? add(bay ? bayModel() : chair.clone(), 1)
+    : undefined;
+  if (highlight) {
+    const color = highlight.geometry.attributes.color;
+    for (let i = 0; i < color.count; i++) color.setXYZ(i, 1, 0.75, 0.13);
+    highlight.setMatrixAt(
+      0,
+      matrix.makeRotationZ(seat[5]).setPosition(seat[2], seat[3], seat[4]),
+    );
+    abort.addEventListener("abort", () => highlight.geometry.dispose(), {
+      once: true,
+    });
+  }
   function draw() {
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
     if (!w || !h) return;
+    if (room) return room.draw(w, h);
     camera.aspect = w / h;
-    if (path && extras) {
+    if (highlight) highlight.visible = false;
+    if (reduced.matches) approach = false;
+    if (approach && !reduced.matches) {
+      const t = T.MathUtils.clamp((performance.now() - arrival) / 1900, 0, 1);
+      const d = 1 - T.MathUtils.smootherstep(t, 0, 0.95);
+      const spin = 1 - T.MathUtils.smootherstep(t, 0.31, 1);
+      const a = yaw + Math.PI * spin;
+      camera.position
+        .copy(eye)
+        .add(
+          new T.Vector3(
+            4.3 * Math.sin(yaw) * d,
+            4.3 * Math.cos(yaw) * d,
+            3.4 * d,
+          ),
+        );
+      camera.zoom = 1;
+      camera.fov = seatFov + 12 * d;
+      camera.lookAt(
+        camera.position.x + Math.sin(a),
+        camera.position.y + Math.cos(a),
+        camera.position.z + Math.tan(T.MathUtils.lerp(tilt, -0.765, spin)),
+      );
+      camera.updateProjectionMatrix();
+      if (highlight) highlight.visible = d > 0.12;
+      approach = t < 1;
+      if (approach) schedule();
+    } else if (path && extras) {
       const frame = path.at(seconds);
       camera.position.copy(frame.position);
       const entry =
@@ -260,12 +342,15 @@ export async function viewer(
     }
     const tier = shade.uniforms.quality.value;
     equipment?.(tier);
-    const radius = (fixture === 8 && path ? 7.5 : 12) * [1,.57,.75,1,1.28][tier];
+    const radius =
+      (fixture === 8 && path ? 7.5 : 12) * [1, 0.57, 0.75, 1, 1.28][tier];
     updateDetail(camera.position, path && !context ? 7.5 : radius);
-    const lens = camera.zoom > 1 && tier >= 3 && renderer instanceof T.WebGLRenderer
-      ? focus ??= focusPass(renderer, abort) : undefined;
+    const lens =
+      camera.zoom > 1 && tier >= 3 && renderer instanceof T.WebGLRenderer
+        ? (focus ??= focusPass(renderer, abort))
+        : undefined;
     lens?.begin();
-    render(scene, camera, !!path);
+    render(scene, camera, !!path || approach);
     lens?.end(camera, eye);
     sound?.update(camera, !!path && seconds < path.gateTime);
     // The moving LEDs render in a separate pass. Draw the marker last so
@@ -283,9 +368,24 @@ export async function viewer(
       h = canvas.clientHeight;
     if (!w || !h) return;
     // Cap moving frames on dense terraces and restore full detail on arrival.
-    const factor = path && !context ? Math.min(1, 670 / w, 710 / h)
-      : path && fixture === 8 ? Math.min(1, 1152 / w, 1050 / h) : 1;
-    renderer.setPixelRatio(renderBudget(w, h, devicePixelRatio, 1.55, limited, !!path, shade.uniforms.quality.value));
+    const factor = emulated
+      ? Math.min(1, 900 / w, 860 / h)
+      : path && !context
+        ? Math.min(1, 670 / w, 710 / h)
+        : path && fixture === 8
+          ? Math.min(1, 1152 / w, 1050 / h)
+          : 1;
+    renderer.setPixelRatio(
+      renderBudget(
+        w,
+        h,
+        devicePixelRatio,
+        1.55,
+        limited,
+        !!path,
+        shade.uniforms.quality.value,
+      ),
+    );
     renderer.setSize(Math.round(w * factor), Math.round(h * factor), false);
     draw();
   }
@@ -339,7 +439,7 @@ export async function viewer(
   }
   function start(block: number, notify: (walking: boolean) => void) {
     if (path || abort.aborted) return;
-    pointer = false;
+    approach = pointer = false;
     const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const route = createWalk(block, seat, !reducedMotion);
     const portal = new T.Mesh(entrance(route, theme), shade);
@@ -374,6 +474,7 @@ export async function viewer(
 
   const resize = new ResizeObserver(size);
   resize.observe(canvas);
+  window.addEventListener(graphicsKey, size, { signal: abort });
   const schedule = () => {
     if (!raf)
       raf = requestAnimationFrame(() => {
@@ -381,12 +482,22 @@ export async function viewer(
         draw();
       });
   };
-  if (single && context && fixture >= 5)
-    matchday(scene,fixture,seats,seat,abort,()=>shade.uniforms.quality.value,schedule,()=>!!path);
-  window.addEventListener(graphicsKey, size, {signal:abort});
+  if (single && context && fixture >= 5 && !vip)
+    matchday(
+      scene,
+      fixture,
+      seats,
+      seat,
+      abort,
+      () => (emulated ? 1 : shade.uniforms.quality.value),
+      schedule,
+      () => emulated || !!path || approach,
+    );
   canvas.onpointerdown = (e) => {
     if (path) return;
+    approach = false;
     pointer = true;
+    schedule();
     ox = e.clientX;
     oy = e.clientY;
     canvas.setPointerCapture(e.pointerId);
@@ -406,6 +517,7 @@ export async function viewer(
     if (path) return;
     if (e.key.startsWith("Arrow")) {
       e.preventDefault();
+      approach = false;
       yaw += e.key === "ArrowLeft" ? -0.15 : e.key === "ArrowRight" ? 0.15 : 0;
       tilt = T.MathUtils.clamp(
         tilt + (e.key === "ArrowDown" ? -0.1 : e.key === "ArrowUp" ? 0.1 : 0),
@@ -415,9 +527,26 @@ export async function viewer(
       draw();
     }
   };
-  if (booked) start(booked.block, moving => {
-    if (!moving && !abort.aborted) booked.arrived();
-  });
+  if (vip && lounge) {
+    room = lounge.loungeCamera(
+      vip,
+      renderer,
+      canvas,
+      abort,
+      schedule,
+      (cam) => {
+        equipment?.(shade.uniforms.quality.value);
+        updateDetail(cam.position, 9);
+        render(scene, cam, true);
+        sound?.update(cam, true);
+      },
+      booked,
+    );
+    size();
+  } else if (booked)
+    start(booked.block, (moving) => {
+      if (!moving && !abort.aborted) booked.arrived();
+    });
   else size();
   abort.addEventListener("abort", () => {
     cancelAnimationFrame(raf);
@@ -442,5 +571,12 @@ export async function viewer(
     });
     renderer.dispose();
   });
+  if (room)
+    return {
+      start: room.start,
+      finish: room.finish,
+      admit: room.admit,
+      vip: room.controls,
+    };
   return { start, finish, admit };
 }

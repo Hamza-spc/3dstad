@@ -90,7 +90,7 @@ function tint(g: T.BufferGeometry, c: number[]) {
   g.setAttribute("color", new T.BufferAttribute(colors, 3));
   return g;
 }
-function material() {
+function material(cutaway = false) {
   return new T.ShaderMaterial({
     side: T.DoubleSide,
     vertexColors: true,
@@ -110,10 +110,12 @@ function material() {
  gl_Position=projectionMatrix*modelViewMatrix*p;
  }`,
     fragmentShader: `
+ ${cutaway ? "uniform float cutaway;" : ""}
  uniform bool daylight;
  varying vec3 worldPos,normalDir,base;
  ${surfaces}
  void main(){
+ ${cutaway ? "if(length(worldPos.xy)<cutaway) discard;" : ""}
  #ifdef USE_INSTANCING
    gl_FragColor=vec4(surface(worldPos,normalDir,base,.78),1.);
    return;
@@ -391,6 +393,8 @@ export async function stadium(
   if (signal.aborted) return;
   const theme = themes[fixture],
     bowl = fixture >= 5 ? base : interior(base, theme);
+  const firstView =
+    !heat && fixture >= 5 && !pose.size && !pose.focus && !pose.exterior;
   pose.size = scaleFor(fixture);
   const sections = groupSections(spots);
   const candidates = sectionCandidates(sections);
@@ -420,8 +424,15 @@ export async function stadium(
     new T.PlaneGeometry(1500, 1500).translate(0, 0, -0.52),
     [0.063, 0.073, 0.106],
   );
-  const facade = new T.Mesh(shell, shade);
-  const canopy = new T.Mesh(roof, shade),
+  // Retract the canopy radially during the transition to the booking map.
+  // Share light uniforms with the bowl, including its asynchronously loaded textures.
+  const skin = context && fixture >= 5 ? material(true) : shade;
+  if (skin !== shade) {
+    skin.uniforms = { ...shade.uniforms, cutaway: { value: 0 } };
+    signal.addEventListener("abort", () => skin.dispose(), { once: true });
+  }
+  const facade = new T.Mesh(shell, skin);
+  const canopy = new T.Mesh(roof, skin),
     surroundings = new T.Mesh(district, shade);
   scene.add(
     facade,
@@ -566,18 +577,28 @@ export async function stadium(
     raf = 0;
     if (!flight) exteriorMix = Number(!!pose.exterior);
     const cam = (camera = stadiumCamera(pose, width, height, exteriorMix));
-    canopy.visible = exteriorMix > 0.3 || (fixture === 8 && !pose.focus);
-    facade.visible = fixture < 5 || exteriorMix > 0.3;
+    const openRoof = fixture === 8 && !pose.focus;
+    if (skin !== shade)
+      skin.uniforms.cutaway.value = openRoof
+        ? 0
+        : (1 - T.MathUtils.smoothstep(exteriorMix, 0, 0.7)) * 205;
+    canopy.visible = exteriorMix > (skin !== shade ? 0 : 0.3) || openRoof;
+    facade.visible = fixture < 5 || exteriorMix > (skin !== shade ? 0 : 0.3);
     surroundings.visible = !pose.focus || !!flight;
-    const tier=shade.uniforms.quality.value;
-    if(pose.exterior && fixture>=5 && context && tier>1)
-      street ??= districtLife(scene,fixture,signal,refreshStreet);
-    street?.(exteriorMix>.3,tier);
+    const tier = shade.uniforms.quality.value;
+    if (pose.exterior && fixture >= 5 && context && tier > 1)
+      street ??= districtLife(scene, fixture, signal, refreshStreet);
+    street?.(exteriorMix > 0.3, tier);
     sectionPicking = fixture >= 5 && !pose.focus && pose.zoom <= 3;
     const all =
       pose.exterior || (flight && pose.zoom < 3)
         ? []
-        : projectChairs(cam, sectionPicking ? anchors : candidates(cam), width, height);
+        : projectChairs(
+            cam,
+            sectionPicking ? anchors : candidates(cam),
+            width,
+            height,
+          );
     visible = pose.focus ? all.filter((p) => p.s.b === pose.focus) : all;
     const close = (closeRange =
       !pose.exterior &&
@@ -619,6 +640,16 @@ export async function stadium(
     if (!raf) raf = requestAnimationFrame(draw);
   }
   let destination: CameraPose | undefined;
+  let reveal = false;
+  function skipReveal() {
+    if (!reveal || !destination) return;
+    cancelAnimationFrame(flight);
+    flight = 0;
+    Object.assign(pose, destination);
+    destination = undefined;
+    reveal = false;
+    draw();
+  }
   function moveTo(target: CameraPose, section?: Section) {
     cancelAnimationFrame(raf);
     cancelAnimationFrame(flight);
@@ -631,6 +662,7 @@ export async function stadium(
     function finish() {
       flight = 0;
       destination = undefined;
+      reveal = false;
       Object.assign(pose, target);
       draw();
       mark(undefined, true);
@@ -647,7 +679,11 @@ export async function stadium(
     const start = performance.now(),
       startMix = exteriorMix;
     function frame(time: number) {
-      const t = clamp((time - start) / 600, 0, 1);
+      const t = clamp(
+        (time - start) / (reveal ? 1750 : section ? 980 : 820),
+        0,
+        1,
+      );
       if (t >= 1) {
         finish();
         return;
@@ -677,6 +713,7 @@ export async function stadium(
     moveTo(fitted, sections.get(pose.focus));
   }
   function exterior() {
+    skipReveal();
     if (pose.focus || flight) return;
     if (pose.exterior) {
       overview();
@@ -689,6 +726,7 @@ export async function stadium(
     moveTo({ angle, tilt: 1.05, x: 0, y: 0, zoom: 1 });
   }
   function overview(reset = false) {
+    skipReveal();
     if (pose.exterior) {
       delete pose.exterior;
       setExterior(false);
@@ -713,6 +751,7 @@ export async function stadium(
       flight = 0;
       Object.assign(pose, destination);
       destination = undefined;
+      reveal = false;
     }
     if (pose.focus) {
       fitted = sectionPose(sections.get(pose.focus)!, width, height);
@@ -737,8 +776,23 @@ export async function stadium(
   window.addEventListener(graphicsKey, resolution, { signal });
   const ro = new ResizeObserver(resize);
   ro.observe(canvas);
-  resize();
+  if (
+    firstView &&
+    context &&
+    shade.uniforms.quality.value > 1 &&
+    !matchMedia("(prefers-reduced-motion: reduce)").matches
+  ) {
+    const target = { ...pose };
+    pose.angle -= 0.54;
+    pose.tilt = 1.08;
+    pose.exterior = true;
+    resize();
+    delete pose.exterior;
+    reveal = true;
+    moveTo(target);
+  } else resize();
   function zoom(factor: number, x = width / 2, y = height / 2) {
+    skipReveal();
     if (flight) return;
     const z = pose.zoom,
       min = fitted?.zoom ?? 1;
@@ -768,6 +822,7 @@ export async function stadium(
   const pointers = new Map<number, { x: number; y: number }>();
   let moved = false;
   canvas.onpointerdown = (e) => {
+    skipReveal();
     if (e.button !== 0 || flight) return;
     canvas.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, position(e));
@@ -825,6 +880,7 @@ export async function stadium(
     pointers.delete(e.pointerId);
   };
   canvas.onkeydown = (e) => {
+    skipReveal();
     if (flight) return;
     if (e.key === "Enter" && pointed) {
       e.preventDefault();

@@ -25,7 +25,11 @@ export function qualitySetting() {
   );
 }
 export const atmosphere = () =>
-  localStorage.getItem("wc2030.atmosphere") === "true";
+  (localStorage.getItem("wc2030.atmosphere") ??
+    String(
+      matchMedia("(min-width: 900px) and (pointer: fine)").matches &&
+        qualitySetting() !== "low",
+    )) === "true";
 export const audioKey = "wc2030.sound";
 export const soundOn = () => sessionStorage.getItem(audioKey) === "true";
 export function setGraphics(

@@ -1,4 +1,7 @@
 "use client";
+import inventory from "../lib/venue-inventory.json";
+import { Effects, FloatingPass } from "./cinema";
+import { VipLounge } from "./vip-lounge";
 import Assistant from "./assistant";
 import { mediaUrl } from "../lib/media";
 import TicketAccess from "./ticket-access";
@@ -15,6 +18,7 @@ import {
 } from "react";
 import {
   Columns2,
+  Crown,
   SlidersHorizontal,
   Bell,
   ArrowLeftRight,
@@ -54,6 +58,7 @@ import { Comparison, Finder } from "./seat-finder";
 import { defaults, available, type Result, type Choice } from "../lib/finder";
 import themes, {
   accessType,
+  bankFor,
   gateCode,
   loadLayout,
   venueFor,
@@ -278,7 +283,12 @@ function Pass({
     <article className="ticket">
       <div className="paper">
         <div className="passhead">
-          <Brand /> <span>{tr("DEMO TICKET")}</span>
+          <Brand />{" "}
+          <span>
+            {(inventory as Record<number, { zone: number }>)[order.block]
+              ?.zone === 3 && "VIP · "}
+            {tr("DEMO TICKET")}
+          </span>
           <em>№ {order.booking.slice(0, 8).toUpperCase()}</em>
         </div>
         <h2>
@@ -485,6 +495,7 @@ function Home() {
   const [controls, setControls] = useState<ViewControls | null>(null);
   const [walk, setWalk] = useState(false);
   const stadiumView = useRef<Pose | null>(null);
+  const [issued, setIssued] = useState(false);
   const [tickets, setTickets] = useState<Order[]>([]),
     [order, setOrder] = useState<Order | null>(null);
   const [wallet, showWallet] = useState(false),
@@ -495,7 +506,22 @@ function Home() {
     latest = useRef(0);
   const seats = blocks[block] || [],
     chosen = seats.find((q) => code(q) === selected[preview]);
-  function change(s: number) {
+  const [experience, setExperience] = useState<"seat" | "ticket" | "club">(
+    "seat",
+  );
+  const club = experience === "club";
+  const [roomReady, setRoomReady] = useState(false);
+  const revealRoom = useCallback(() => setRoomReady(true), []);
+  function showRoom() {
+    setRoomReady(false);
+    setExperience("club");
+  }
+  // Hold the real stadium frame under the curtain while the room loads.
+  const keepStadium = !club || !roomReady;
+  const premium = bankFor(block)?.zone === 3;
+  function change(s: number, purchased = false) {
+    setIssued(purchased);
+    setExperience("seat");
     fail("");
     add(false);
     showFinder(false);
@@ -677,7 +703,7 @@ function Home() {
           ++latest.current;
           setMatch(indexFor(t.fixture));
           setOrder({ ...t, seats: JSON.parse(t.codes!) });
-          change(5);
+          change(5, true);
         }
       }
       open(undefined);
@@ -712,6 +738,7 @@ function Home() {
   function back() {
     if (walk && controls) controls.finish();
     else if (wallet) showWallet(false);
+    else if (experience !== "seat") setExperience("seat");
     else if (stage === 2) {
       change(1);
       if (!pinned) showFinder(true);
@@ -784,12 +811,17 @@ function Home() {
     if (checkout)
       open(!user ? "login" : !user.verified ? "verifyCode" : "checkout");
   }
-  async function reserve() {
+  async function reserve(choice: Choice = { block, seats: selected, preview }) {
     if (spring && user && hold) {
       open("checkout");
       return;
     }
-    if (previewOnly || unavailable || !selected.length || !session) return;
+    const { block: sectionId, seats: ids } = choice;
+    if (previewOnly || !ids.length || !session || !active.open || busy) return;
+    if (!available(choice, blocks, new Set(sold))) {
+      fail("Seat taken");
+      return;
+    }
     if (spring) {
       if (!user) {
         open("login");
@@ -804,9 +836,9 @@ function Home() {
       try {
         const h = await api<Hold>("holds", {
           fixture: active.id,
-          block,
-          seats: selected,
-          amount: subtotal,
+          block: sectionId,
+          seats: ids,
+          amount: cost(m, sectionId, active.base) * ids.length,
         });
         setHold(h);
         open("checkout");
@@ -825,7 +857,11 @@ function Home() {
       const res = await fetch("/api/reservations", {
         method: "POST",
         headers: headers(),
-        body: JSON.stringify({ fixture: active.id, block, seats: selected }),
+        body: JSON.stringify({
+          fixture: active.id,
+          block: sectionId,
+          seats: ids,
+        }),
       });
       const result = (await res.json()) as Order & { error?: string };
       if (!res.ok) {
@@ -840,8 +876,8 @@ function Home() {
       ++latest.current;
       setTickets((t) => [result, ...t]);
       setOrder(result);
-      setSold((old) => [...old, ...selected.map((id) => block + "-" + id)]);
-      change(5);
+      setSold((old) => [...old, ...ids.map((id) => sectionId + "-" + id)]);
+      change(5, true);
     } catch {
       fail("Could not confirm. Check My tickets before trying again.");
     } finally {
@@ -860,6 +896,23 @@ function Home() {
           } as React.CSSProperties
         }
       >
+        {club && (
+          <VipLounge
+            key={active.id}
+            design={design}
+            base={active.base}
+            blocks={blocks}
+            sold={sold}
+            original={{ block, seats: selected, preview }}
+            offline={previewOnly || !session || stockId !== active.id}
+            open={active.open}
+            hold={!!hold}
+            busy={busy}
+            close={() => setExperience("seat")}
+            ready={revealRoom}
+            reserve={reserve}
+          />
+        )}
         <div className="theater">
           {stage !== 4 && stage !== 1 && stage !== 2 && (
             <div
@@ -868,7 +921,7 @@ function Home() {
               style={{ backgroundImage: "var(--venue-image)" }}
             />
           )}
-          {stage === 4 && chosen && (
+          {stage === 4 && chosen && keepStadium && (
             <Scene
               key={m + "-" + block + "-" + code(chosen)}
               fixture={active.design}
@@ -880,7 +933,7 @@ function Home() {
           )}
         </div>
         <div className="shade" />
-        {stage !== 1 && stage !== 2 && !walk && (
+        {stage !== 1 && stage !== 2 && !walk && !club && (
           <header>
             <button
               className="brand"
@@ -965,8 +1018,8 @@ function Home() {
             </div>
           </header>
         )}
-        {
-          <section className="content" key={"panel" + stage}>
+        {keepStadium && (
+          <section inert={club} className="content" key={"panel" + stage}>
             {stage === 0 && (
               <>
                 <div
@@ -1217,15 +1270,32 @@ function Home() {
                     {tr("Pick another seat to compare")} <X size={16} />
                   </button>
                 )}
-                <button
-                  className="finderToggle glass"
-                  aria-haspopup="dialog"
-                  disabled={stockId !== active.id || layout?.design !== design}
-                  onClick={() => showFinder(true)}
-                >
-                  <SlidersHorizontal size={17} />
-                  {tr("Find seats")}
-                </button>
+                <div className="seatTools">
+                  <button
+                    className="finderToggle glass"
+                    aria-haspopup="dialog"
+                    disabled={
+                      stockId !== active.id || layout?.design !== design
+                    }
+                    onClick={() => showFinder(true)}
+                  >
+                    <SlidersHorizontal size={17} />
+                    {tr("Find seats")}
+                  </button>
+                  {profile && (
+                    <button
+                      type="button"
+                      className="clubGold vipLaunch glass"
+                      disabled={
+                        stockId !== active.id || layout?.design !== design
+                      }
+                      onClick={showRoom}
+                    >
+                      <Crown size={17} />
+                      {tr("VIP lounge")}
+                    </button>
+                  )}
+                </div>
                 {finder && stockId === active.id && (
                   <Finder
                     blocks={blocks}
@@ -1268,8 +1338,49 @@ function Home() {
                 {tr("Skip")} <SkipForward size={16} aria-hidden="true" />
               </button>
             )}
-            {stage === 4 && chosen && !walk && (
+            {stage === 4 && chosen && !walk && experience === "ticket" && (
+              <FloatingPass>
+                <div>
+                  <Brand />
+                  <b>
+                    {premium ? "VIP · " : ""}
+                    {tr("Preview")}
+                  </b>
+                </div>
+                <h2>
+                  <Match m={m} />
+                </h2>
+                <p>
+                  {day(active)} · {active.time} · {active.place}
+                </p>
+                <div className="passLine">
+                  <span>
+                    {tr("Gate")} <bdi>{gateCode(block)}</bdi>
+                  </span>
+                  <span>
+                    {tr("Section")} {block}
+                  </span>
+                  <strong>{tr(rows([code(chosen)]))}</strong>
+                </div>
+                <div>
+                  <span>
+                    {unavailable ? tr("Seat taken") : tr("Ticket preview")}
+                  </span>
+                  <strong>
+                    {selected.length} × {money(cost(m, block, active.base))}
+                  </strong>
+                </div>
+              </FloatingPass>
+            )}
+            {stage === 4 && chosen && !walk && !club && (
               <footer className="pointDock glass">
+                <Effects
+                  open={experience === "ticket"}
+                  ticket={() =>
+                    setExperience(experience === "ticket" ? "seat" : "ticket")
+                  }
+                  tour={profile && !busy ? showRoom : undefined}
+                />
                 <div className="pointIdentity">
                   <button
                     className="round glass"
@@ -1304,7 +1415,10 @@ function Home() {
                         : "Walk from the gate to this seat",
                     )}
                     disabled={busy || !controls}
-                    onClick={() => controls?.start(block, setWalk)}
+                    onClick={() => {
+                      setExperience("seat");
+                      controls?.start(block, setWalk);
+                    }}
                   >
                     <Footprints size={16} aria-hidden="true" />
                     {accessType(block, code(chosen))
@@ -1373,7 +1487,7 @@ function Home() {
                       (!hold && (unavailable || !active.open))
                     }
                     className="primary"
-                    onClick={reserve}
+                    onClick={() => void reserve()}
                   >
                     {previewOnly ? tr("Booking offline") : busy
                       ? tr("Booking…")
@@ -1394,7 +1508,7 @@ function Home() {
               </footer>
             )}
             {stage === 5 && order && (
-              <div className="success">
+              <div className="success" data-issued={issued}>
                 <h1>
                   <Check />
                   {tr("Reservation confirmed")}
@@ -1420,7 +1534,7 @@ function Home() {
               </div>
             )}
           </section>
-        }
+        )}
         {stage === 0 && spring && !previewOnly && !panel && !wallet && (
           <Assistant
             key={user?.id ?? "guest"}
@@ -1543,10 +1657,23 @@ function Home() {
             </div>
           </div>
         )}
-        {spring && !previewOnly && (stage===1||stage===4) && active.open && !panel && !walk && !hold && !finder && (
-          <MatchAccess key={active.id+"-"+user?.id} match={active} user={user}
-            map={stage===1} login={()=>open(user?"verifyCode":"login")} exit={()=>change(0)}/>
-        )}
+        {spring &&
+          !previewOnly &&
+          (stage === 1 || stage === 4) &&
+          active.open &&
+          !panel &&
+          !walk &&
+          !hold &&
+          !finder && (
+            <MatchAccess
+              key={active.id + "-" + user?.id}
+              match={active}
+              user={user}
+              map={stage === 1 && !club}
+              login={() => open(user ? "verifyCode" : "login")}
+              exit={() => change(0)}
+            />
+          )}
         {panel && (
           <Office
             key={panel}

@@ -1,3 +1,4 @@
+import { venueBanks } from "./designs";
 import * as T from "three";
 import type { Seat } from "./model";
 
@@ -125,6 +126,7 @@ export function matchEquipment(
   scene: T.Scene,
   roof: T.BufferGeometry,
   signal: AbortSignal,
+  fixture: number,
 ) {
   const vertices: number[] = [];
   for (const sign of [-1, 1]) {
@@ -191,6 +193,66 @@ export function matchEquipment(
     const key = Math.round(x / 4) + "," + Math.round(y / 4);
     lamps.set(key, [x * 0.988, y * 0.988, z - 0.55]);
   }
+  // Thin banks of cool light beneath the canopy, with soft shafts fading
+  // toward the field. Group nearby lamps to bound additive overdraw.
+  const shafts: number[] = [],
+    uv: number[] = [],
+    active = new Set<number>();
+  const emitters = [...lamps.values()];
+  // Add cool LED clusters to the overhangs, including Tangier where the
+  // roof geometry contains no warm lamp vertices. Use the tier front edge.
+  const banks = venueBanks(fixture);
+  const upper = Math.max(1, ...banks.map((b) => b.level));
+  for (const b of banks) {
+    if (b.level !== upper || b.block % 3 !== 0) continue;
+    const [a, c] = b.corners;
+    for (const t of [0.4, 0.45, 0.5, 0.55, 0.6]) {
+      const x = T.MathUtils.lerp(a[0], c[0], t) * 0.984;
+      const y = T.MathUtils.lerp(a[1], c[1], t) * 0.984;
+      const z = b.z - (fixture === 8 ? 1.47 : 2.21);
+      lamps.set(b.block + "-" + t, [x, y, z]);
+      if (t === 0.5) emitters.unshift([x, y, z]);
+    }
+  }
+  for (const [x, y, z] of emitters) {
+    const sector = Math.round((Math.atan2(y, x) * 12) / Math.PI);
+    if (active.has(sector)) continue;
+    active.add(sector);
+    const l = Math.hypot(x, y);
+    for (const [t, s] of [
+      [0, -1],
+      [1, -1],
+      [1, 1],
+      [0, -1],
+      [1, 1],
+      [0, 1],
+    ]) {
+      const width = (1.5 + t * 11) * s;
+      shafts.push(
+        x * (1 - 0.72 * t) + (width * y) / l,
+        y * (1 - 0.72 * t) - (width * x) / l,
+        z * (1 - 0.96 * t),
+      );
+      uv.push(s, t);
+    }
+  }
+  const cone = new T.Mesh(
+    new T.BufferGeometry()
+      .setAttribute("position", new T.Float32BufferAttribute(shafts, 3))
+      .setAttribute("uv", new T.Float32BufferAttribute(uv, 2)),
+    new T.ShaderMaterial({
+      side: T.DoubleSide,
+      transparent: true,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+      vertexShader: `varying vec2 st; void main(){st=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+      fragmentShader: `varying vec2 st; void main(){
+        float haze=pow(1.-abs(st.x),2.)*pow(max(0.,1.-st.y),2.);
+        gl_FragColor=vec4(.48,.72,1.,.29*haze);
+      }`,
+    }),
+  );
+  scene.add(cone);
   const glow = new T.Points(
     new T.BufferGeometry().setAttribute(
       "position",
@@ -198,7 +260,7 @@ export function matchEquipment(
     ),
     new T.PointsMaterial({
       map: flare,
-      size: 11,
+      size: 17,
       transparent: true,
       blending: T.AdditiveBlending,
       depthWrite: false,
@@ -208,9 +270,9 @@ export function matchEquipment(
   signal.addEventListener(
     "abort",
     () => {
-      scene.remove(net, glow);
+      scene.remove(net, glow, cone);
       flare.dispose();
-      for (const m of [net, glow]) {
+      for (const m of [net, glow, cone]) {
         m.geometry.dispose();
         m.material.dispose();
       }
@@ -221,6 +283,7 @@ export function matchEquipment(
     glow.visible =
       tier >= 2 && (!scene.userData.day || !!scene.userData.sunset);
     glow.material.opacity = scene.userData.sunset ? 0.46 : 0.87;
+    cone.visible = glow.visible && tier >= 3 && !scene.userData.day;
     net.visible = tier >= 2;
   };
 }

@@ -1,0 +1,242 @@
+.zoneKey,
+.cinemaTools,
+.zoneKey > span,
+.passFloat > div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.zoneKey,
+.cinemaTools {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  z-index: 3;
+  white-space: nowrap;
+}
+.zoneKey {
+  pointer-events: none;
+  bottom: calc(max(22px, env(safe-area-inset-bottom)) + 59px);
+  font: 600 12px/1.2 system-ui;
+  gap: 20px;
+  padding: 11px 17px;
+  background-color: #071125e6;
+}
+.zoneKey i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  box-shadow: 0 0 10px #fff4;
+}
+.zoneKey > span > span {
+  font-weight: 400;
+  color: #d4e2f6;
+}
+.cinemaTools {
+  bottom: calc(100% + 12px);
+}
+.cinemaTools button {
+  height: 39px;
+  gap: 7px;
+  font-size: 13px;
+  padding: 0 14px;
+  background-color: #0c1428e8;
+}
+.cinemaTools button[aria-pressed] {
+  width: 39px;
+  padding: 0;
+}
+.cinemaTools button[aria-pressed="true"],
+.cinemaTools button[aria-expanded="true"] {
+  color: #b3eaff;
+  border-color: #81d9ff9c;
+  background-color: #103963ef;
+}
+.passStage {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  top: 43%;
+  perspective: 950px;
+  transform: translate(-50%, -50%);
+  width: min(450px, 90vw);
+  pointer-events: auto;
+}
+.passFloat {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(18px, 3vw, 29px);
+  background:
+    radial-gradient(ellipse at 10% -10%, #246aca, transparent 65%),
+    repeating-linear-gradient(
+      48deg,
+      transparent 0 12px,
+      #f7d29609 13px 14px,
+      transparent 15px 26px
+    ),
+    linear-gradient(135deg, #112958, #081531 85%, #52371d);
+  border: 1px solid #ffe3a9;
+  border-radius: 21px;
+  color: #fff;
+  box-shadow:
+    0 5px 0 #896239,
+    0 28px 60px #000b,
+    inset 0 0 28px #8ab9ff42;
+  transform: rotateY(var(--turn, -10deg)) rotateX(var(--lean, 5deg))
+    rotateZ(-3deg);
+  transition: transform 0.25s ease-out;
+}
+.passFloat > div {
+  justify-content: space-between;
+  font-size: 13px;
+}
+.passFloat div > b {
+  color: #ffe1a3;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+.passFloat h2 {
+  font-size: clamp(19px, 4vw, 29px);
+  letter-spacing: -0.04em;
+  margin: 21px 0 4px;
+}
+.passFloat p {
+  font-size: 13px;
+  color: #dce8ff;
+}
+.passFloat .passLine {
+  margin: 18px 0 12px;
+  padding: 14px 0;
+  border-block: 1px dashed #cddaff66;
+  flex-wrap: wrap;
+}
+.passFloat div:last-child {
+  color: #ffe1a3;
+}
+@media (max-width: 720px) {
+  .zoneKey > span > span {
+    display: none;
+  }
+  .zoneKey {
+    gap: 14px;
+    padding: 9px 13px;
+    font-size: 11px;
+  }
+  .cinemaTools {
+    gap: 4px;
+  }
+  .cinemaTools button {
+    font-size: 12px;
+    padding: 0 9px;
+    gap: 4px;
+  }
+  .passStage {
+    top: 39%;
+  }
+}
+@media (max-width: 355px) {
+  .cinemaTools button:not([aria-pressed]) svg {
+    display: none;
+  }
+}
+@media (max-height: 560px) {
+  .passStage {
+    width: 370px;
+    top: 42%;
+    transform: translate(-50%, -50%) scale(0.64);
+  }
+  .cinemaTools {
+    bottom: calc(100% + 3px);
+  }
+  .zoneKey {
+    display: none;
+  }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  .passStage {
+    animation:
+      passRise 0.7s cubic-bezier(0.19, 0.83, 0.19, 1),
+      passHover 4s 0.7s ease-in-out infinite;
+  }
+  .passFloat:after {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      110deg,
+      transparent 30%,
+      #fff3 50%,
+      transparent 70%
+    );
+    animation: passShine 4s infinite;
+  }
+  .success[data-issued="true"] .ticket {
+    animation: confirmPass 1s cubic-bezier(0.15, 0.76, 0.18, 1);
+  }
+  .success[data-issued="true"] h1 svg {
+    animation: confirmStamp 0.55s 0.48s backwards;
+  }
+  @keyframes passRise {
+    from {
+      opacity: 0;
+      translate: 0 45px;
+      rotate: 10deg;
+    }
+  }
+  @keyframes passHover {
+    50% {
+      translate: 0 -7px;
+    }
+  }
+  @keyframes passShine {
+    0% {
+      translate: -110% 0;
+    }
+    55%,
+    100% {
+      translate: 110% 0;
+    }
+  }
+  @keyframes confirmPass {
+    from {
+      opacity: 0;
+      transform: perspective(950px) translateY(100px) rotateX(29deg)
+        rotateY(-24deg) scale(0.72);
+    }
+    70% {
+      transform: perspective(950px) rotateY(4deg);
+    }
+  }
+  @keyframes confirmStamp {
+    from {
+      opacity: 0;
+      scale: 2.8;
+    }
+    70% {
+      scale: 0.88;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .passFloat {
+    transform: none;
+    transition: none;
+  }
+}
+.cinemaTools
+  button.glass:not(.clubGold):not([aria-pressed="true"]):not(
+    [aria-expanded="true"]
+  ) {
+  color: #f1f6ff;
+}
+@media (max-width: 540px) {
+  .zoneKey {
+    bottom: max(137px, calc(env(safe-area-inset-bottom) + 117px));
+  }
+}
+.step1 .content:has(.comparePrompt) .zoneKey {
+  display: none;
+}

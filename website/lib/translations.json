@@ -2818,5 +2818,20 @@
   "Your saved face was deleted or expired. Complete the full scan again to continue.": [
     "Votre empreinte faciale a été supprimée ou a expiré. Refaites la vérification complète pour continuer.",
     "حُذفت بصمة وجهك أو انتهت صلاحيتها. أكمل المسح الكامل مرة أخرى للمتابعة."
-  ]
+  ],
+  "Ticket preview": ["Aperçu du billet", "معاينة التذكرة"],
+  "VIP lounge": ["Salon VIP", "قاعة VIP"],
+  "Back to seat": ["Retour à la place", "العودة إلى المقعد"],
+  "VIP Box": ["Loge VIP", "مقصورة VIP"],
+  "Pick your VIP seat": ["Choisissez votre place VIP", "اختر مقعدك في مقصورة VIP"],
+  "Pick a VIP seat": ["Choisir une place VIP", "اختر مقعد VIP"],
+  "Next VIP box": ["Loge VIP suivante", "مقصورة VIP التالية"],
+  "Previous VIP box": ["Loge VIP précédente", "مقصورة VIP السابقة"],
+  "Back to lounge": ["Retour au salon VIP", "العودة إلى قاعة VIP"],
+  "Up to six seats": ["Six places maximum", "ستة مقاعد كحد أقصى"],
+  "Navigate": ["Itinéraire", "المسار"],
+  "Walk from the gate to the VIP lounge": ["Aller de la porte au salon VIP", "السير من البوابة إلى قاعة VIP"],
+  "No matching VIP seats": ["Aucune place VIP adaptée", "لا توجد مقاعد VIP مناسبة"],
+  "Stadium sound": ["Son du stade", "صوت الملعب"],
+  "Matchday atmosphere": ["Ambiance du match", "أجواء المباراة"]
 }

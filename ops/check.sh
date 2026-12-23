@@ -27,7 +27,7 @@ if [[ ! -f backend/.data/atlas/.ready ]]; then bash backend/atlas/setup.sh; fi
   cd website
   [[ -x node_modules/.bin/vite ]] || npm run install:ci
   node_modules/.bin/tsc --noEmit
-  for check in assets atlas finder morocco walk sections venues; do
+  for check in assets atlas finder morocco walk sections venues vip; do
     node_modules/.bin/jiti "tests/$check.ts"
   done
   npm run build

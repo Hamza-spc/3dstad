@@ -131,9 +131,10 @@ vec3 surface(vec3 p, vec3 normalDir, vec3 base, float chair) {
     float fleck=texture2D(grit,uv*.21).r-.5;
     float variation=texture2D(grit,uv*.013).r-.5;
     float cut=.5+.5*sin(uv.x*.55116+.1*variation);
-    vec3 grass=mix(vec3(.075,.26,.041),vec3(.125,.335,.058),smoothstep(.39,.61,cut));
+    vec3 grass=mix(vec3(.05,.256,.056),vec3(.119,.368,.077),smoothstep(.39,.61,cut));
     grass*=.93+.1*base.g+.44*fleck+.22*variation+.029*cos(uv.y*1.96);
-    float wash=1.-.20*smoothstep(18.,62.,length(uv));
+    grass*=.973+.054*smoothstep(-.1,.1,cos(uv.y*.557));
+    float wash=1.14-.34*smoothstep(18.,62.,length(uv))+.11*beams;
     vec3 turf=grass*(fill*.57+(daylight?illuminant*.57:vec3(.62,.83,.74)*wash));
     return film(turf*.73);
   }

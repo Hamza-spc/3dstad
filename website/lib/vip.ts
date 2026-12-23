@@ -1,0 +1,140 @@
+import {
+  accessType,
+  bankFor,
+  gateCode,
+  venueBanks,
+  type Bank,
+} from "./designs";
+import { code, type Blocks, type Seat } from "./model";
+
+// A box occupies a stable window of two real rows. Room coordinates describe
+// the larger interior furnishings. The field camera always uses the seat tuple.
+export type VipChair = {
+  q: Seat;
+  id: number;
+  slot: number;
+  x: number;
+  y: number;
+  z: number;
+  bay: boolean;
+};
+export type VipBox = {
+  key: string;
+  block: number;
+  gate: string;
+  levelAccess: boolean;
+  chairs: VipChair[];
+};
+export const maxVipSeats = 6; // Booking.Selection
+export const vipStep = 0.94;
+export const vipPitch = 1.7;
+export const vipGap = 2.17;
+
+function makeBox(bank: Bank, list: Seat[], levelAccess: boolean): VipBox {
+  const chairs: VipChair[] = [];
+  for (const rear of [false, true]) {
+    const row = bank.counts.length - (rear ? 0 : 1);
+    const slots = rear ? 6 : 5;
+    const first = levelAccess
+      ? 1
+      : Math.floor((bank.counts[row - 1] - slots) / 2) + 1;
+    for (let i = 0; i < slots; i++) {
+      const id = row * 1000 + first + i;
+      const q = list.find((q) => code(q) === id);
+      if (!q) throw Error("Incomplete VIP seating layout");
+      chairs.push({
+        id,
+        slot: chairs.length,
+        q,
+        x: (i - (slots - 1) / 2) * (rear ? vipPitch : 1.83),
+        y: rear ? -vipGap : 0.45,
+        z: rear ? vipStep : 0,
+        bay: accessType(bank.block, id) === "Wheelchair space",
+      });
+    }
+  }
+  return {
+    key: bank.block + (levelAccess ? "-access" : ""),
+    block: bank.block,
+    gate: gateCode(bank.block),
+    levelAccess,
+    chairs,
+  };
+}
+export function vipBoxes(design: number, blocks: Blocks): VipBox[] {
+  const banks = venueBanks(design).filter(
+    (b) => b.zone === 3 && blocks[b.block],
+  );
+  // Start near halfway. A box's number and seat mapping never depend on sales.
+  const centre = (b: Bank) => Math.abs(b.corners[2][0] + b.corners[3][0]);
+  banks.sort(
+    (a, b) => a.level - b.level || centre(a) - centre(b) || a.block - b.block,
+  );
+  return [
+    ...banks.map((b) => makeBox(b, blocks[b.block], false)),
+    ...banks
+      .filter((b) => b.level === 0)
+      .map((b) => makeBox(b, blocks[b.block], true)),
+  ];
+}
+export function boxForSeat(block: number, id: number, blocks: Blocks) {
+  const b = bankFor(block);
+  if (
+    !b ||
+    b.zone !== 3 ||
+    !blocks[block] ||
+    Math.floor(id / 1000) < b.counts.length - 1
+  )
+    return;
+  const access = id % 1000 <= 6;
+  if (access && b.level !== 0) return;
+  const box = makeBox(b, blocks[block], access);
+  const chair = box.chairs.find((c) => c.id === id);
+  if (chair) return { box, chair };
+}
+export function openVipSeat(
+  box: VipBox,
+  chair: VipChair,
+  sold: ReadonlySet<string>,
+) {
+  return !!chair.q[6] && !sold.has(box.block + "-" + chair.id);
+}
+export function firstBox(
+  boxes: VipBox[],
+  sold: ReadonlySet<string>,
+  block: number,
+  ids: number[],
+) {
+  const same = boxes.findIndex(
+    (b) =>
+      b.block === block && ids.some((id) => b.chairs.some((c) => c.id === id)),
+  );
+  if (same >= 0) return same;
+  const stepFree = ids.some((id) => accessType(block, id));
+  const needsBay = ids.some(
+    (id) => accessType(block, id) === "Wheelchair space",
+  );
+  const available = boxes.findIndex(
+    (b) =>
+      b.levelAccess === stepFree &&
+      b.chairs.filter(
+        (c) =>
+          openVipSeat(b, c, sold) &&
+          (!stepFree || c.z > 0) &&
+          (needsBay || !c.bay),
+      ).length >= Math.max(1, ids.length) &&
+      (!needsBay || b.chairs.some((c) => c.bay && openVipSeat(b, c, sold))),
+  );
+  if (available >= 0) return available;
+  const any = boxes.findIndex(
+    (b) =>
+      b.levelAccess === stepFree &&
+      b.chairs.some((c) => openVipSeat(b, c, sold)),
+  );
+  return any >= 0
+    ? any
+    : Math.max(
+        0,
+        boxes.findIndex((b) => b.levelAccess === stepFree),
+      );
+}

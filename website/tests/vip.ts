@@ -1,0 +1,171 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { Vector3 } from "three";
+import {
+  accessType,
+  expandLayout,
+  gateCode,
+  profiles,
+  type Bank,
+} from "../lib/designs";
+import { available } from "../lib/finder";
+import { code, cost, matches } from "../lib/model";
+import { applyRules } from "../lib/office";
+import {
+  boxForSeat,
+  firstBox,
+  openVipSeat,
+  vipBoxes,
+  vipStep,
+} from "../lib/vip";
+import {
+  boxView,
+  doorY,
+  gateY,
+  passageX,
+  roomRotation,
+  settle,
+  vipEye,
+  vipRoute,
+  vipView,
+  wrapAngle,
+  type Shot,
+} from "../lib/vip-route";
+import { seatEye } from "../lib/walk";
+
+const close = (a: number, b: number) =>
+  assert(Math.abs(a - b) < 1e-7, a + " != " + b);
+function same(a: Shot, b: Shot) {
+  close(a.position.distanceTo(b.position), 0);
+  close(wrapAngle(a.yaw - b.yaw), 0);
+  close(a.tilt, b.tilt);
+  close(a.fov, b.fov);
+}
+const aspects = [390 / 844, 1, 16 / 9, 2.31];
+const vertical = new Vector3(0, 0, 1);
+const seen = new Set<string>();
+let accessible = 0,
+  rooms = 0;
+for (const [i, venue] of profiles.entries()) {
+  const banks: Bank[] = JSON.parse(
+    readFileSync("public/venues/" + venue.id + "-layout.json", "utf8"),
+  );
+  const blocks = expandLayout(venue.design, banks);
+  const boxes = vipBoxes(venue.design, blocks);
+  assert(boxes.length >= 2);
+  assert.equal(boxes.length, new Set(boxes.map((b) => b.key)).size);
+  rooms += boxes.length;
+  const sold = new Set<string>();
+  const chosen = boxes[0];
+  const disabled = applyRules(blocks, [
+    {
+      block: chosen.block,
+      venue: venue.design,
+      seat: chosen.chairs[0].id,
+      available: false,
+    },
+  ]);
+  const adjusted = vipBoxes(venue.design, disabled)[0];
+  assert.deepEqual(
+    chosen.chairs.map((c) => c.id),
+    adjusted.chairs.map((c) => c.id),
+  );
+  assert(!openVipSeat(adjusted, adjusted.chairs[0], sold));
+  assert(openVipSeat(adjusted, adjusted.chairs[1], sold));
+  assert.equal(firstBox(boxes, sold, 0, []), 0);
+  for (const c of chosen.chairs) sold.add(chosen.block + "-" + c.id);
+  assert.notEqual(firstBox(boxes, sold, 0, []), 0);
+  sold.clear();
+  for (const [index, box] of boxes.entries()) {
+    const b = box.block;
+    assert.equal(box.gate, gateCode(b));
+    assert.equal(
+      cost(i, b, matches[i].base),
+      matches[i].base + venue.prices[3],
+    );
+    assert.equal(box.chairs.length, 11);
+    assert.equal(
+      box.chairs.filter((c) => c.bay).length,
+      Number(box.levelAccess),
+    );
+    assert.equal(box.chairs.filter((c) => c.z === 0).length, 5);
+    for (const c of box.chairs) {
+      const key = b + "-" + c.id;
+      assert(!seen.has(key), "VIP seat mapped twice " + key);
+      seen.add(key);
+      assert.equal(c.id, code(c.q));
+      assert.equal(
+        c.q,
+        blocks[b].find((q) => code(q) === c.id),
+      );
+      assert.equal(firstBox(boxes, sold, b, [c.id]), index);
+      const restored = boxForSeat(b, c.id, blocks);
+      assert.equal(restored?.box.key, box.key);
+      assert.deepEqual(restored?.chair, c);
+      const choice = { block: b, seats: [c.id], preview: 0 };
+      assert(openVipSeat(box, c, sold) && available(choice, blocks, sold));
+      sold.add(key);
+      assert(!openVipSeat(box, c, sold) && !available(choice, blocks, sold));
+      sold.clear();
+      const path = vipRoute(c);
+      const start = path.at(0, 1);
+      const gate = path.at(path.checkTime, 1);
+      assert(
+        start.position.y < gate.position.y && gate.position.y < gateY - 1.2,
+      );
+      assert(gateY < doorY && path.at(path.gateTime, 1).position.y > doorY);
+      if (c.bay) accessible++;
+      for (const aspect of aspects) {
+        const final = vipView(c, aspect);
+        same(settle(c, aspect, 0), boxView(aspect));
+        same(settle(c, aspect, 1), final);
+        same(path.at(path.duration, aspect), final);
+        const eye = seatEye(c.q);
+        close(final.position.distanceTo(vipEye(c)), 0);
+        const ray = new Vector3(
+          Math.sin(final.yaw),
+          Math.cos(final.yaw),
+          Math.tan(final.tilt),
+        )
+          .normalize()
+          .applyAxisAngle(vertical, roomRotation(c));
+        close(ray.dot(eye.normalize()), -1);
+      }
+      let last = start;
+      for (let t = 0.075; t < path.duration; t += 0.075) {
+        const frame = path.at(t, 1);
+        assert(
+          frame.position.distanceTo(last.position) < 0.3,
+          "Abrupt step " + key,
+        );
+        assert(
+          Math.abs(wrapAngle(frame.yaw - last.yaw)) < 0.29,
+          "Abrupt turn " + key,
+        );
+        if (frame.position.y <= doorY)
+          assert(Math.abs(frame.position.x - passageX) < 0.04);
+        if (accessType(b, c.id) && t < path.chairTime - 0.54) {
+          close(frame.position.z, 1.63 + vipStep);
+        }
+        last = frame;
+      }
+    }
+  }
+  console.log(
+    venue.id,
+    boxes.length,
+    "boxes, all seat IDs, prices, gate stops and routes verified",
+  );
+}
+for (const aspect of aspects) {
+  const route = vipRoute(undefined);
+  same(route.at(route.duration, aspect), boxView(aspect));
+}
+console.log(
+  rooms,
+  "VIP boxes,",
+  seen.size,
+  "distinct reservable places including",
+  accessible,
+  "wheelchair spaces",
+);

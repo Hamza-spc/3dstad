@@ -48,7 +48,7 @@ test("mobile Atlas recommendation opens a seat and the Skip-only walk", async ({
   await expect(page.locator(".askAtlas")).toHaveCount(0);
 });
 
-test("verified fan books from the 3D view after a simulated decline", async ({ page }) => {
+async function verifiedFan(page) {
   const email = randomUUID() + "@example.test";
   const password = randomUUID();
   await submit(page, "auth/signup", { name: "Test fan", email, password });
@@ -65,6 +65,10 @@ test("verified fan books from the 3D view after a simulated decline", async ({ p
     return false;
   }).toBe(true);
   await submit(page, "profile/verify", { code });
+}
+
+test("verified fan books from the 3D view after a simulated decline", async ({ page }) => {
+  await verifiedFan(page);
   expect((await page.request.get("/v3/api-docs")).status()).toBe(403);
   await page.goto("/?fixture=10");
   await page.locator(".finderToggle").click();
@@ -80,6 +84,52 @@ test("verified fan books from the 3D view after a simulated decline", async ({ p
   await expect(page.locator(".success h1")).toContainText("Reservation confirmed");
   const stock = await (await page.request.get("/api/tifo/stock?fixture=10")).json();
   expect(stock.tickets).toHaveLength(1);
+});
+
+test("VIP lounge reserves the exact chairs and keeps sold seats in place", async ({ page }) => {
+  await verifiedFan(page);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  async function enter() {
+    await page.goto("/?fixture=7");
+    await page.getByRole("button", { name: "VIP lounge" }).click();
+    await expect(page.locator(".vipChair")).toHaveCount(11);
+  }
+  await enter();
+  const lounge = page.locator(".vipLounge");
+  const key = await lounge.getAttribute("data-box");
+  const block = Number(key.split("-")[0]);
+  const unit = Number((await lounge.locator(".vipPrice strong").textContent()).slice(1));
+  const seats = [];
+  for (const row of ["front", "rear"]) {
+    const target = lounge.locator('.vipChair[data-row="' + row + '"]:enabled').first();
+    const id = Number(await target.getAttribute("data-seat"));
+    seats.push(id);
+    await target.click();
+    await expect(lounge).toHaveAttribute("data-phase", "seated");
+    await expect(lounge.locator(".vipSummary strong")).toHaveText("Row " + Math.floor(id/1000) + " · Seat " + id%1000);
+    await expect(lounge.locator(".vipBook")).toContainText("€" + unit * seats.length);
+    if (row === "front") {
+      await lounge.locator(".vipAdd").click();
+      await expect(lounge.locator('.vipChair[aria-pressed="true"]')).toHaveCount(1);
+    }
+  }
+  await lounge.locator(".vipNavigate").click();
+  await expect(lounge).toHaveAttribute("data-phase", "seated");
+  await lounge.locator(".vipBook").click();
+  await page.locator(".payScenario select").selectOption("APPROVE");
+  await page.locator(".paySubmit").click();
+  await expect(page.locator(".success h1")).toContainText("Reservation confirmed");
+  const stock = await (await page.request.get("/api/tifo/stock?fixture=7")).json();
+  expect(stock.tickets).toHaveLength(1);
+  expect(stock.tickets[0]).toMatchObject({ block, amount: unit * seats.length });
+  expect(JSON.parse(stock.tickets[0].codes)).toEqual(seats);
+  await enter();
+  await expect(lounge).toHaveAttribute("data-box", key);
+  for (const id of seats) {
+    expect(stock.sold).toContain(block + "-" + id);
+    await expect(lounge.locator('.vipChair[data-seat="' + id + '"]')).toBeDisabled();
+  }
 });
 
 test("administrator can inspect the OpenAPI contract", async ({ page }) => {

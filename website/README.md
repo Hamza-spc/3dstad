@@ -14,6 +14,12 @@ With Spring running, open [Stadiums](http://localhost:8080/stadiums). The [venue
 
 Run `node_modules/.bin/jiti tests/morocco.ts` from this directory to verify all six layouts, 24 distinct geometry assets, seat picking on three screen sizes, gate routes and price zones.
 
+### VIP seat selection
+
+Use the gold **VIP lounge** button on the [Hassan II map](http://127.0.0.1:8080/?fixture=5). See the [room controls and booking steps](../README.md#vip-lounge). `lib/vip.ts` maps the two rows onto zone 3 seat IDs. `lib/hospitality.ts` builds the room. `lib/lounge-camera.ts` and `lib/vip-route.ts` project the selectable chairs, align the stadium view and implement both gate routes. `app/vip-lounge.tsx` passes the choice into the existing reservation flow.
+
+From this directory run `node_modules/.bin/jiti tests/vip.ts` for all six layouts, including seat identity, sales, wheelchair spaces, camera targets and route continuity. Run `npm test -- booking.spec.mjs -g "VIP lounge"` in `qa/` with the disposable QA server running. This creates a test account and a simulated purchase. Keep it separate from the regular database.
+
 ## Standalone Sites demo
 
 The guest demo uses the six Moroccan fixtures with a separate D1 inventory. Dates, prices and allocations are simulated. No payments or official entry credentials are issued.
