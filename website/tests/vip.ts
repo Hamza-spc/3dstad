@@ -32,6 +32,7 @@ import {
   type Shot,
 } from "../lib/vip-route";
 import { seatEye } from "../lib/walk";
+import { insideSuite, leaveChair } from "../lib/suite-walk";
 
 const close = (a: number, b: number) =>
   assert(Math.abs(a - b) < 1e-7, a + " != " + b);
@@ -120,6 +121,17 @@ for (const [i, venue] of profiles.entries()) {
         same(settle(c, aspect, 0), boxView(aspect));
         same(settle(c, aspect, 1), final);
         same(path.at(path.duration, aspect), final);
+        const exit = leaveChair(c, final.yaw, final.tilt, true);
+        same(exit.at(0, aspect), final);
+        for (let t = 0.45; t < exit.duration; t += 1 / 30) {
+          const { x, y, z } = exit.at(t, aspect).position;
+          assert(insideSuite(x, y, true), "Blocked VIP aisle " + key);
+          if (c.z) close(z, 1.59 + vipStep);
+        }
+        const { position, yaw } = exit.at(exit.duration, aspect);
+        assert(position.y < -3.05);
+        for (let d = 0; d < 2; d += 0.05)
+          assert(insideSuite(position.x + d * Math.sin(yaw), position.y + d * Math.cos(yaw), true));
         const eye = seatEye(c.q);
         close(final.position.distanceTo(vipEye(c)), 0);
         const ray = new Vector3(
@@ -172,7 +184,6 @@ console.log(
 
 // Three additional room experiences share live premium inventory, never VIP IDs.
 import { skyboxes } from "../lib/vip";
-import { insideSuite, leaveChair } from "../lib/suite-walk";
 const suites = new Set<string>();
 for (const venue of profiles) {
   const blocks = expandLayout(

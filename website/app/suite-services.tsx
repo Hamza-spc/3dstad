@@ -29,28 +29,27 @@ type Props = {
   dismiss: () => void;
   sitting: boolean;
   atSeat?: boolean;
-} & (
-  | { available: number; switchRoom: (step: number) => void; changeable: boolean }
-  | { available?: never; switchRoom?: never; changeable?: never }
-);
+  picker?: { available: number; switchRoom: (step: number) => void; changeable: boolean };
+};
 export function SuiteServices({
   box,
   fixture,
-  available,
+  picker,
   action,
   move,
   inspect,
   dismiss,
-  switchRoom,
-  changeable,
   sitting,
   atSeat = false,
 }: Props) {
   const { tr, teams, day } = useLanguage();
   const ref = useRef<HTMLDialogElement>(null);
   const [help, hint] = useState(true);
-  const name = tr(suiteNames[box.suite!]);
-  const booked = available === undefined;
+  const lounge = box.suite === undefined;
+  const roomLabel = lounge ? tr("VIP Box") + " " + box.block : tr("Skybox") + " 0" + (box.suite! + 1);
+  const name = lounge ? tr("VIP lounge") : tr(suiteNames[box.suite!]);
+  const { available, switchRoom, changeable } = picker ?? {};
+  const anchored = !picker;
   const seatAction = atSeat ? "Stand up" : "My seat";
   useEffect(() => {
     const id = setTimeout(() => hint(false), 5800);
@@ -62,11 +61,15 @@ export function SuiteServices({
   }, [inspect]);
   const catering =
     inspect === "Menu" || inspect === "Buffet" || inspect === "Drinks";
-  const quick = [
+  const quick = lounge ? [
+    ["Menu", Utensils],
+    ["Drinks", ConciergeBell],
+    ["Balcony", DoorOpen],
+  ] as const : [
     ["Menu", Utensils],
     ["Match TV", MonitorPlay],
     [sitting ? "Stand up" : "Sofa", Armchair],
-    [booked ? "Explore" : "Balcony", DoorOpen],
+    [anchored ? "Explore" : "Balcony", DoorOpen],
   ] as const;
   const list = (
     title: string,
@@ -98,7 +101,7 @@ export function SuiteServices({
         </button>}
         <div>
           <small>
-            {tr("Skybox")} 0{box.suite! + 1}{!booked && " / 03"}
+            {roomLabel}{!anchored && " / 03"}
           </small>
           <b>{name}</b>
         </div>
@@ -152,9 +155,9 @@ export function SuiteServices({
             {tr(id)}
           </button>
         ))}
-        <button className="clubGold glass" onClick={() => action(booked ? seatAction : "Seats")}>
+        <button className="clubGold glass" onClick={() => action(anchored ? seatAction : "Seats")}>
           <Footprints size={16} />
-          {booked ? tr(seatAction) : tr("Seats") + " · " + available}
+          {anchored ? tr(seatAction) : tr("Seats") + " · " + available}
         </button>
       </div>
       <dialog
@@ -167,7 +170,7 @@ export function SuiteServices({
       >
         <header>
           <ConciergeBell size={19} />
-          {name} · {tr("Skybox")} 0{box.suite! + 1}
+          {name} · {roomLabel}
           <button
             className="glass round"
             aria-label={tr("Close")}
@@ -205,7 +208,7 @@ export function SuiteServices({
               ],
               [tr("Section"), box.block],
               [tr("Gate"), box.gate],
-              [tr("Balcony"), booked ? name : available + " / 5 " + tr("available")],
+              [tr("Balcony"), anchored ? name : available + " / 5 " + tr("available")],
             ].map(([key, v]) => (
               <div key={key} className="suiteItem">
                 {key}

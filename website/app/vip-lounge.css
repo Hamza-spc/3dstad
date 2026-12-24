@@ -97,6 +97,7 @@ button.glass.clubGold {
   cursor: grabbing;
 }
 .vipExit,
+.vipStand,
 .vipPrice {
   position: absolute;
   top: max(26px, 4dvh, env(safe-area-inset-top));
@@ -106,6 +107,22 @@ button.glass.clubGold {
   font-size: 14px;
   height: 44px;
   font-weight: 600;
+}
+.vipStand {
+  inset-inline-end: var(--margin);
+  padding: 0 14px;
+  background: #0d1018bc;
+  color: var(--gold);
+}
+.vipStand kbd {
+  font: 600 11px system-ui, sans-serif;
+  letter-spacing: .1em;
+  border: 1px solid #ffe4ac66;
+  border-radius: 5px;
+  padding: 3px 5px;
+}
+@media (pointer: coarse), (max-width: 420px) {
+  .vipStand kbd { display: none; }
 }
 .vipExit {
   inset-inline-start: var(--margin);
@@ -374,6 +391,7 @@ button.glass.clubGold {
     gap: 6px;
   }
   .vipExit,
+  .vipStand,
   .vipPrice {
     top: max(16px, env(safe-area-inset-top));
     font-size: 13px;
@@ -450,6 +468,7 @@ button.glass.clubGold {
     margin: 3px 0;
   }
   .vipExit,
+  .vipStand,
   .vipPrice {
     top: 10px;
   }

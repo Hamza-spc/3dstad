@@ -86,6 +86,33 @@ test("verified fan books from the 3D view after a simulated decline", async ({ p
   expect(stock.tickets).toHaveLength(1);
 });
 
+async function explorePreview(page, key) {
+  const lounge = page.locator(".vipLounge");
+  const canvas = lounge.locator("canvas");
+  const frame = () => canvas.evaluate(c => c.toDataURL("image/jpeg", 0.4));
+  await expect(lounge).toHaveAttribute("data-phase", "seated");
+  const chair = await lounge.locator(".vipSummary strong").textContent();
+  const price = await lounge.locator(".vipBook").textContent();
+  const seated = await frame();
+  await page.keyboard.press(key);
+  await expect(lounge).toHaveAttribute("data-phase", "exploring");
+  await expect.poll(frame).not.toBe(seated);
+  const standing = await frame();
+  await page.keyboard.down("w");
+  try {
+    await expect.poll(frame).not.toBe(standing);
+  } finally {
+    await page.keyboard.up("w");
+  }
+  await lounge.getByRole("button", { name: "Menu", exact: true }).click();
+  await expect(lounge.locator(".suiteItem")).toHaveCount(9);
+  await page.keyboard.press("Escape");
+  await lounge.getByRole("button", { name: "My seat", exact: true }).click();
+  await expect(lounge.locator(".vipSummary strong")).toHaveText(chair);
+  await expect(lounge.locator(".vipBook")).toHaveText(price);
+  await expect.poll(frame).toBe(seated);
+}
+
 test("VIP lounge reserves the exact chairs and keeps sold seats in place", async ({ page }) => {
   await verifiedFan(page);
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -109,6 +136,7 @@ test("VIP lounge reserves the exact chairs and keeps sold seats in place", async
     await expect(lounge).toHaveAttribute("data-phase", "seated");
     await expect(lounge.locator(".vipSummary strong")).toHaveText("Row " + Math.floor(id/1000) + " · Seat " + id%1000);
     await expect(lounge.locator(".vipBook")).toContainText("€" + unit * seats.length);
+    await explorePreview(page, row === "front" ? "w" : "s");
     if (row === "front") {
       await lounge.locator(".vipAdd").click();
       await expect(lounge.locator('.vipChair[aria-pressed="true"]')).toHaveCount(1);
@@ -124,6 +152,12 @@ test("VIP lounge reserves the exact chairs and keeps sold seats in place", async
   expect(stock.tickets).toHaveLength(1);
   expect(stock.tickets[0]).toMatchObject({ block, amount: unit * seats.length });
   expect(JSON.parse(stock.tickets[0].codes)).toEqual(seats);
+  await page.locator(".seatVisit").click();
+  const visit = page.locator(".seatJourney");
+  await expect(visit.locator(".skyTitle")).toContainText("VIP lounge");
+  await page.keyboard.press("w");
+  await expect(visit.locator(".clubGold")).toHaveText("My seat");
+  await visit.locator(".exitJourney").click();
   await enter();
   await expect(lounge).toHaveAttribute("data-box", key);
   for (const id of seats) {
@@ -217,8 +251,10 @@ test("skybox services, balcony purchase and QR rehearsal on a phone",async({page
   const chair=lounge.locator(".vipChair:enabled").first();
   const seat=Number(await chair.getAttribute("data-seat"));
   await chair.click();
+  await explorePreview(page, "a");
   await lounge.locator(".vipNavigate").click();
   await expect(lounge).toHaveAttribute("data-phase","seated");
+  await explorePreview(page, "d");
   await lounge.locator(".vipBook").click();
   await page.locator(".paySubmit").click();
   const dialog=page.locator(".seatJourney");

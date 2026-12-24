@@ -99,8 +99,10 @@ export function loungeCamera(
     : box.suite !== undefined
       ? "exploring"
       : "entering";
+  let pendingStep = false;
+  // Standalone comparison canvases must not compete for keyboard input.
   const tour =
-    box.suite !== undefined
+    input.phase || booked
       ? suiteWalk(
           box,
           canvas,
@@ -113,9 +115,10 @@ export function loungeCamera(
             input.inspect?.(id);
           },
           input.seated,
+          input.phase ? leavePreview : undefined,
         )
       : undefined;
-  if (tour && gl) {
+  if (box.suite !== undefined && gl) {
     const env = new RoomEnvironment(),
       generator = new T.PMREMGenerator(renderer);
     const map = generator.fromScene(env, 0.075);
@@ -148,6 +151,23 @@ export function loungeCamera(
     input.phase?.(next);
     schedule();
   }
+  function leavePreview(): boolean {
+    if (!active || !tour || booked || signal.aborted) return false;
+    // A short tap during the camera move should count, even if the key
+    // is released before the first seated frame.
+    if (phase === "seating" && !reverse) {
+      pendingStep = true;
+      return true;
+    }
+    if (phase !== "seated") return false;
+    show("exploring");
+    tour.atSeat(active, pan, tilt);
+    tour.reset("Stand up");
+    return true;
+  }
+  function overviewPhase() {
+    return box.suite !== undefined ? "exploring" : "picking";
+  }
   function finish() {
     if (!route || locked || signal.aborted) return;
     route = undefined;
@@ -157,7 +177,7 @@ export function loungeCamera(
     if (booked && tour && active) {
       tour.atSeat(active);
       show("exploring");
-    } else show(active ? "seated" : tour ? "exploring" : "picking");
+    } else show(active ? "seated" : overviewPhase());
     report?.(false);
     report = undefined;
     booked?.arrived(tour ? box : undefined);
@@ -186,10 +206,21 @@ export function loungeCamera(
       ? {
           action(item) {
             if (route) return;
-            if (booked && active) {
-              // Keep the stadium camera anchored to this ticket throughout the visit.
-              if (item === "My seat") tour.atSeat(active);
-              else if (item !== "Seats") tour.reset(item);
+            if (item === "Stand up" && phase === "seated") {
+              leavePreview();
+              return;
+            }
+            if (active && (booked || item !== "Seats")) {
+              // Keep the field aligned to the selected chair while walking.
+              if (item === "My seat") {
+                if (booked) tour.atSeat(active);
+                else {
+                  // Discard any unfinished exit before browsing seats again.
+                  tour.reset("Explore");
+                  pan = tilt = 0;
+                  show("seated");
+                }
+              } else if (item !== "Seats") tour.reset(item);
               return;
             }
             active = undefined;
@@ -266,7 +297,12 @@ export function loungeCamera(
         : Math.min(1, seconds / (reverse ? 1.07 : 1.58));
       if (t === 1) {
         if (reverse) active = undefined;
-        show(active ? "seated" : tour ? "exploring" : "picking");
+        show(active ? "seated" : overviewPhase());
+        if (pendingStep && tour) {
+          pendingStep = false;
+          leavePreview();
+          return tour.pose(aspect);
+        }
       } else {
         schedule();
         return settle(active, aspect, reverse ? 1 - t : t, from);
@@ -294,7 +330,7 @@ export function loungeCamera(
       reticle = w / h;
       input.targets?.(targets(camera, box));
     }
-    if (tour) {
+    if (box.suite !== undefined) {
       const pos = pose.position;
       const near =
         Math.abs(pos.x) > 4.12

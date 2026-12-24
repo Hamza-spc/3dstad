@@ -205,10 +205,15 @@ function Room({
   function back() {
     if (busy) return;
     if (inspect) showInfo(undefined);
+    else if (phase === "exploring" && active) action("My seat");
     else if (sky && phase === "picking") action("Explore");
     else if (walking) control.current?.finish();
-    else if (seated) control.current?.vip?.overview();
+    else if (seated) overview();
     else close();
+  }
+  function overview() {
+    setSlot(-1);
+    control.current?.vip?.overview();
   }
   useEffect(() => {
     function key(e: KeyboardEvent) {
@@ -238,10 +243,12 @@ function Room({
     const tour = control.current?.vip?.suite;
     if (!tour) return;
     if (typeof id === "number") {
+      if (active?.slot === id) return action("My seat");
       const c = box.chairs[id];
       if (!c || omitted.has(c.id) || busy || (!selectedSet.has(c.id) && full))
         return;
       if (!selectedSet.has(c.id)) select([...selected, c.id]);
+      sit(false);
       setSlot(id);
       tour.action("Seats");
       control.current?.vip?.choose(id);
@@ -259,7 +266,7 @@ function Room({
   interact.current = action;
   function remove(id: number) {
     select(selected.filter((s) => s !== id));
-    if (active?.id === id && seated) control.current?.vip?.overview();
+    if (active?.id === id && seated) overview();
   }
   const label = (c: VipChair) =>
     tr(rows([c.id])) +
@@ -324,17 +331,19 @@ function Room({
           {tr("Unable to load this view. Go back and try again.")}
         </div>
       )}
-      {phase === "exploring" && sky && (
+      {phase === "exploring" && (
         <SuiteServices
           box={box}
           fixture={fixture}
-          available={box.chairs.length - omitted.size}
+          picker={active ? undefined : {
+            available: box.chairs.length - omitted.size,
+            switchRoom: switchBox,
+            changeable: !selected.length,
+          }}
           action={action}
           move={(x, y) => control.current?.vip?.suite?.move(x, y)}
           inspect={inspect}
           dismiss={() => showInfo(undefined)}
-          switchRoom={switchBox}
-          changeable={!selected.length}
           sitting={sitting}
         />
       )}
@@ -344,13 +353,26 @@ function Room({
         </button>
       ) : (
         <>
+          {seated && (
+            <button
+              className="vipStand glass"
+              disabled={busy}
+              onClick={() => action("Stand up")}
+            >
+              <Footprints size={16} />
+              {tr("Stand up")}
+              <kbd dir="ltr">WASD</kbd>
+            </button>
+          )}
           <button
             type="button"
             className="vipExit glass"
             onClick={back}
             disabled={busy}
             aria-label={tr(
-              sky && picking
+              phase === "exploring" && active
+                ? "Back to seat"
+                : sky && picking
                 ? "Explore"
                 : seated
                   ? "Back to lounge"
@@ -360,7 +382,9 @@ function Room({
             <ChevronLeft size={18} />
             <span>
               {tr(
-                sky && picking
+                phase === "exploring" && active
+                  ? "Back to seat"
+                  : sky && picking
                   ? "Explore"
                   : seated
                     ? sky
