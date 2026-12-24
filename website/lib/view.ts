@@ -43,6 +43,7 @@ export async function viewer(
   fixture = 0,
   booked?: {
     block: number;
+    created: number;
     match?: string;
     atGate?: () => void;
     arrived: (suite?: VipBox) => void;
@@ -66,7 +67,7 @@ export async function viewer(
             blocks[b].includes(seat)
           );
         });
-    const match = block && boxForSeat(block, code(seat), blocks);
+    const match = block && boxForSeat(block, code(seat), blocks, booked?.created);
     if (match) vip = {
       box: match.box,
       initial: match.chair.slot,

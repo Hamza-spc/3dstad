@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { Vector3 } from "three";
 import {
   accessType,
+  bankFor,
   expandLayout,
   gateCode,
   profiles,
@@ -14,6 +15,7 @@ import { applyRules } from "../lib/office";
 import {
   boxForSeat,
   firstBox,
+  galleryOpened,
   openVipSeat,
   vipBoxes,
   vipStep,
@@ -33,6 +35,7 @@ import {
 } from "../lib/vip-route";
 import { seatEye } from "../lib/walk";
 import { insideSuite, leaveChair } from "../lib/suite-walk";
+import { skyboxDesign } from "../lib/skybox-design";
 
 const close = (a: number, b: number) =>
   assert(Math.abs(a - b) < 1e-7, a + " != " + b);
@@ -185,6 +188,8 @@ console.log(
 // Three additional room experiences share live premium inventory, never VIP IDs.
 import { skyboxes } from "../lib/vip";
 const suites = new Set<string>();
+const styles = new Set<string>();
+const legacyPanoramic = [5136, 6127, 7024, 8130, 9027, 10024];
 for (const venue of profiles) {
   const blocks = expandLayout(
     venue.design,
@@ -194,6 +199,23 @@ for (const venue of profiles) {
   );
   const rooms = skyboxes(venue.design, blocks);
   assert.equal(rooms.length, 3);
+  const ids = rooms.map((room) => room.block).sort((a, b) => a - b);
+  assert.deepEqual(ids, [ids[1] - 1, ids[1], ids[1] + 1]);
+  assert.equal(new Set(ids.map((id) => bankFor(id)?.level)).size, 1);
+  const design = skyboxDesign(ids[0]);
+  styles.add(design.style);
+  for (const id of ids) assert.equal(skyboxDesign(id), design);
+  const old = legacyPanoramic[venue.design - 5];
+  const { counts } = bankFor(old)!;
+  const row = counts.length - 2;
+  const first = row * 1000 + Math.floor((counts[row - 1] - 5) / 2) + 1;
+  for (let id = first; id < first + 5; id++) {
+    assert.equal(boxForSeat(old, id, blocks), undefined);
+    assert.equal(boxForSeat(old, id, blocks, galleryOpened), undefined);
+    const pass = boxForSeat(old, id, blocks, galleryOpened - 1);
+    assert.equal(pass?.box.suite, 2);
+    assert.equal(pass?.chair.id, id);
+  }
   for (const box of rooms) {
     assert.equal(box.chairs.length, 5);
     for (const c of box.chairs) {
@@ -202,6 +224,9 @@ for (const venue of profiles) {
       suites.add(key);
       assert.equal(code(c.q), c.id);
       assert.equal(boxForSeat(box.block, c.id, blocks)?.box.key, box.key);
+      assert.equal(boxForSeat(box.block, c.id, blocks, galleryOpened)?.box.key, box.key);
+      assert.equal(boxForSeat(box.block, c.id, blocks, galleryOpened - 1)?.box.key,
+        box.suite === 2 ? undefined : box.key);
       assert.equal(openVipSeat(box, c, new Set([key])), false);
       assert.equal(box.gate, gateCode(box.block));
       const route = vipRoute(c);
@@ -224,6 +249,7 @@ for (const venue of profiles) {
   }
 }
 assert.equal(suites.size, 90);
+assert.equal(styles.size, 6);
 for (let y = -1.8; y < 2; y += 0.05) assert(insideSuite(-5.18, y));
 assert(!insideSuite(0, -1.1));
 assert(!insideSuite(-2.2, -3.2));

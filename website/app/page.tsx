@@ -342,6 +342,7 @@ function Pass({
             <TicketAccess
               key={order.booking + "-" + seat + "-" + pass.pending + "-" + pass.admitted}
               booking={order.booking}
+              created={order.created}
               seat={seat}
               block={order.block}
               fixture={m}
@@ -523,6 +524,12 @@ function Home() {
   );
   const club = experience === "club" || experience === "sky";
   const [roomReady, setRoomReady] = useState(false);
+  const [skyboxIndex, selectSkybox] = useState<number>();
+  function showSkybox(index?: number) {
+    selectSkybox(index);
+    setRoomReady(false);
+    setExperience("sky");
+  }
   const revealRoom = useCallback(() => setRoomReady(true), []);
   function showRoom() {
     setRoomReady(false);
@@ -911,6 +918,7 @@ function Home() {
         {club && (
           <VipLounge
             sky={experience === "sky"}
+            skyboxIndex={skyboxIndex}
             fixture={active}
             key={active.id}
             design={design}
@@ -1313,10 +1321,7 @@ function Home() {
                     <button
                       className="glass vipLaunch skyLaunch"
                       disabled={stockId !== active.id || layout?.design !== design}
-                      onClick={() => {
-                        setRoomReady(false);
-                        setExperience("sky");
-                      }}
+                      onClick={() => showSkybox()}
                     >
                       <Building2 size={17} /> {tr("Skyboxes")}
                     </button>
@@ -1351,6 +1356,8 @@ function Home() {
                 view={stadiumView}
                 selected={selected.map((i) => block + "-" + i)}
                 onSeat={openSeat}
+                onSkybox={profile && !adding && stockId === active.id && layout?.design === design
+                  ? showSkybox : undefined}
                 back={back}
               />
             )}

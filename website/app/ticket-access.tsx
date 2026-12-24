@@ -36,6 +36,7 @@ type Phase =
 type Status = { verified: boolean; enrolled: boolean };
 type Props = {
   booking: string;
+  created: number;
   seat: number;
   block: number;
   fixture: Fixture;
@@ -47,6 +48,7 @@ type Props = {
 
 export default function TicketAccess({
   booking,
+  created,
   seat,
   block,
   fixture,
@@ -199,6 +201,7 @@ export default function TicketAccess({
         design,
         {
           block,
+          created,
           match,
           arrived: (box) => {
             setSuite(box);
@@ -218,7 +221,7 @@ export default function TicketAccess({
       }
     }
     void load().catch((e) => failure(e, signal));
-  }, [phase, simulation, verified, booking, seat, block, design, match]);
+  }, [phase, simulation, verified, booking, created, seat, block, design, match]);
   const terminal = ["reader", "gate", "approved"].includes(phase);
   const approved = useRef(false);
   approved.current = phase === "approved";

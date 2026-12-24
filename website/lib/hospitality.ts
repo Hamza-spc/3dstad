@@ -1,6 +1,7 @@
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { skyboxDesign } from "./skybox-design";
 import { furnish } from "./suite-interior";
 import { lightMode } from "./day";
 import { vipStep, type VipBox } from "./vip";
@@ -51,6 +52,7 @@ function grain(wood = false) {
 
 export function hospitality(box: VipBox, fixture?: string) {
   const suite = box.suite;
+  const design = skyboxDesign(box.block);
   const night = lightMode(Math.floor(box.block / 1000)) === "night";
   const scene = new T.Scene();
   const materials = new Set<Finish>(),
@@ -330,9 +332,13 @@ export function hospitality(box: VipBox, fixture?: string) {
   const baseRise = 0.44;
   const doors: T.Group[] = [];
   if (suite !== undefined) {
-    walnut.color.setHex([0x4c281c, 0x582c16, 0x332921][suite]);
-    ivory.color.setHex([0xe4d7bf, 0xf5d9b3, 0xf2f2f2][suite]);
-    travertine.color.setHex([0x907664, 0xc69467, 0x877e77][suite]);
+    walnut.color.setHex(design.wood);
+    brass.color.setHex(design.trim);
+    oak.color.setHex(design.oak);
+    marble.color.setHex(design.ceiling);
+    amber.color.setHex(design.light);
+    ivory.color.setHex(design.ceiling);
+    travertine.color.setHex(design.stone);
     furnish(suite, box.block, fixture, {
       slab,
       rod,
@@ -704,7 +710,7 @@ export function hospitality(box: VipBox, fixture?: string) {
           : c.bay
             ? 0x266797
             : suite !== undefined
-              ? [0x9d5935, 0x175645, 0xb5a48e][suite]
+              ? design.seat
               : slate
                 ? 0x8693ae
                 : 0xd56823,
@@ -740,7 +746,7 @@ export function hospitality(box: VipBox, fixture?: string) {
     [passageX, -17, 3.43, 9, 6],
   ]) {
     const light = new T.PointLight(
-      suite === 2 ? 0xfff3de : 0xffb671,
+      suite !== undefined ? design.light : 0xffb671,
       suite === undefined ? power : power * 0.66,
       reach,
       2,

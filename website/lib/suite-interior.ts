@@ -1,5 +1,6 @@
 import { dishes, drinks as beverages } from "./suite-menu";
 import * as T from "three";
+import { skyboxDesign } from "./skybox-design";
 import { suiteNames } from "./vip";
 import { venueOfBlock } from "./designs";
 
@@ -84,21 +85,20 @@ export function furnish(
     stone,
     ao,
   } = t;
-  const textile = finish([0x283d3d, 0x711c2e, 0x354c60][index], 0.93, 0, stone),
-    upholstery = finish(
-      [0xad603a, 0x145044, 0xb6a493][index],
-      0.53,
-      0.01,
-      stone,
-    ),
+  const design = skyboxDesign(block);
+  const { style } = design;
+  const tiled = style === "arcade" || style === "mosaic";
+  const marine = style === "tide";
+  const textile = finish(design.rug, 0.93, 0, stone),
+    upholstery = finish(design.seat, 0.53, 0.01, stone),
     cushion = finish(0xe7dbc2, 0.9, 0, stone),
     onyx = finish(0x181a19, 0.26, 0.13, stone),
-    oak = finish([0x875338, 0x643521, 0xa38061][index], 0.55, 0, wood),
+    oak = finish(design.oak, 0.55, 0, wood),
     china = finish(0xfff6e4, 0.31),
     silver = finish(0xd8d9d7, 0.24, 0.86),
     terracotta = finish(0xa44c2b, 0.37),
     leaf = finish(0x355837, 0.86),
-    amber = lit(0xffc584);
+    amber = lit(design.light);
   const marbleTexture = artwork(1024, 512, (c) => {
     const im = c.createImageData(1024, 512);
     for (let y = 0; y < 512; y++)
@@ -228,7 +228,7 @@ export function furnish(
     (c) => {
       const g = c.createLinearGradient(0, 0, 850, 525);
       g.addColorStop(0, "#0c1920");
-      g.addColorStop(1, ["#09524e", "#86172d", "#164576"][index]);
+      g.addColorStop(1, "#" + design.seat.toString(16).padStart(6, "0"));
       c.fillStyle = g;
       c.fillRect(0, 0, 1024, 576);
       c.strokeStyle = "#ffffff17";
@@ -284,7 +284,7 @@ export function furnish(
   slab(silver, 5.103, -6.034, 2.1, 0.042, 0.061, 0.602, 0.019);
   // Buffet with tiled splashback, a brass lamp rail and glazed tagines.
   slab(
-    index === 0 ? walnut : index === 1 ? textile : onyx,
+    marine ? onyx : tiled ? textile : walnut,
     1.973,
     -7.39,
     2.44,
@@ -293,10 +293,10 @@ export function furnish(
     2.99,
   );
   const pearl = lit(0xd5f4ff);
-  if (index === 1) {
+  if (tiled) {
     // Eight-point zellige mosaic behind the bronze display and lanterns.
     const tile = artwork(1024, 1024, (c) => {
-      c.fillStyle = "#113332";
+      c.fillStyle = style === "mosaic" ? "#142c67" : "#113332";
       c.fillRect(0, 0, 1024, 1024);
       for (let x = 0; x <= 1024; x += 128)
         for (let y = 0; y <= 1024; y += 128) {
@@ -312,7 +312,14 @@ export function furnish(
               c.lineTo(Math.cos(a) * v, Math.sin(a) * v);
             }
             c.closePath();
-            c.fillStyle = r === 55 ? "#1e5a50" : "#193532";
+            c.fillStyle =
+              style === "mosaic"
+                ? r === 55
+                  ? "#d4e7ef"
+                  : "#193b83"
+                : r === 55
+                  ? "#1e5a50"
+                  : "#193532";
             c.fill();
             c.stroke();
           }
@@ -355,7 +362,110 @@ export function furnish(
     for (const y of [-2.43, -6.47])
       slab(zellige, -2.18, y, 0.977, 3.94, 0.125, 0.01);
   }
-  if (index === 2) {
+  // Architectural details stay above the walking lanes and outside the TV.
+  if (style === "canopy") {
+    // Benslimane. Folded ivory ceiling panels and a suspended gold spine.
+    for (let i = -5; i <= 5; i++) {
+      const x = i * 0.8;
+      for (const side of [-1, 1])
+        slab(
+          ivory,
+          x + side * 0.2,
+          -4.18,
+          3.828,
+          0.44,
+          5.6,
+          0.047,
+          0,
+          0,
+          side * 0.47,
+        );
+      slab(amber, x, -4.18, 3.89, 0.038, 5.61, 0.053);
+    }
+    for (const r of [0.55, 0.82, 1.08]) {
+      put(
+        new T.TorusGeometry(r, 0.031, 8, 48),
+        brass,
+        -2.18,
+        -4.6,
+        2.76 + r * 0.62,
+      );
+      put(
+        new T.TorusGeometry(r, 0.018, 6, 48),
+        amber,
+        -2.18,
+        -4.6,
+        2.73 + r * 0.62,
+      );
+    }
+    for (const side of [-1, 1])
+      rod(brass, -2.18 + side * 0.54, -4.6, 3.52, 0.012, 0.86);
+  }
+  if (style === "riad") {
+    // Marrakech. Terracotta plaster, carved cross beams and pierced lamps.
+    for (let i = 0; i < 7; i++) {
+      slab(walnut, 0, -1.68 - i * 0.85, 3.84, 9.27, 0.16, 0.24, 0.02);
+      slab(brass, 0, -1.68 - i * 0.85, 3.71, 9.28, 0.036, 0.021);
+    }
+    for (const x of [-3.48, -2.18, -0.88, 3.61]) {
+      const y = x > 0 ? -3.38 : -4.55;
+      rod(brass, x, y, 3.71, 0.016, 0.57);
+      rod(bronze, x, y, 3.36, 0.285, 0.24, 0.04, 8);
+      rod(amber, x, y, 3.1, 0.236, 0.32, 0.236, 8);
+      rod(bronze, x, y, 2.82, 0.018, 0.24, 0.285, 8);
+      for (let i = 0; i < 8; i++)
+        rod(
+          brass,
+          x + 0.24 * Math.sin((i * Math.PI) / 4),
+          y + 0.24 * Math.cos((i * Math.PI) / 4),
+          3.1,
+          0.019,
+          0.34,
+        );
+    }
+  }
+  if (style === "palm") {
+    // Agadir. Pale cedar pergola and woven, tiered pendants.
+    for (let i = -16; i <= 16; i++)
+      slab(oak, i * 0.273, -4.12, 3.885, 0.102, 5.83, 0.176);
+    for (const x of [-2.18, 3.61]) {
+      const y = x > 0 ? -3.39 : -4.64;
+      rod(bronze, x, y, 3.685, 0.009, 0.62);
+      rod(amber, x, y, 3.21, 0.19, 0.34, 0.12, 24);
+      for (let i = 0; i < 11; i++)
+        put(
+          new T.TorusGeometry(0.18 + 0.47 * Math.sin(i * 0.158), 0.021, 6, 28),
+          i % 3 ? oak : brass,
+          x,
+          y,
+          3.44 - i * 0.055,
+        );
+    }
+  }
+  if (style === "mosaic") {
+    // Fès. A stepped, eight-point coffer above the salon.
+    for (let n = 0; n < 5; n++)
+      for (const a of [0, Math.PI / 4])
+        for (let j = 0; j < 4; j++) {
+          const theta = a + (j * Math.PI) / 2,
+            r = 1.52 - 0.21 * n;
+          slab(
+            n % 2 ? brass : walnut,
+            -2.14 + r * Math.cos(theta),
+            -4.31 + r * Math.sin(theta),
+            3.867 - n * 0.108,
+            0.113,
+            2 * r,
+            0.127,
+            0,
+            0,
+            0,
+            theta,
+          );
+        }
+    rod(amber, -2.14, -4.31, 3.45, 0.65, 0.043, 0.65, 8);
+  }
+  if (marine) {
     // Ribbed canopy and a floating two-tier ring pendant over the table.
     for (let i = -10; i <= 10; i++)
       slab(
@@ -383,23 +493,15 @@ export function furnish(
   for (let i = 0; i < 3; i++) {
     const z = 2.108 + i * 0.588;
     slab(oak, 1.975, -7.113, z, 3.78, 0.418, 0.05);
-    slab(
-      index === 2 ? pearl : amber,
-      1.975,
-      -6.989,
-      z - 0.03,
-      3.7,
-      0.034,
-      0.016,
-    );
+    slab(marine ? pearl : amber, 1.975, -6.989, z - 0.03, 3.7, 0.034, 0.016);
     for (let j = 0; j < 20; j++)
       if ((j + i) % 6 < 4) bottle(0.338 + j * 0.171, -7.085, z + 0.025, i + j);
   }
   slab(onyx, 1.964, -6.52, 1.426, 3.824, 1.067, 0.934, 0.036);
-  if (index !== 1)
+  if (!tiled)
     for (let i = 0; i < 60; i++)
       slab(
-        i % 10 ? (index === 2 ? onyx : oak) : brass,
+        i % 10 ? (marine ? onyx : oak) : brass,
         0.115 + i * 0.063,
         -5.968,
         1.462,
@@ -426,7 +528,7 @@ export function furnish(
     );
     rod(brass, x, -6.362, 2.211, 0.035, 0.06, 0.043);
     ao(x, -6.362, 1.977, 0.783, 0.781);
-    if (index === 2) continue;
+    if (marine) continue;
     rod(brass, x, -6.362, 3.644, 0.012, 0.676);
     rod(bronze, x, -6.362, 3.189, 0.206, 0.242, 0.045, 32);
     rod(led, x, -6.362, 3.066, 0.19, 0.012, 0.193, 32);
@@ -478,7 +580,7 @@ export function furnish(
   ao(tx, ty, 0.946, 3.71, 3.06);
   rod(bronze, tx, ty, 1.321, 0.325, 0.743, 0.151, 36);
   rod(brass, tx, ty, 1.663, 0.765, 0.033, 0.765, 48);
-  rod(index === 1 ? marble : oak, tx, ty, 1.701, 0.767, 0.054, 0.767, 48);
+  rod(tiled ? marble : oak, tx, ty, 1.701, 0.767, 0.054, 0.767, 48);
   for (const s of [-1, 1]) {
     const x = tx + s * 0.89;
     for (const u of [-1, 1])
@@ -544,7 +646,7 @@ export function furnish(
   slab(brass, 6.022, -2.976, 1.971, 0.123, 0.22, 0.032, 0.01);
   for (const s of [-1, 1]) {
     const y = s < 0 ? -4.734 : -1.85;
-    for (let i = 0; i < (index === 1 ? 10 : 5); i++) {
+    for (let i = 0; i < (tiled ? 10 : 5); i++) {
       const z = 2.04 + i * 0.107;
       slab(brass, s * 6.214, y, z, 0.033, 0.604, 0.039, 0.01, 0.785);
       slab(brass, s * 6.214, y, z, 0.033, 0.604, 0.039, 0.01, -0.785);

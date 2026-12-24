@@ -223,6 +223,31 @@ test("result correction opens the final for 3D booking, then publishing closes i
   await expect(page.locator(".operatorGrid tbody tr").first()).toBeVisible();
 });
 
+test("skybox zone opens the three corresponding rooms from the stadium map", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/?fixture=6");
+  const zone = page.locator(".skyGallery");
+  await expect(zone).toHaveAttribute("data-mode", "map");
+  await zone.locator(".skyPin").click();
+  await expect(zone).toHaveAttribute("data-mode", "detail");
+  const bays = zone.locator(".skyBay");
+  await expect(bays).toHaveCount(3);
+  for (const [i, name] of ["Executive", "Royal", "Panoramic"].entries()) {
+    const block = await bays.nth(i).getAttribute("data-block");
+    await bays.nth(i).click();
+    await expect(page.locator(".skyTitle b")).toHaveText(name);
+    await expect(page.locator(".vipLounge")).toHaveAttribute("data-box", block + "-suite");
+    await page.locator(".suiteBar .clubGold").click();
+    await expect(page.locator(".vipChair")).toHaveCount(5);
+    await page.locator(".vipExit").click();
+    await expect(page.locator(".skyTitle")).toBeVisible();
+    await page.locator(".vipExit").click();
+    await expect(zone).toHaveAttribute("data-mode", "detail");
+  }
+  await page.locator(".returnToMatch").click();
+  await expect(zone).toHaveAttribute("data-mode", "map");
+});
+
 test("skybox services, balcony purchase and QR rehearsal on a phone",async({page})=>{
   await verifiedFan(page);
   await page.emulateMedia({reducedMotion:"reduce"});

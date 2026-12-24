@@ -17,6 +17,8 @@ import { displayBoards, loadBoards } from "./boards";
 import { ChairBatch, chairTransform } from "./chair-batch";
 import { limitedGraphics, renderBudget } from "./render-budget";
 import { code, type Seat, type Blocks } from "./model";
+import { skyboxGallery } from "./skybox-gallery";
+import type { VipBox } from "./vip";
 
 type CameraPose = {
   size?: number;
@@ -27,6 +29,7 @@ type CameraPose = {
   y: number;
 };
 export type Pose = CameraPose & {
+  gallery?: boolean;
   exterior?: boolean;
   focus?: number;
   overview?: CameraPose;
@@ -364,6 +367,7 @@ export async function stadium(
   fixture = 0,
   setExterior: (v: boolean) => void = () => {},
   heat?: { palette: string[]; bands: Record<number,number> },
+  suites?: { boxes: VipBox[]; element: HTMLElement },
 ) {
   const [[base, chair], [shell, roof, district], strip] = await Promise.all([
     fixture >= 5 ? Promise.all([venueBowl(fixture), chairModel(fixture)]) : prepare(),
@@ -398,6 +402,21 @@ export async function stadium(
 
   const scene = new T.Scene(),
     shade = material();
+  const gallery = suites && skyboxGallery(suites.boxes, suites.element);
+  const pavilion = gallery && new T.Mesh(gallery.geometry, shade);
+  if (pavilion) scene.add(pavilion);
+  else delete pose.gallery;
+  function galleryPose() {
+    const target = { ...initial(), size: pose.size, angle: 0, tilt: 1.19 };
+    const cam = stadiumCamera(target, width, height);
+    const projected = gallery!.bounds.clone().applyMatrix4(
+      new T.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse),
+    );
+    const center = projected.getCenter(new T.Vector3());
+    const span = projected.getSize(new T.Vector3());
+    const zoom = Math.min(1.81 / span.x, 0.82 / span.y);
+    return { ...target, x: center.x/2, y: -center.y/2 + 0.066/zoom, zoom };
+  }
   scene.background = new T.Color(0x090d19);
   lightScene(scene, shade, signal, draw, fixture, context);
   const plaza = tint(
@@ -498,6 +517,17 @@ export async function stadium(
     raf = 0,
     flight = 0;
   let fitted: ReturnType<typeof sectionPose> | undefined;
+  function fitSection(section: Section) {
+    const target = sectionPose(section, width, height);
+    if (gallery?.rooms.some(r => r.block === section.b)) {
+      // Reserve space for all three shortcuts without covering real seats.
+      const top = Math.min(84, height * 0.2);
+      const bottom = Math.min(width <= 760 && height > 480 ? 210 : 160, height * 0.36);
+      target.zoom = Math.min(target.zoom, (1 - (top + bottom) / height) / target.height);
+      target.y += (bottom - top) / (2 * height * target.zoom);
+    }
+    return target;
+  }
   let pointed: Chairs[number] | undefined;
   let camera: T.PerspectiveCamera,
     closeRange = false;
@@ -505,7 +535,7 @@ export async function stadium(
   let sectionPicking = false;
   const probe = new T.Mesh(simple, shade);
   function chairAt(x: number, y: number) {
-    if (pose.exterior) return;
+    if (pose.exterior || pose.gallery) return;
     const center = sectionPicking ? undefined : pick(visible, x, y);
     if (!pose.focus) {
       if (center) return center;
@@ -540,13 +570,14 @@ export async function stadium(
     return candidate ?? center;
   }
   function mark(hit?: Chairs[number], force = false) {
+    if (pose.gallery) return;
     const previous = pointed;
     pointed = hit;
     canvas.style.cursor = hit ? "pointer" : "grab";
     if (!force && (pose.focus ? previous === hit : previous?.s.b === hit?.s.b))
       return;
     const b = pose.focus ?? hit?.s.b;
-    if (!pose.focus && !pose.exterior) overlay.hover(b);
+    if (!pose.focus && !pose.exterior && !pose.gallery) overlay.hover(b);
     if (pose.focus && hit)
       highlight(hit.x, hit.y, Math.max(10, hit.scale * 0.63), hit.s.open);
     else highlight(0, 0, 0, true);
@@ -570,6 +601,12 @@ export async function stadium(
     raf = 0;
     if (!flight) exteriorMix = Number(!!pose.exterior);
     const cam = (camera = stadiumCamera(pose, width, height, exteriorMix));
+    if (pavilion && gallery) {
+      pavilion.visible = !pose.exterior && (!pose.focus || !!pose.gallery) && exteriorMix < 0.25;
+      gallery.project(cam, width, height,
+        flight || pose.exterior ? "hidden" : pose.gallery ? "detail" : !pose.focus ? "map"
+        : gallery.rooms.some(room => room.block === pose.focus) ? "section" : "hidden");
+    }
     const openRoof = fixture === 8 && !pose.focus;
     if (skin !== shade)
       skin.uniforms.cutaway.value = openRoof
@@ -614,7 +651,8 @@ export async function stadium(
       for (const group of groups) group.full.instanceMatrix.needsUpdate = true;
     }
     render(scene, cam, !!flight, !pose.exterior);
-    if (!flight && !pose.exterior)
+    if (pose.gallery) overlay.clear();
+    else if (!flight && !pose.exterior)
       overlay.update(cam, width, height, pose.focus, visible);
   }
   function schedule() {
@@ -693,7 +731,7 @@ export async function stadium(
     flight = requestAnimationFrame(frame);
   }
   function choose(hit?: Chairs[number]) {
-    if (!hit || flight) return;
+    if (!hit || flight || pose.gallery) return;
     if (pose.focus) {
       if (hit.s.b === pose.focus) onSeat(hit.s);
       return;
@@ -702,8 +740,16 @@ export async function stadium(
     pose.overview = { x, y, angle, tilt, zoom, size: pose.size };
     pose.aspect = width / height;
     pose.focus = hit.s.b;
-    fitted = sectionPose(sections.get(pose.focus)!, width, height);
+    fitted = fitSection(sections.get(pose.focus)!);
     moveTo(fitted, sections.get(pose.focus));
+  }
+  function showGallery() {
+    skipReveal();
+    if (!gallery || pose.gallery || pose.exterior || flight) return;
+    const { x, y, angle, tilt, zoom, size } = pose;
+    if (!pose.focus) pose.overview = { x, y, angle, tilt, zoom, size };
+    pose.gallery = true;
+    moveTo(galleryPose());
   }
   function exterior() {
     skipReveal();
@@ -720,6 +766,13 @@ export async function stadium(
   }
   function overview(reset = false) {
     skipReveal();
+    const returnToSection = pose.gallery && !reset && pose.focus;
+    delete pose.gallery;
+    if (returnToSection) {
+      fitted = fitSection(sections.get(returnToSection)!);
+      moveTo(fitted);
+      return;
+    }
     if (pose.exterior) {
       delete pose.exterior;
       setExterior(false);
@@ -746,8 +799,11 @@ export async function stadium(
       destination = undefined;
       reveal = false;
     }
-    if (pose.focus) {
-      fitted = sectionPose(sections.get(pose.focus)!, width, height);
+    if (pose.gallery) {
+      Object.assign(pose, galleryPose());
+      if (changed) pose.overview = initial(width < height);
+    } else if (pose.focus) {
+      fitted = fitSection(sections.get(pose.focus)!);
       if (
         changed ||
         pose.aspect !== width / height ||
@@ -787,6 +843,10 @@ export async function stadium(
   function zoom(factor: number, x = width / 2, y = height / 2) {
     skipReveal();
     if (flight) return;
+    if (pose.gallery) {
+      if (factor < 1) overview();
+      return;
+    }
     const z = pose.zoom,
       min = fitted?.zoom ?? 1;
     pose.zoom = clamp(
@@ -816,7 +876,7 @@ export async function stadium(
   let moved = false;
   canvas.onpointerdown = (e) => {
     skipReveal();
-    if (e.button !== 0 || flight) return;
+    if (e.button !== 0 || flight || pose.gallery) return;
     canvas.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, position(e));
     moved = pointers.size > 1;
@@ -874,7 +934,7 @@ export async function stadium(
   };
   canvas.onkeydown = (e) => {
     skipReveal();
-    if (flight) return;
+    if (flight || pose.gallery) return;
     if (e.key === "Enter" && pointed) {
       e.preventDefault();
       choose(pointed);
@@ -928,6 +988,7 @@ export async function stadium(
       full.dispose();
     }
     simple.dispose();
+    gallery?.geometry.dispose();
     bay.dispose();
     shade.dispose();
     for (const g of [plaza, bowl, shell, roof, district]) g.dispose();
@@ -971,6 +1032,7 @@ export async function stadium(
   }
   return {
     availability,
+    showGallery,
     activity(blocks: number[]) {
       if (!heat) return;
       overlay.activity(blocks);

@@ -38,6 +38,7 @@ import type { Fixture } from "../lib/office";
 import type { Amenity, SuiteAction } from "../lib/suite-walk";
 type Props = {
   sky: boolean;
+  skyboxIndex?: number;
   fixture: Fixture;
   design: number;
   blocks: Blocks;
@@ -62,7 +63,8 @@ export function VipLounge(props: Props) {
   );
   const stock = useMemo(() => new Set(sold), [sold]);
   const [index, move] = useState(() =>
-    firstBox(boxes, stock, original.block, original.seats),
+    props.sky && props.skyboxIndex !== undefined ? props.skyboxIndex
+      : firstBox(boxes, stock, original.block, original.seats),
   );
   const box = boxes[index];
   if (!box)

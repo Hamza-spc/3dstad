@@ -1,7 +1,15 @@
 "use client";
 import Light, { Visuals } from "./light";
 import { useLanguage } from "./language";
-import { useEffect, useRef, useState, type MutableRefObject } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MutableRefObject,
+} from "react";
+import { skyboxes, openVipSeat, suiteNames } from "../lib/vip";
+import "./skybox-gallery.css";
 import {
   Building2,
   Armchair,
@@ -23,6 +31,7 @@ type Props = {
   view: MutableRefObject<Pose | null>;
   selected: string[];
   onSeat: (spot: Spot) => void;
+  onSkybox?: (index: number) => void;
   back: () => void;
 };
 export default function Stadium({
@@ -33,9 +42,17 @@ export default function Stadium({
   view,
   selected,
   onSeat,
+  onSkybox,
   back,
 }: Props) {
   const { tr } = useLanguage();
+  const enabled = !!onSkybox;
+  const boxes = useMemo(
+    () => (enabled ? skyboxes(fixture, blocks) : []),
+    [enabled, fixture, blocks],
+  );
+  const taken = useMemo(() => new Set(sold), [sold]);
+  const gallery = useRef<HTMLDivElement>(null);
 
   const canvas = useRef<HTMLCanvasElement>(null),
     overlay = useRef<HTMLCanvasElement>(null),
@@ -46,6 +63,7 @@ export default function Stadium({
         zoom: (factor: number) => void;
         reset: () => void;
         exterior: () => void;
+        showGallery: () => void;
         overview: () => void;
       }
     | undefined
@@ -58,7 +76,10 @@ export default function Stadium({
       if (
         e.key === "Escape" &&
         !document.querySelector("dialog[open]") &&
-        (view.current?.focus || view.current?.exterior) &&
+        !canvas.current?.closest("[inert]") &&
+        (view.current?.focus ||
+          view.current?.exterior ||
+          view.current?.gallery) &&
         controls.current
       ) {
         e.stopPropagation();
@@ -109,6 +130,10 @@ export default function Stadium({
           setInfo,
           fixture,
           setOutside,
+          undefined,
+          gallery.current && boxes.length === 3
+            ? { boxes, element: gallery.current }
+            : undefined,
         );
         if (!abort.signal.aborted) {
           controls.current = api;
@@ -123,7 +148,7 @@ export default function Stadium({
       abort.abort();
       controls.current = undefined;
     };
-  }, [blocks, ids, view, fixture]);
+  }, [blocks, ids, view, fixture, boxes]);
   return (
     <div className="stadium">
       <canvas
@@ -148,6 +173,45 @@ export default function Stadium({
       />
       <canvas ref={overlay} aria-hidden="true" className="sectionOutline" />
       <div className="aim" ref={ring} />
+      {boxes.length === 3 && (
+        <div ref={gallery} className="skyGallery" data-mode="hidden">
+          <button
+            className="skyPin"
+            onClick={() => controls.current?.showGallery()}
+          >
+            <Building2 size={15} /> {tr("Skyboxes")} <b>3</b>
+          </button>
+          {boxes.map((box, i) => {
+            const count = box.chairs.filter((c) =>
+              openVipSeat(box, c, taken),
+            ).length;
+            return (
+              <button
+                key={box.key}
+                className="skyBay"
+                data-block={box.block}
+                aria-label={
+                  tr("Skybox") + " 0" + (i + 1) + " · " + tr(suiteNames[i])
+                }
+                onClick={() =>
+                  view.current?.gallery || view.current?.focus
+                    ? onSkybox?.(i)
+                    : controls.current?.showGallery()
+                }
+              >
+                <span>
+                  <strong>
+                    <b>0{i + 1}</b> {tr(suiteNames[i])}
+                  </strong>
+                  <small>
+                    {count} / 5 · €{cost(fixture, box.block, base)}
+                  </small>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
       {status === "ready" &&
         !outside &&
         !info?.focused &&
@@ -197,7 +261,10 @@ export default function Stadium({
               : tr("Back")
         }
         onClick={() =>
-          (view.current?.focus || view.current?.exterior) && controls.current
+          (view.current?.focus ||
+            view.current?.exterior ||
+            view.current?.gallery) &&
+          controls.current
             ? controls.current.overview()
             : back()
         }

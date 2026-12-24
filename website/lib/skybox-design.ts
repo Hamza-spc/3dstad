@@ -1,0 +1,73 @@
+// One architecture per venue. Suite numbers affect inventory and signs only.
+const finishes = {
+  5: {
+    style: "canopy",
+    wood: 0x68352a,
+    oak: 0xab7854,
+    stone: 0xd1b492,
+    ceiling: 0xfff3d9,
+    rug: 0x56172a,
+    seat: 0x992438,
+    trim: 0xf3bc6c,
+    light: 0xffd49a,
+  },
+  6: {
+    style: "arcade",
+    wood: 0x392920,
+    oak: 0x91623d,
+    stone: 0xc0aa86,
+    ceiling: 0xf5e7c2,
+    rug: 0x163c36,
+    seat: 0x0c634c,
+    trim: 0xffca76,
+    light: 0xffc884,
+  },
+  7: {
+    style: "riad",
+    wood: 0x522920,
+    oak: 0xab522a,
+    stone: 0xba6346,
+    ceiling: 0xffc499,
+    rug: 0x642d1f,
+    seat: 0xbe5a2c,
+    trim: 0xe99c51,
+    light: 0xffb076,
+  },
+  8: {
+    style: "tide",
+    wood: 0x162537,
+    oak: 0x4c697b,
+    stone: 0x52768a,
+    ceiling: 0xd6e8f5,
+    rug: 0x132941,
+    seat: 0x21618b,
+    trim: 0xb5e1ee,
+    light: 0xe3f5ff,
+  },
+  9: {
+    style: "palm",
+    wood: 0x956644,
+    oak: 0xc0945b,
+    stone: 0xe5c797,
+    ceiling: 0xf8e3bf,
+    rug: 0x49553b,
+    seat: 0x78844a,
+    trim: 0xe2b969,
+    light: 0xffe7bd,
+  },
+  10: {
+    style: "mosaic",
+    wood: 0x292238,
+    oak: 0x503021,
+    stone: 0xb5b1bb,
+    ceiling: 0xf7ebdd,
+    rug: 0x1c2756,
+    seat: 0x213784,
+    trim: 0xeac170,
+    light: 0xffe1b5,
+  },
+} as const;
+
+export function skyboxDesign(block: number) {
+  return finishes[Math.floor(block / 1000) as keyof typeof finishes];
+}
