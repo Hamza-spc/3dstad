@@ -130,7 +130,18 @@ function makeSuite(
 
 // Booking.created is in epoch milliseconds. Preserve the original floor plan
 // for tickets issued before the gallery opened, including ordinary seats.
-export const galleryOpened = Date.parse("2026-12-24T16:39:00Z");
+// The public and local databases switched at different times. Keep both
+// cutoffs fixed across subsequent builds. Never use the visitor's clock.
+export function galleryCutover(host: string) {
+  return Date.parse(
+    host === "wc2030-morocco.pages.dev" || host.endsWith(".wc2030-morocco.pages.dev")
+      ? "2026-12-24T18:05:03Z"
+      : "2026-12-24T16:39:00Z",
+  );
+}
+export const galleryOpened = galleryCutover(
+  typeof location === "undefined" ? "" : location.hostname,
+);
 
 export function boxForSeat(
   block: number,

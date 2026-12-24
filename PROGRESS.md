@@ -535,3 +535,7 @@ Historical notes. The VIP room revision below supersedes the original lounge and
 ### Skybox map lighting · 24 December 2026
 - Removed the floating Skyboxes 3 badge. The three roof outlines now follow the camera and glow turquoise on a 2.6-second cycle. Reduced motion keeps a steady light. Click a roof to open the gallery. Room names, stock and prices stay in the close-up and section shortcuts.
 - Checked all six maps and gallery clicks on localhost, the day and night pulse on desktop and phone-sized Chrome, and the software-rendered gallery test. TypeScript and Spring build passed. Updated the local screenshot gallery. No deployment.
+
+### Public skybox release · 24 December 2026
+- Pages switches to adjacent suites at 2026-12-24T18:05:03Z. The local cutoff stays at 2026-12-24T16:39:00Z. Use the booking creation timestamp for ticket routing and keep both dates fixed in future releases. Older Panoramic and ordinary tickets retain their original layout. No database or booking edits.
+- Tested both sides of each cutoff in the six stadiums. Release includes direct VIP movement, the venue-specific gallery and pulsing roofs.

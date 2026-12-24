@@ -15,6 +15,7 @@ import { applyRules } from "../lib/office";
 import {
   boxForSeat,
   firstBox,
+  galleryCutover,
   galleryOpened,
   openVipSeat,
   vipBoxes,
@@ -189,6 +190,11 @@ console.log(
 import { skyboxes } from "../lib/vip";
 const suites = new Set<string>();
 const styles = new Set<string>();
+const hostedCutover = galleryCutover("wc2030-morocco.pages.dev");
+assert.equal(galleryCutover("localhost"), Date.parse("2026-12-24T16:39:00Z"));
+assert.equal(galleryCutover("127.0.0.1"), galleryCutover("localhost"));
+assert.equal(galleryCutover("release.wc2030-morocco.pages.dev"), hostedCutover);
+assert(hostedCutover > galleryCutover("localhost"));
 const legacyPanoramic = [5136, 6127, 7024, 8130, 9027, 10024];
 for (const venue of profiles) {
   const blocks = expandLayout(
