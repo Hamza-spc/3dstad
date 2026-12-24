@@ -228,7 +228,9 @@ test("skybox zone opens the three corresponding rooms from the stadium map", asy
   await page.goto("/?fixture=6");
   const zone = page.locator(".skyGallery");
   await expect(zone).toHaveAttribute("data-mode", "map");
-  await zone.locator(".skyPin").click();
+  await expect(zone.getByText("Skyboxes", { exact: true })).toHaveCount(0);
+  await expect(zone.locator(".skySectionView")).toBeHidden();
+  await zone.locator(".skyBay").first().click();
   await expect(zone).toHaveAttribute("data-mode", "detail");
   const bays = zone.locator(".skyBay");
   await expect(bays).toHaveCount(3);

@@ -176,10 +176,11 @@ export default function Stadium({
       {boxes.length === 3 && (
         <div ref={gallery} className="skyGallery" data-mode="hidden">
           <button
-            className="skyPin"
+            className="skySectionView"
+            aria-label={tr("Skyboxes")}
             onClick={() => controls.current?.showGallery()}
           >
-            <Building2 size={15} /> {tr("Skyboxes")} <b>3</b>
+            <Building2 size={18} />
           </button>
           {boxes.map((box, i) => {
             const count = box.chairs.filter((c) =>

@@ -6,15 +6,14 @@
   direction: ltr;
 }
 .skyGallery[data-mode="hidden"],
-.skyGallery .skyPin[hidden],
-.skyGallery[data-mode="detail"] .skyPin,
+.skyGallery:not([data-mode="section"]) .skySectionView,
 .skyGallery[data-mode="map"] .skyBay span,
 .stadium:has(.skyGallery[data-mode="detail"])
   :is(.zoneKey, .venueMode, .cameraTools, .sectionBadge),
 .content:has(.skyGallery[data-mode="detail"]) .seatTools {
   display: none;
 }
-.skyPin,
+.skySectionView,
 .skyBay span {
   background: linear-gradient(145deg, #122e33f7, #091823f7);
   color: #f4fffd;
@@ -23,28 +22,10 @@
   box-shadow: 0 4px 20px #04112166;
   white-space: nowrap;
 }
-.skyPin,
 .skyBay {
   position: absolute;
   pointer-events: auto;
 }
-.skyPin {
-  height: 33px;
-  padding: 0 6px 0 11px;
-  gap: 6px;
-  font-size: 12px;
-  font-weight: 650;
-  transform: translate(-50%, calc(-100% - 22px));
-  z-index: 1;
-}
-.skyPin b {
-  color: #062521;
-  background: #9ee7da;
-  border-radius: 50%;
-  padding: 3px 6px;
-  font-size: 11px;
-}
-.skyPin::after,
 .skyBay span::before {
   content: "";
   position: absolute;
@@ -75,7 +56,7 @@
   top: -19px;
 }
 .skyBay b,
-.skyPin svg {
+.skySectionView svg {
   color: #9ee7da;
 }
 .skyBay small {
@@ -83,17 +64,52 @@
   font-variant-numeric: tabular-nums;
   color: #e4edec;
 }
-.skyPin:hover,
+.skySectionView:hover,
 .skyBay:is(:hover, :focus-visible) span {
   background: #11524d;
   border-color: #cefff6;
 }
-.skyBay:is(:hover, :focus-visible),
-.skyGallery[data-mode="map"]:has(.skyPin:hover) .skyBay {
+.skyGallery[data-mode="detail"] .skyBay:is(:hover, :focus-visible) {
   box-shadow:
     inset 0 0 0 1px #95ffeb,
     0 0 17px #3effe580;
   background: #7dfde41a;
+}
+/* Pulse only the projected roofs. The stadium itself can stay idle. */
+.skyGallery[data-mode="map"] .skyBay {
+  padding: 0;
+  border: none;
+  overflow: visible;
+  filter: drop-shadow(0 0 3px #50ffe3) drop-shadow(0 0 7px #21edceaa);
+}
+.skyGallery[data-mode="map"] .skyBay::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  clip-path: var(--sky-roof);
+  background: #83ffeb;
+  opacity: 0.65;
+  animation: skyboxPulse 2.6s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes skyboxPulse {
+  0%,
+  100% {
+    opacity: 0.04;
+  }
+  48%,
+  56% {
+    opacity: 0.84;
+  }
+}
+.skyGallery[data-mode="map"] .skyBay:is(:hover, :focus-visible)::before {
+  animation: none;
+  opacity: 0.95;
+}
+@media (prefers-reduced-motion: reduce) {
+  .skyGallery[data-mode="map"] .skyBay::before {
+    animation: none;
+  }
 }
 .skyGallery[data-mode="section"] {
   inset: auto auto 90px 50%;
@@ -102,16 +118,17 @@
   align-items: center;
   gap: 6px;
 }
-.skyGallery[data-mode="section"] :is(.skyBay, .skyBay span, .skyPin) {
+.skyGallery[data-mode="section"] :is(.skyBay, .skyBay span, .skySectionView) {
   position: static;
   transform: none;
   width: auto !important;
   height: auto !important;
 }
-.skyGallery[data-mode="section"] .skyPin {
+.skyGallery[data-mode="section"] .skySectionView {
   padding: 10px;
+  pointer-events: auto;
 }
-.skyGallery[data-mode="section"] :is(.skyBay span::before, .skyPin::after) {
+.skyGallery[data-mode="section"] .skyBay span::before {
   display: none;
 }
 @media (max-width: 760px) {
@@ -123,7 +140,7 @@
   .skyBay small {
     font-size: 11px;
   }
-  .skyGallery[data-mode="section"] .skyPin {
+  .skyGallery[data-mode="section"] .skySectionView {
     display: none;
   }
   .skyGallery[data-mode="section"] {

@@ -196,14 +196,19 @@ export function skyboxGallery(boxes: VipBox[], element: HTMLElement) {
       new T.Vector3(-width / 2, -2.55, -0.48),
       new T.Vector3(width / 2, 4.85, 5.8),
     ).applyMatrix4(matrix);
-    return { center, extent, block: box.block };
+    // Trace the actual roof corners so the light follows the camera orbit.
+    const roof = [
+      [-width / 2, -1.53],
+      [width / 2, -1.53],
+      [width / 2, 4.85],
+      [-width / 2, 4.85],
+    ].map(([x, y]) => new T.Vector3(x, y, 5.5).applyMatrix4(matrix));
+    return { center, extent, roof, block: box.block };
   });
   const geometry = mergeGeometries(parts);
   parts.forEach((g) => g.dispose());
   const bounds = new T.Box3();
   rooms.forEach((room) => bounds.union(room.extent));
-  const center = bounds.getCenter(new T.Vector3());
-  const pin = element.querySelector<HTMLElement>(".skyPin")!;
   const labels = element.querySelectorAll<HTMLElement>(".skyBay");
   function project(
     cam: T.PerspectiveCamera,
@@ -212,33 +217,32 @@ export function skyboxGallery(boxes: VipBox[], element: HTMLElement) {
     mode: "map" | "detail" | "section" | "hidden",
   ) {
     element.dataset.mode = mode;
-    if (mode === "hidden") return;
-    if (mode === "section") {
-      pin.hidden = false;
-      return;
-    }
-    const point = center.clone().project(cam);
-    pin.style.left =
-      T.MathUtils.clamp(((1 + point.x) * width) / 2, 65, width - 65) + "px";
-    pin.hidden = Math.abs(point.x) > 1.08 || Math.abs(point.y) > 1.08;
-    pin.style.top = ((1 - point.y) * height) / 2 + "px";
-    rooms.forEach(({ center, extent }, i) => {
+    if (mode === "hidden" || mode === "section") return;
+    const projection = new T.Matrix4().multiplyMatrices(
+      cam.projectionMatrix,
+      cam.matrixWorldInverse,
+    );
+    rooms.forEach(({ center, extent, roof }, i) => {
       const p = center.clone().project(cam);
-      const box = extent
-        .clone()
-        .applyMatrix4(
-          new T.Matrix4().multiplyMatrices(
-            cam.projectionMatrix,
-            cam.matrixWorldInverse,
-          ),
-        );
+      const box = extent.clone().applyMatrix4(projection);
       const el = labels[i];
+      const min = mode === "map" ? 24 : 8;
+      const w = Math.max(
+        min,
+        (box.max.x - box.min.x) * width * (mode === "map" ? 0.5 : 0.46),
+      );
+      const h = Math.max(min, (box.max.y - box.min.y) * height * 0.5);
       el.style.left = ((1 + p.x) * width) / 2 + "px";
       el.style.top = ((1 - p.y) * height) / 2 + "px";
-      el.style.width =
-        Math.max(8, (box.max.x - box.min.x) * width * 0.46) + "px";
-      el.style.height =
-        Math.max(8, (box.max.y - box.min.y) * height * 0.5) + "px";
+      el.style.width = w + "px";
+      el.style.height = h + "px";
+      if (mode === "map") {
+        const points = roof.map((corner) => {
+          const q = corner.clone().applyMatrix4(projection);
+          return `${(w + (q.x - p.x) * width) / 2}px ${(h + (p.y - q.y) * height) / 2}px`;
+        });
+        el.style.setProperty("--sky-roof", `polygon(${points.join(",")})`);
+      }
     });
   }
   return { geometry, project, bounds, rooms };
